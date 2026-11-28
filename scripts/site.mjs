@@ -42,6 +42,7 @@ const DOCS = [
   { slug: "mcp", src: "docs/mcp.md", group: "Automate", summary: "A read-only MCP server so any coding agent can run Petri's checks and read verdicts." },
   { slug: "agent-skill", src: "skills/flagsmith-experiment-check/SKILL.md", group: "Automate", summary: "An Agent Skill that does the whole job through the Flagsmith CLI, behind approval gates." },
   { slug: "experiment", src: "docs/experiment.md", group: "Reference", title: "The Petri Coffee experiment", summary: "The experiment we ran with Petri: pre-registration, traffic, results and the ground-truth check." },
+  { slug: "gitops", src: "docs/gitops.md", group: "Automate", summary: "Experiments as pull requests: petri.plan.json, a dry run on the PR, apply on merge." },
   { slug: "health", src: "docs/health.md", group: "Use Petri", summary: "The health scorecard: the diagnostics mature platforms run, on Flagsmith data, plus novelty." },
   { slug: "watch", src: "docs/watch.md", group: "Use Petri", summary: "Petri Watch: alerts when a running experiment's measurement breaks, and blames the commit." },
   { slug: "eval", src: "docs/eval.md", group: "Reference", summary: "Measured: an agent with Petri fixes the same 6 bugs with half the tokens and turns." },

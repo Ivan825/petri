@@ -10,7 +10,7 @@
 
 import { resolve } from "node:path";
 import { parseArgs } from "node:util";
-import { runCheck, resolveConnection, experimentStatus, writeLockFor, refreshRunning, experimentReport, RANK } from "./check.ts";
+import { runCheck, resolveConnection, experimentStatus, writeLockFor, refreshRunning, experimentReport, applyPlan, RANK } from "./check.ts";
 import { appendFileSync } from "node:fs";
 import { healthSummary } from "./health.ts";
 import { rehearse } from "./rehearse.ts";
@@ -34,6 +34,7 @@ const { values: o, positionals } = parseArgs({
     visits: { type: "string" },
     rate: { type: "string" },
     body: { type: "string" },
+    "dry-run": { type: "boolean" },
     "stop-n": { type: "string" },
     format: { type: "string" },
     "fail-on": { type: "string" },
@@ -49,6 +50,7 @@ Usage: petri-check [dir] [options]
        petri-check lock [dir] [--stop-at ISO-TIME] [--stop-n USERS | --mde 20%]   record running experiments in petri.lock.json (PETRI013), optionally with a pre-registered stop
        petri-check report [id] [dir]   a Markdown decision record (also the GitHub job summary)
        petri-check rehearse [dir] --url URL --convert "POST /checkout" [--visits 40 --rate 0.5]   recount a synthetic run end to end (dev only)
+       petri-check apply [dir] [--dry-run]   apply petri.plan.json (experiments as pull requests; the review is the approval)
        petri-check watch [dir] [--refresh]   alert (exit 1) if a running experiment's measurement broke, and blame the commit
        petri-check mcp        MCP server (stdio) for coding agents: claude mcp add petri -- npx -y petri-check mcp
 
@@ -73,14 +75,15 @@ if (positionals[0] === "mcp") {
 
 // `petri-check experiments [dir]`: every experiment with Petri's verdict, one line each.
 // The GitHub Action passes the subcommand as the `command` input.
-if (!positionals.length || !["experiments", "lock", "watch", "mcp", "report", "rehearse"].includes(positionals[0])) { const cmd = input("command"); if (cmd && cmd !== "check") positionals.unshift(cmd); }
+if (!positionals.length || !["experiments", "lock", "watch", "mcp", "report", "rehearse", "apply"].includes(positionals[0])) { const cmd = input("command"); if (cmd && cmd !== "check") positionals.unshift(cmd); }
 const experimentsMode = positionals[0] === "experiments";
 const lockMode = positionals[0] === "lock";
 const watchMode = positionals[0] === "watch";
 const reportMode = positionals[0] === "report";
 const rehearseMode = positionals[0] === "rehearse";
+const applyMode = positionals[0] === "apply";
 let reportId: number | undefined;
-if (experimentsMode || lockMode || watchMode || reportMode || rehearseMode) positionals.shift();
+if (experimentsMode || lockMode || watchMode || reportMode || rehearseMode || applyMode) positionals.shift();
 if (reportMode && /^\d+$/.test(positionals[0] ?? "")) reportId = Number(positionals.shift());
 
 const root = resolve(positionals[0] ?? input("path") ?? ".");
@@ -102,6 +105,17 @@ if (lockMode) {
   for (const e of lock.experiments) console.log(`locked #${e.id} ${e.flag}: ${Object.keys(e.variants).length} variants, ${e.metrics.length} metrics, ${e.code.length} code path${e.code.length === 1 ? "" : "s"} (${e.code.map((c) => `${c.file}:${c.fn}`).join(", ") || "none found"})`);
   console.log(lock.experiments.length ? "Wrote petri.lock.json. Commit it: CI and the editor flag any change to these experiments while they run (PETRI013)." : "No running experiments; wrote an empty petri.lock.json.");
   process.exit(0);
+}
+
+if (applyMode) {
+  const dry = Boolean(o["dry-run"]) || input("dry_run") === "true";
+  const r = await applyPlan(options, dry).catch((err: Error) => {
+    console.error(`petri-check: ${(err as Error & { cause?: { code?: string } }).cause?.code ?? err.message}`);
+    process.exit(2);
+  });
+  for (const s of r.steps) console.log(`${s.status === "apply" ? (dry ? "would apply" : "applied") : s.status === "skip" ? "skip" : "REFUSED"}  ${s.change.id}: ${s.reason}${s.request ? `  (${s.request.method} ${s.request.path}${s.request.body ? ` ${JSON.stringify(s.request.body)}` : ""})` : ""}`);
+  console.log(dry ? `Dry run: ${r.steps.filter((s) => s.status === "apply").length} change(s) would be applied.` : `${r.applied} change(s) applied.`);
+  process.exit(r.steps.some((s) => s.status === "refuse") ? 1 : 0);
 }
 
 if (rehearseMode) {

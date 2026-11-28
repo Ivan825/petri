@@ -8,6 +8,10 @@ follow [Semantic Versioning](https://semver.org/).
 
 ### Added
 
+- **Experiments as pull requests**: `petri.plan.json` with `petri-check apply
+  [--dry-run]` (idempotent; production needs `"production": true`), the Action's
+  `command: apply` / `dry_run`, and the MCP tool `petri_plan_change` (proposes
+  an entry plus a dry run, changes nothing).
 - **`petri-check rehearse`**: real visitors through the running app (cookie
   identities; `--convert form` follows the page's form like a browser), then a
   recount of Flagsmith's enrolments and conversions. Refuses production; exits 1

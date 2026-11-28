@@ -77,7 +77,7 @@ test("petri-check mcp: initialize, list tools, run a check, answer every request
   const out = execFileSync(process.execPath, [CLI, "mcp"], { env, input, encoding: "utf8" });
   const byId = new Map(out.trim().split("\n").map((l) => JSON.parse(l)).map((m) => [m.id, m]));
   assert.equal(byId.get(1).result.serverInfo.name, "petri");
-  assert.deepEqual(byId.get(2).result.tools.map((t: { name: string }) => t.name), ["petri_check", "petri_experiments", "petri_rule"]);
+  assert.deepEqual(byId.get(2).result.tools.map((t: { name: string }) => t.name), ["petri_check", "petri_experiments", "petri_plan_change", "petri_rule"]);
   assert.match(byId.get(3).result.content[0].text, /PETRI012/);
   assert.equal(byId.get(4).result.isError, true);
 });

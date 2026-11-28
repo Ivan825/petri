@@ -21,8 +21,11 @@ inputs:
     description: Fail the job on findings of this severity or worse (error, warning, never)
     default: error
   command:
-    description: '"check" (default) for the diagnostics, or "watch" to alert when a running experiment''s measurement broke (run it on a schedule; needs FLAGSMITH_API_KEY)'
+    description: '"check" (default) for the diagnostics; "watch" to alert when a running experiment''s measurement broke (on a schedule); "apply" to apply petri.plan.json (experiments as pull requests); "report" for a decision record. All but "check" need FLAGSMITH_API_KEY.'
     default: check
+  dry_run:
+    description: 'With command "apply": only print what would be applied ("true"/"false")'
+    default: "false"
 runs:
   using: node24
   main: action/petri-check.mjs

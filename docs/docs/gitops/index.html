@@ -1,0 +1,148 @@
+<!doctype html>
+<html lang="en" data-root="../../">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Experiments as pull requests · Petri</title>
+<meta name="description" content="Experiments as pull requests: petri.plan.json, a dry run on the PR, apply on merge.">
+<meta property="og:title" content="Experiments as pull requests · Petri">
+<meta property="og:description" content="Experiments as pull requests: petri.plan.json, a dry run on the PR, apply on merge.">
+<meta property="og:image" content="https://ivan825.github.io/petri/media/results.jpg">
+<meta name="theme-color" content="#09090b">
+<link rel="icon" href="../../playground/logo-dark.svg">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700&family=Geist+Mono:wght@400;500;600;700&display=swap">
+<link rel="stylesheet" href="../../site.css?v=7">
+<script>(function () { var t = localStorage.getItem("petri-theme"); if (t === "dark" || t === "light") document.documentElement.dataset.theme = t; })();</script>
+</head>
+<body>
+
+<!-- site:nav -->
+<header class="nav">
+  <div class="wrap">
+    <a class="brand" href="../../" aria-label="Petri home">
+      <img class="logo-for-dark" src="../../playground/logo-dark.svg" alt="Petri" width="80" height="26">
+      <img class="logo-for-light" src="../../playground/logo-light.svg" alt="Petri" width="80" height="26">
+    </a>
+    <nav class="links" aria-label="Sections">
+      <a href="../../how-it-works/">How it works</a>
+      <a href="../../playground/">Playground</a>
+      <a href="../../experiment/">Experiment</a>
+      <a href="../../install/">Install</a>
+      <a href="../../trust/">Trust</a>
+      <a href="../../docs/" aria-current="page">Docs</a>
+    </nav>
+    <div class="actions">
+      <button class="theme" type="button" id="theme" aria-label="Colour theme"><span aria-hidden="true">◐</span> <span id="themeLabel">Auto</span></button>
+      <a class="btn secondary small gh" href="https://github.com/Ivan825/petri">GitHub</a>
+      <a class="btn primary small" href="../../install/">Install</a>
+      <button class="menu" type="button" id="menu" aria-label="Menu" aria-expanded="false" aria-controls="mobileNav">☰</button>
+    </div>
+  </div>
+  <nav class="mobile-nav" id="mobileNav" aria-label="Sections" hidden>
+    <a href="../../how-it-works/">How it works</a><a href="../../playground/">Playground</a><a href="../../experiment/">Experiment</a><a href="../../install/">Install</a><a href="../../trust/">Trust</a><a href="../../docs/" aria-current="page">Docs</a>
+    <a href="https://github.com/Ivan825/petri">GitHub</a>
+  </nav>
+</header>
+<!-- /site:nav -->
+
+<main id="top">
+<div class="wrap docs-layout">
+  <aside class="docs-side"><div class="sticky"><nav aria-label="Docs" class="docs-nav">
+  <a class="docs-home" href="../../docs/">~/docs</a>
+  <p class="docs-group">Get started</p>
+  <ul><li><a href="../../docs/quickstart/">Quick start</a></li><li><a href="../../docs/configuration/">Configuration</a></li><li><a href="../../docs/self-hosting/">Self-hosting Flagsmith for experiments</a></li></ul>
+  <p class="docs-group">Use Petri</p>
+  <ul><li><a href="../../docs/diagnostics/">Diagnostics</a></li><li><a href="../../docs/decision-rule/">The decision rule</a></li><li><a href="../../docs/copilot/">Experiment Copilot</a></li><li><a href="../../docs/health/">Health scorecard</a></li><li><a href="../../docs/watch/">Petri Watch: catch a running experiment's measurement breaking</a></li></ul>
+  <p class="docs-group">Automate</p>
+  <ul><li><a href="../../docs/cli/">CLI and CI</a></li><li><a href="../../docs/mcp/">MCP server</a></li><li><a href="../../docs/agent-skill/">Agent Skill</a></li><li><a href="../../docs/gitops/" aria-current="page" class="active">Experiments as pull requests</a></li></ul>
+  <p class="docs-group">Reference</p>
+  <ul><li><a href="../../docs/experiment/">The Petri Coffee experiment</a></li><li><a href="../../docs/eval/">Measured: does Petri help?</a></li><li><a href="../../docs/faq/">FAQ and troubleshooting</a></li><li><a href="../../docs/changelog/">Changelog</a></li></ul>
+</nav></div></aside>
+  <article class="docs-main">
+    <details class="docs-mobile"><summary>All docs</summary><nav aria-label="Docs" class="docs-nav">
+  <a class="docs-home" href="../../docs/">~/docs</a>
+  <p class="docs-group">Get started</p>
+  <ul><li><a href="../../docs/quickstart/">Quick start</a></li><li><a href="../../docs/configuration/">Configuration</a></li><li><a href="../../docs/self-hosting/">Self-hosting Flagsmith for experiments</a></li></ul>
+  <p class="docs-group">Use Petri</p>
+  <ul><li><a href="../../docs/diagnostics/">Diagnostics</a></li><li><a href="../../docs/decision-rule/">The decision rule</a></li><li><a href="../../docs/copilot/">Experiment Copilot</a></li><li><a href="../../docs/health/">Health scorecard</a></li><li><a href="../../docs/watch/">Petri Watch: catch a running experiment's measurement breaking</a></li></ul>
+  <p class="docs-group">Automate</p>
+  <ul><li><a href="../../docs/cli/">CLI and CI</a></li><li><a href="../../docs/mcp/">MCP server</a></li><li><a href="../../docs/agent-skill/">Agent Skill</a></li><li><a href="../../docs/gitops/" aria-current="page" class="active">Experiments as pull requests</a></li></ul>
+  <p class="docs-group">Reference</p>
+  <ul><li><a href="../../docs/experiment/">The Petri Coffee experiment</a></li><li><a href="../../docs/eval/">Measured: does Petri help?</a></li><li><a href="../../docs/faq/">FAQ and troubleshooting</a></li><li><a href="../../docs/changelog/">Changelog</a></li></ul>
+</nav></details>
+    <p class="crumbs"><a href="../../docs/">docs</a> / automate</p>
+    <h1 class="doc-title">Experiments as pull requests</h1>
+    <p class="doc-summary">Experiments as pull requests: petri.plan.json, a dry run on the PR, apply on merge.</p>
+    
+    <div class="doc" id="doc-body">
+<p>In Petri&#39;s editor, a person approves each change in a dialog. For teams, the review belongs where code reviews already happen. Experiment changes go in a file, <strong><code>petri.plan.json</code></strong>, and a pull request is the approval: branch protection gives you a second reviewer, and the history is in git.</p>
+<div class="code-block"><div class="code-label">json<button class="copy" type="button">copy</button></div><pre><code>{
+  &quot;changes&quot;: [
+    { &quot;id&quot;: &quot;start-checkout-cta&quot;, &quot;experiment&quot;: 2, &quot;action&quot;: &quot;start&quot;, &quot;why&quot;: &quot;Rehearsed 30/30, 15/15&quot; },
+    { &quot;id&quot;: &quot;ship-free-shipping&quot;, &quot;experiment&quot;: 2, &quot;action&quot;: &quot;complete&quot;, &quot;decision&quot;: &quot;variant&quot;, &quot;variant&quot;: &quot;free_shipping&quot;,
+      &quot;production&quot;: true, &quot;why&quot;: &quot;98% to beat control, planned stop reached&quot; }
+  ]
+}</code></pre></div>
+<ul>
+<li><strong><code>npx petri-check apply . --dry-run</code></strong> prints the exact request each change would send, against the live state.</li>
+<li><strong><code>npx petri-check apply .</code></strong> sends them. It&#39;s idempotent: a change already in effect (an experiment already running, already completed) is skipped. A change that can&#39;t apply cleanly (an unknown variant key, a completed experiment) is refused and exits 1.</li>
+<li><strong>Production needs an explicit <code>&quot;production&quot;: true</code></strong> on the change, so an approval for a test environment can&#39;t land in production by accident.</li>
+<li><strong>Agents propose, people merge.</strong> The MCP tool <code>petri_plan_change</code> returns the entry plus a dry run, and changes nothing. The agent adds the entry to the file through its own tools, and the PR review decides.</li>
+</ul>
+<h2 id="the-workflow"><a class="anchor" href="#the-workflow" aria-hidden="true">#</a>The workflow</h2>
+<div class="code-block"><div class="code-label">yaml<button class="copy" type="button">copy</button></div><pre><code># .github/workflows/experiments.yml
+on:
+  pull_request:
+    paths: [petri.plan.json]
+  push:
+    branches: [main]
+    paths: [petri.plan.json]
+jobs:
+  plan:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: Ivan825/petri@v0.1.4
+        with:
+          command: apply
+          dry_run: ${{ github.event_name == 'pull_request' }}   # PRs: show what would happen
+          environment: ${{ vars.FLAGSMITH_ENVIRONMENT }}
+          api_url: https://flags.example.com/api/v1/
+        env:
+          FLAGSMITH_API_KEY: ${{ secrets.FLAGSMITH_API_KEY }}</code></pre></div>
+<p>A real run against a throwaway self-hosted Flagsmith:</p>
+<div class="code-block"><div class="code-label">text<button class="copy" type="button">copy</button></div><pre><code>would apply  pause-rehearsal: pause “Delivery promise (rehearsal)”  (POST /environments/…/experiments/2/pause/)
+applied      pause-rehearsal: pause “Delivery promise (rehearsal)”  (POST /environments/…/experiments/2/pause/)
+skip         pause-rehearsal: not running (paused)</code></pre></div>
+
+    </div>
+    <div class="doc-source"><span>docs/gitops.md</span><a href="https://github.com/Ivan825/petri/blob/main/docs/gitops.md">View or edit on GitHub →</a></div>
+    <nav class="prevnext" aria-label="Previous and next">
+      <a href="../../docs/experiment/"><span>← previous</span>The Petri Coffee experiment</a>
+      <a class="next" href="../../docs/health/"><span>next →</span>Health scorecard</a>
+    </nav>
+  </article>
+  <aside class="docs-toc"><nav class="sticky" aria-label="On this page"><p>On this page</p><ul><li class="d2"><a href="#the-workflow">The workflow</a></li></ul></nav></aside>
+</div>
+</main>
+
+<!-- site:footer -->
+<footer>
+  <div class="wrap foot-grid">
+    <div class="foot-brand">
+      <img class="logo-for-dark" src="../../playground/logo-dark.svg" alt="Petri" width="62" height="20">
+      <img class="logo-for-light" src="../../playground/logo-light.svg" alt="Petri" width="62" height="20">
+      <p>Run Flagsmith experiments where the code lives. MIT · built for Toggle Wars (WeMakeDevs × Flagsmith).</p>
+    </div>
+    <div><h4>Product</h4><a href="../../how-it-works/">How it works</a><a href="../../playground/">Playground</a><a href="../../experiment/">Experiment</a><a href="../../trust/">Trust</a></div>
+    <div><h4>Docs</h4><a href="../../docs/quickstart/">Quick start</a><a href="../../docs/diagnostics/">Diagnostics</a><a href="../../docs/cli/">CLI and CI</a><a href="../../docs/mcp/">MCP server</a></div>
+    <div><h4>Get it</h4><a href="../../install/">Install</a><a href="https://github.com/Ivan825/petri/releases">Releases</a><a href="https://open-vsx.org/extension/ivan825/petri">Open VSX</a><a href="https://www.npmjs.com/package/petri-check">npm</a><a href="https://github.com/Ivan825/petri">GitHub</a></div>
+  </div>
+</footer>
+<!-- /site:footer -->
+
+<script src="../../site.js?v=5"></script>
+</body>
+</html>

@@ -662,7 +662,58 @@ with credentials (`flagsmith.env`, `flagsmith_api_key_&lt;host&gt;`, or `flagsmi
   explain one with `npx -y petri-check@latest mcp` → `petri_rule`, or https://github.com/ivan825/petri/blob/main/docs/diagnostics.md.
 - `petri011` (no event storage) is a flagsmith write: ⛔ ask, then
   `echo '{&quot;warehouse_type&quot;:&quot;postgres&quot;,&quot;name&quot;:&quot;flagsmith database&quot;,&quot;config&quot;:{&quot;source&quot;:&quot;flagsmith_database&quot;}}' | flagsmith api api/v1/environments/&lt;env&gt;/warehouse-connections/ -x post --input - --jq .id`
-- before a launch, if a development environment and a running local copy exist, prove it end to end: `npx "><h3>Agent Skill</h3><p>An Agent Skill that does the whole job through the Flagsmith CLI, behind approval gates.</p></a></div></div>
+- before a launch, if a development environment and a running local copy exist, prove it end to end: `npx "><h3>Agent Skill</h3><p>An Agent Skill that does the whole job through the Flagsmith CLI, behind approval gates.</p></a><a class="doc-card" href="../docs/gitops/" data-search="experiments as pull requests experiments as pull requests: petri.plan.json, a dry run on the pr, apply on merge. # experiments as pull requests
+
+in petri's editor, a person approves each change in a dialog. for teams, the review belongs where code reviews already happen. experiment changes go in a file, **`petri.plan.json`**, and a pull request is the approval: branch protection gives you a second reviewer, and the history is in git.
+
+```json
+{
+  &quot;changes&quot;: [
+    { &quot;id&quot;: &quot;start-checkout-cta&quot;, &quot;experiment&quot;: 2, &quot;action&quot;: &quot;start&quot;, &quot;why&quot;: &quot;rehearsed 30/30, 15/15&quot; },
+    { &quot;id&quot;: &quot;ship-free-shipping&quot;, &quot;experiment&quot;: 2, &quot;action&quot;: &quot;complete&quot;, &quot;decision&quot;: &quot;variant&quot;, &quot;variant&quot;: &quot;free_shipping&quot;,
+      &quot;production&quot;: true, &quot;why&quot;: &quot;98% to beat control, planned stop reached&quot; }
+  ]
+}
+```
+
+- **`npx petri-check apply . --dry-run`** prints the exact request each change would send, against the live state.
+- **`npx petri-check apply .`** sends them. it's idempotent: a change already in effect (an experiment already running, already completed) is skipped. a change that can't apply cleanly (an unknown variant key, a completed experiment) is refused and exits 1.
+- **production needs an explicit `&quot;production&quot;: true`** on the change, so an approval for a test environment can't land in production by accident.
+- **agents propose, people merge.** the mcp tool `petri_plan_change` returns the entry plus a dry run, and changes nothing. the agent adds the entry to the file through its own tools, and the pr review decides.
+
+## the workflow
+
+```yaml
+# .github/workflows/experiments.yml
+on:
+  pull_request:
+    paths: [petri.plan.json]
+  push:
+    branches: [main]
+    paths: [petri.plan.json]
+jobs:
+  plan:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: ivan825/petri@v0.1.4
+        with:
+          command: apply
+          dry_run: ${{ github.event_name == 'pull_request' }}   # prs: show what would happen
+          environment: ${{ vars.flagsmith_environment }}
+          api_url: https://flags.example.com/api/v1/
+        env:
+          flagsmith_api_key: ${{ secrets.flagsmith_api_key }}
+```
+
+a real run against a throwaway self-hosted flagsmith:
+
+```text
+would apply  pause-rehearsal: pause “delivery promise (rehearsal)”  (post /environments/…/experiments/2/pause/)
+applied      pause-rehearsal: pause “delivery promise (rehearsal)”  (post /environments/…/experiments/2/pause/)
+skip         pause-rehearsal: not running (paused)
+```
+"><h3>Experiments as pull requests</h3><p>Experiments as pull requests: petri.plan.json, a dry run on the PR, apply on merge.</p></a></div></div>
     <div class="doc-group"><p class="label">Reference</p><div class="doc-cards"><a class="doc-card" href="../docs/experiment/" data-search="the petri coffee experiment the experiment we ran with petri: pre-registration, traffic, results and the ground-truth check. # the petri coffee experiment
 
 an end-to-end a/b/n test on **self-hosted flagsmith**, set up, watched and finished from the editor with petri. this page is the write-up: what we decided before the data came in, how the traffic was produced, what flagsmith measured, and what we shipped.
@@ -812,6 +863,10 @@ follow [semantic versioning](https://semver.org/).
 
 ### added
 
+- **experiments as pull requests**: `petri.plan.json` with `petri-check apply
+  [--dry-run]` (idempotent; production needs `&quot;production&quot;: true`), the action's
+  `command: apply` / `dry_run`, and the mcp tool `petri_plan_change` (proposes
+  an entry plus a dry run, changes nothing).
 - **`petri-check rehearse`**: real visitors through the running app (cookie
   identities; `--convert form` follows the page's form like a browser), then a
   recount of flagsmith's enrolments and conversions. refuses production; exits 1
@@ -863,11 +918,7 @@ follow [semantic versioning](https://semver.org/).
   more (petri003) without a flagsmith key.
 - **petri014**: a conversion tracked under a different identity than the
   exposure (`user.email` vs `user.id`), so it is never attributed.
-- **petri015**: a new random identity on every call (`randomuuid()`…), so
-  every visit is a new user. both run offline.
-- **production guard**: every flagsmith write to an environment named like
-  production is titled `[production]` and warns that real users are affected.
-- **early decisions are labelled**: completi"><h3>Changelog</h3><p>Every release and what changed.</p></a></div></div>
+- **petri015**: a new random identi"><h3>Changelog</h3><p>Every release and what changed.</p></a></div></div>
     <p class="docs-empty" id="docsEmpty" hidden>No docs match. Try <a class="text-link" href="../docs/faq/">the FAQ</a>.</p>
   </div>
 </section>

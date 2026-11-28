@@ -184,6 +184,10 @@ After a deploy, one variant's checkout can stop sending its event while everythi
 
 It runs in the editor (a notification and a red line in the tree), as `npx petri-check watch` (exits 1), hourly as a scheduled GitHub Action (`command: watch`, so a failed run emails you), and through MCP.
 
+## Experiments as pull requests
+
+For teams, the approval can be a code review. Experiment changes (start, pause, complete with a decision) go in **`petri.plan.json`**. The PR shows a dry run of the exact requests, and on merge `petri-check apply` (or the Action, `command: apply`) sends them: idempotent, with production requiring an explicit opt-in on the change. Agents propose entries through MCP (`petri_plan_change`) without writing to Flagsmith. [Details →](docs/gitops.md)
+
 ## Use it from any coding agent (MCP)
 
 ```sh

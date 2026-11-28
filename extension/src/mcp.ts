@@ -10,6 +10,10 @@ import { createInterface } from "node:readline";
 import { runCheck, experimentStatus } from "./check.ts";
 import { CODES } from "./insights.ts";
 import { RULES } from "./rules.ts";
+import { applyPlan } from "./check.ts";
+import { proposeChange, type PlannedChange } from "./plan.ts";
+import { readFileSync, existsSync } from "node:fs";
+import { join } from "node:path";
 
 
 
@@ -32,6 +36,16 @@ const TOOLS = [
       environment: { type: "string", description: "Flagsmith environment key (default: flagsmith.json)." },
       api_url: { type: "string", description: "Flagsmith API URL (default: flagsmith.json, then Flagsmith Cloud)." },
     } },
+  },
+  {
+    name: "petri_plan_change",
+    description: "Propose a change to an experiment (start, pause, or complete with a decision) as an entry for petri.plan.json, and preview what applying it would do against live Flagsmith (a dry run). Changes nothing: write the returned entry into petri.plan.json yourself and open a pull request; the review is the approval, and `petri-check apply` (or the Action with command: apply) applies it on merge.",
+    inputSchema: { type: "object", properties: {
+      path: { type: "string", description: "Folder holding flagsmith.json / petri.plan.json (default: the working directory)." },
+      id: { type: "string", description: "A stable name for the change, e.g. start-checkout-cta." },
+      experiment: { type: "number" }, action: { type: "string", enum: ["start", "pause", "complete"] },
+      decision: { type: "string", enum: ["variant", "control", "disable"] }, variant: { type: "string" }, why: { type: "string" },
+    }, required: ["id", "experiment", "action"] },
   },
   {
     name: "petri_rule",
@@ -77,6 +91,13 @@ async function call(name: string, args: Args): Promise<string> {
   if (name === "petri_experiments") {
     const list = await experimentStatus({ root, environment: str(args.environment), apiUrl: str(args.api_url) });
     return list.length ? JSON.stringify(list, null, 2) : "No experiments in this environment.";
+  }
+  if (name === "petri_plan_change") {
+    const change: PlannedChange = { id: String(args.id), experiment: Number(args.experiment), action: args.action as PlannedChange["action"], ...(args.decision ? { decision: args.decision as PlannedChange["decision"] } : {}), ...(args.variant ? { variant: String(args.variant) } : {}), ...(args.why ? { why: String(args.why) } : {}) };
+    const file = join(root, "petri.plan.json");
+    const plan = proposeChange(existsSync(file) ? JSON.parse(readFileSync(file, "utf8")) : null, change);
+    const preview = await applyPlan({ root }, true, { ...plan, changes: [change] }).catch((e: Error) => ({ steps: [], error: e.message }));
+    return [`Add this to petri.plan.json (changes array), then open a pull request:`, JSON.stringify(change, null, 2), "", "Dry run against Flagsmith:", ...("error" in preview ? [`(couldn't preview: ${preview.error})`] : preview.steps.map((s) => `${s.status}: ${s.reason}${s.request ? ` (${s.request.method} ${s.request.path})` : ""}`))].join("\n");
   }
   if (name === "petri_rule") {
     const code = String(args.code ?? "").toUpperCase();
