@@ -81,3 +81,24 @@ test("petri-check mcp: initialize, list tools, run a check, answer every request
   assert.match(byId.get(3).result.content[0].text, /PETRI012/);
   assert.equal(byId.get(4).result.isError, true);
 });
+
+test("--format brief: one short line per finding plus a summary", () => {
+  const dir = mkdtempSync(join(tmpdir(), "petri-brief-"));
+  writeFileSync(join(dir, "server.mjs"), selfHosted);
+  const out = execFileSync(process.execPath, [CLI, dir, "--format", "brief", "--fail-on", "never"], { env, encoding: "utf8" }).trim().split("\n");
+  assert.equal(out.length, 2);
+  assert.match(out[0], /server\.mjs:1 E PETRI012 A self-hosted SDK sends events to Flagsmith Cloud/);
+  assert.match(out[1], /^1 files, offline: 1E 0W$/);
+});
+
+test("experiments without credentials explains what it needs and exits 2", () => {
+  const dir = mkdtempSync(join(tmpdir(), "petri-exp-"));
+  try {
+    execFileSync(process.execPath, [CLI, "experiments", dir], { env, encoding: "utf8", stdio: "pipe" });
+    assert.fail("expected exit 2");
+  } catch (err) {
+    const e = err as { status: number; stderr: string };
+    assert.equal(e.status, 2);
+    assert.match(e.stderr, /Needs a Flagsmith API key/);
+  }
+});

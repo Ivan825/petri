@@ -761,6 +761,7 @@ async function experimentStatus(o2) {
       hypothesis: e.hypothesis,
       verdict: e.status === "completed" ? "completed" : rec.verdict,
       variantKey: rec.variantKey,
+      variantId: feature?.multivariate_options.find((m) => m.key === rec.variantKey)?.id ?? null,
       reasons: rec.reasons,
       srm,
       metrics: summaries.map((s) => ({ name: s.name, expected: s.expected, arms: s.arms.map((a) => ({
@@ -777,9 +778,7 @@ async function experimentStatus(o2) {
   });
 }
 
-// src/mcp.ts
-import { resolve as resolve2 } from "node:path";
-import { createInterface } from "node:readline";
+// src/rules.ts
 var RULES = {
   PETRI001: "A flag read uses a name that doesn't exist in the project, so it always returns the SDK default.",
   PETRI002: "trackEvent sends a name that no metric listens for (often a case mismatch), so it is never counted.",
@@ -794,6 +793,10 @@ var RULES = {
   PETRI011: "The environment has no event storage, so events are rejected (404) and the experiment never gets results.",
   PETRI012: "A self-hosted SDK sends events to Flagsmith Cloud because eventsApiUrl isn't set; the experiment gets no data and nothing errors."
 };
+
+// src/mcp.ts
+import { resolve as resolve2 } from "node:path";
+import { createInterface } from "node:readline";
 var TOOLS = [
   {
     name: "petri_check",
@@ -906,13 +909,14 @@ if (o.help) {
   console.log(`petri-check: catch Flagsmith experiments that silently lose or skew their data.
 
 Usage: petri-check [dir] [options]
+       petri-check experiments [dir]   every experiment with Petri's verdict, one line each
        petri-check mcp        MCP server (stdio) for coding agents: claude mcp add petri -- npx -y petri-check mcp
 
   --api-url URL          Flagsmith API (default: flagsmith.json, then Flagsmith Cloud)
                          Credentials: FLAGSMITH_API_KEY, FLAGSMITH_API_KEY_<host>, or flagsmith.env in [dir]
   --environment KEY      Environment to check against (default: flagsmith.json)
   --self-hosted          Offline: treat the code as talking to self-hosted Flagsmith
-  --format FORMAT        text | github | json (default: text, github in Actions)
+  --format FORMAT        text | github | json | brief (default: text, github in Actions)
   --fail-on LEVEL        error | warning | never (default: error)
 
 Without FLAGSMITH_API_KEY and an environment, only the code-only rules run
@@ -921,15 +925,37 @@ Rules: https://github.com/Ivan825/petri/blob/main/docs/diagnostics.md`);
   process.exit(0);
 }
 if (positionals[0] === "mcp") {
-  serveMcp("0.1.1");
+  serveMcp("0.1.2");
   await new Promise(() => {
   });
 }
+var experimentsMode = positionals[0] === "experiments";
+if (experimentsMode) positionals.shift();
 var root = resolve3(positionals[0] ?? input("path") ?? ".");
 var format = o.format ?? input("format") ?? (process.env.GITHUB_ACTIONS ? "github" : "text");
 var failOn = o["fail-on"] ?? input("fail_on") ?? "error";
 var apiUrl = o["api-url"] ?? input("api_url");
 var options = { root, apiUrl, environment: o.environment ?? input("environment"), selfHosted: Boolean(o["self-hosted"] || input("self_hosted") === "true") };
+var pctx = (x, d = 1) => x === null ? "?" : `${(x * 100).toFixed(d)}%`;
+var signed = (x) => x === null ? "?" : `${x >= 0 ? "+" : ""}${(x * 100).toFixed(1)}%`;
+if (experimentsMode) {
+  const list = await experimentStatus(options).catch((err) => {
+    console.error(`petri-check: ${err.cause?.code ?? err.message}`);
+    process.exit(2);
+  });
+  if (format === "json") console.log(JSON.stringify(list, null, 2));
+  else if (!list.length) console.log("no experiments");
+  else for (const e of list) {
+    const primary = e.metrics[0];
+    const arm = primary?.arms.find((a) => a.key === (e.variantKey ?? "")) ?? primary?.arms.filter((a) => a.key !== "control").sort((a, b) => (b.chanceToWin ?? 0) - (a.chanceToWin ?? 0))[0];
+    const stats = arm ? `${arm.key} ${signed(arm.lift)} [${signed(arm.ciLow)}, ${signed(arm.ciHigh)}] win ${pctx(arm.chanceToWin, 0)} loss ${pctx(arm.expectedLoss, 2)} n=${primary.arms.reduce((n, a) => n + a.n, 0)}` : "no results";
+    const srm = e.srm.p === null ? "srm n/a" : `srm p=${e.srm.p.toFixed(3)}${e.srm.source === "petri" ? "*" : ""}`;
+    const verdict = e.verdict === "ship" ? `SHIP ${e.variantKey} (rollout_variant=${e.variantId})` : e.verdict.toUpperCase().replace("_", " ");
+    console.log(`#${e.id} ${e.flag} ${e.status}: ${verdict} | ${stats} | ${srm}`);
+    if (e.verdict !== "ship" && e.verdict !== "completed" && e.reasons.length) console.log(`  why: ${e.reasons[e.reasons.length - 1]}`);
+  }
+  process.exit(0);
+}
 var report = await runCheck(options).catch((err) => {
   const cause = err.cause?.code;
   console.error(`petri-check: couldn't read Flagsmith at ${resolveConnection(options).apiUrl} (${cause ?? err.message}). Check --api-url and the API key, or run without credentials for the code-only rules.`);
@@ -939,6 +965,9 @@ var { online, findings, counts } = report;
 var files = { length: report.files };
 if (format === "json") {
   console.log(JSON.stringify({ root, online, files: files.length, counts, findings }, null, 2));
+} else if (format === "brief") {
+  for (const f of findings) console.log(`${f.file}:${f.line + 1} ${f.severity[0].toUpperCase()} ${f.code} ${RULES[f.code] ?? f.message}`);
+  console.log(`${files.length} files, ${online ? "live" : "offline"}: ${counts.error}E ${counts.warning}W${findings.length ? "" : " ok"}`);
 } else if (format === "github") {
   const level = { error: "error", warning: "warning", info: "notice", hint: "notice" };
   for (const f of findings) console.log(`::${level[f.severity]} file=${f.file},line=${f.line + 1},col=${f.start + 1},title=Petri ${f.code}::${f.message.replace(/\n/g, " ")}`);

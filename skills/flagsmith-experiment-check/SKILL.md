@@ -1,0 +1,91 @@
+---
+name: flagsmith-experiment-check
+description: Make a Flagsmith experiment trustworthy, then finish it. Checks the code that feeds the experiment for the bugs that make it collect nothing or skew its split (12 rules: events sent to Flagsmith Cloud from a self-hosted SDK, case-mismatched event names, reads that skip the exposure, missing identities, keyless variants, phantom arms…), reads every experiment with one fixed decision rule (chance to win, guardrails, sample-ratio check, expected loss), and on approval completes the winner, verifies what the SDK now serves, and removes the losing code. Use when asked whether an experiment is measuring correctly, "why does my experiment show no data", "is it safe to ship the winner", "finish / roll out the experiment", or to clean up after one.
+license: MIT
+compatibility: Flagsmith CLI v2+ (`flagsmith`), Node.js 20+ (runs `npx petri-check`), git. Flagsmith Cloud or self-hosted with Experimentation. Read-only until an approval gate.
+metadata:
+  version: "0.1.0"
+  author: Ivan825
+  homepage: https://github.com/Ivan825/petri
+---
+
+# Flagsmith: is this experiment real, and is it done?
+
+An experiment can run for a week, collect nothing and never raise an error. Your job: prove the measurement works, read the result with a fixed rule, and only then ship, with the person approving every change.
+
+**Keep output small** (token count is judged): use the commands exactly as written. `petri-check` prints one line per finding and one line per experiment; `flagsmith` calls use `--jq` to return only the field you need. Never print a whole JSON payload, and never read or print API keys.
+
+**Stop at every ⛔ and wait for an explicit "yes".** A "yes" covers that one step only.
+
+## 0. Context (read-only)
+
+```bash
+flagsmith config --jq '"\(.environment.name) \(.environment.value) project=\(.project.value) \(.apiUrl.value)"'
+```
+One line: environment name, key, project, API. If it fails or the environment is wrong, stop and ask the person to run `flagsmith init` / `flagsmith login` (or `node selfhost/bootstrap.mjs` for a fresh self-hosted Flagsmith). If the environment name contains `prod`, say so now: every write below is a production change.
+
+## 1. Check the wiring (read-only)
+
+```bash
+npx -y petri-check@latest . --format brief --fail-on never
+```
+With credentials (`flagsmith.env`, `FLAGSMITH_API_KEY_<host>`, or `FLAGSMITH_API_KEY` + `flagsmith.json`) all 12 rules run against the live flags, metrics and results; without, only the 3 code-only rules (`… offline …` in the last line). Each line is `file:line SEVERITY CODE what's wrong`.
+
+- **E** (error) means the experiment's numbers are wrong or empty. Nothing that follows is trustworthy until it is fixed.
+- Fix code findings in the code, minimal diff, and show the diff. The common ones:
+  - `PETRI012`: add `eventProcessorConfig: { eventsApiUrl: "<your Flagsmith>/api/" }` to the server SDK.
+  - `PETRI002`: rename the event to the metric's exact name.
+  - `PETRI005`: read the flag with `getExperimentFlag(name, identity)`.
+  - `PETRI007`: `enableEvents: true`.
+  - `PETRI006`: pass the identity.
+  - `PETRI008`: `close()` on shutdown.
+  Explain one with `npx -y petri-check@latest mcp` → `petri_rule`, or https://github.com/Ivan825/petri/blob/main/docs/diagnostics.md.
+- `PETRI011` (no event storage) is a Flagsmith write: ⛔ ask, then
+  `echo '{"warehouse_type":"postgres","name":"Flagsmith database","config":{"source":"flagsmith_database"}}' | flagsmith api api/v1/environments/<ENV>/warehouse-connections/ -X POST --input - --jq .id`
+- Re-run step 1 until there are no **E** lines. Code fixes stay as local, reviewable changes (commit on a branch if the person wants).
+
+## 2. Read the experiments (read-only)
+
+```bash
+npx -y petri-check@latest experiments .
+```
+One line each: `#<id> <flag> <status>: <VERDICT> | <arm> <lift> [<95% interval>] win <chance> loss <expected loss> n=<n> | srm p=<p>`. `*` after the SRM p-value means Petri computed it because Flagsmith returned none (Flagsmith#9128).
+
+The verdict comes from one deterministic rule, the same one the Petri editor and copilot use. Report it; don't overrule it:
+
+| Verdict | Meaning | Do |
+|---|---|---|
+| `SHIP <variant> (rollout_variant=<id>)` | ≥ 95% chance to beat control on the primary metric, no guardrail > 80% likely hurt, no SRM, no phantom arms | go to step 3 |
+| `KEEP RUNNING` | not enough evidence yet | report the `why:` line and stop |
+| `KEEP CONTROL` | the variant lost, or a guardrail is likely hurt | go to step 3 with `rollout_decision=control` |
+| `INVESTIGATE` | traffic split is broken (SRM) or exposures are mislabelled | don't ship; go back to step 1 |
+
+If a run was pre-registered with a stop date, don't finish before it, even on SHIP; say so.
+
+## 3. Finish: ⛔ one gate, the exact request
+
+Show the person the one command and what it does, then wait for "yes":
+
+```bash
+flagsmith api api/v1/environments/<ENV>/experiments/<ID>/complete/ -f rollout_decision=variant -F rollout_variant=<VARIANT_ID> --jq .status
+```
+(`rollout_decision=control` keeps control; `disable` turns the flag off.) On a production environment, also ask the person to type the environment name. Never batch this with anything else.
+
+Then verify what the SDK serves now, read-only (any new identity; without one you'd see the environment default):
+```bash
+flagsmith evaluate <FLAG> --identity skill-check-1 --jq .value
+```
+It must print the winning variant's value. If not, stop and report; don't retry the write.
+
+## 4. Remove the losing code: ⛔ diff first
+
+The experiment is over, so the other branch is dead code (`petri-check` now reports `PETRI010` on each read).
+
+1. Find every read: `git grep -n "<FLAG>"`.
+2. Replace each read with the winning value, delete the losing branch and now-unused helpers, keep every `trackEvent` call. Show one diff for all files. ⛔ Apply only on "yes".
+3. `npx -y petri-check@latest . --format brief --fail-on never` must show no `<FLAG>` lines.
+4. ⛔ Ask before archiving the flag: `flagsmith feature update <FLAG> --archive --jq .is_archived`
+
+## Done
+
+Report in ≤ 5 lines: findings fixed, the verdict and its numbers (lift, interval, chance, expected loss, SRM), what was completed, what the SDK serves, and the cleanup diff. Point to `.petri/audit.jsonl` if the Petri editor was used.

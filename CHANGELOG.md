@@ -18,6 +18,12 @@ follow [Semantic Versioning](https://semver.org/).
 - **`petri-check` reads `flagsmith.env`**, so after `selfhost/bootstrap.mjs`
   the CLI runs all 12 rules with no flags or variables.
 
+- **Agent Skill** `skills/flagsmith-experiment-check`: wiring check → verdict →
+  gated completion with the Flagsmith CLI → `flagsmith evaluate` check →
+  gated cleanup.
+- **`petri-check experiments`** (one line per experiment with the verdict,
+  interval, chance to win, expected loss, SRM and the `rollout_variant` id)
+  and **`--format brief`** (one short line per finding), for agents.
 - **MCP server**: `npx petri-check mcp` gives any coding agent three
   read-only tools: `petri_check`, `petri_experiments` (results, SRM, expected
   loss and Petri's verdict) and `petri_rule`. No tool changes Flagsmith or

@@ -161,6 +161,10 @@ claude mcp add petri -- npx -y petri-check mcp     # Claude Code; same command f
 
 Three tools: `petri_check` (the 12 diagnostics on a repo), `petri_experiments` (every experiment with per-arm lift, interval, chance to win, expected loss, the sample-ratio check and Petri's verdict) and `petri_rule` (explain a diagnostic). It's **read-only by design**: no tool can start, stop or ship an experiment, so an agent can't change production through it. Changes stay in the editor, behind Petri's approval dialogs.
 
+## Agent Skill
+
+[`skills/flagsmith-experiment-check`](skills/flagsmith-experiment-check/SKILL.md) gives any agent the whole job through the Flagsmith CLI: check the wiring with Petri's 12 rules, read every experiment with the fixed verdict (one line each), then, behind ⛔ approval gates, complete the winner with `flagsmith api`, confirm it with `flagsmith evaluate`, and remove the losing code. Read-only until a gate, one write per approval, and terse output throughout.
+
 ## The experiment we ran with it
 
 [**Petri Coffee**](demo-app/) is a one-page shop whose buy button is an experiment: `Buy now` vs `Buy now · free shipping` vs `Buy now · arrives tomorrow`, on self-hosted Flagsmith. The primary metric is checkout conversion; the guardrail is revenue per shopper. Shoppers are simulated, but each one is a real HTTP visitor going through the real Flagsmith SDK path: identity, variant assignment, `$flag_exposure`, `trackEvent`. Only the decision to buy is random. Hypothesis, design, results and the rollout decision are in [docs/experiment.md](docs/experiment.md).

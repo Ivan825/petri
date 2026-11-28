@@ -130,6 +130,8 @@ export interface ExperimentStatus {
   hypothesis: string;
   verdict: string;
   variantKey: string | null;
+  /** The multivariate option id to pass as rollout_variant when completing with the recommended variant. */
+  variantId: number | null;
   reasons: string[];
   srm: { p: number | null; source: string | null };
   metrics: { name: string; expected: string; arms: { key: string; n: number; mean: number; lift: number | null; ciLow: number | null; ciHigh: number | null; chanceToWin: number | null; expectedLoss: number | null }[] }[];
@@ -148,7 +150,8 @@ export async function experimentStatus(o: CheckOptions): Promise<ExperimentStatu
     const rec = results && feature ? recommend(summaries, srm.p, phantomVariants(results, feature)) : { verdict: e.started_at ? "keep_running" : "not_started", variantKey: null, reasons: [results ? "" : "No results computed yet."].filter(Boolean) };
     return {
       id: e.id, name: e.name, flag: feature?.name ?? "?", status: e.status, hypothesis: e.hypothesis,
-      verdict: e.status === "completed" ? "completed" : rec.verdict, variantKey: rec.variantKey, reasons: rec.reasons, srm,
+      verdict: e.status === "completed" ? "completed" : rec.verdict, variantKey: rec.variantKey,
+      variantId: feature?.multivariate_options.find((m) => m.key === rec.variantKey)?.id ?? null, reasons: rec.reasons, srm,
       metrics: summaries.map((s) => ({ name: s.name, expected: s.expected, arms: s.arms.map((a) => ({
         key: a.key, n: a.n, mean: a.mean,
         lift: a.inference?.lift ?? null, ciLow: a.inference?.ci_low ?? null, ciHigh: a.inference?.ci_high ?? null,
