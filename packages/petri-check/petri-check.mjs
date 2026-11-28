@@ -1194,6 +1194,34 @@ var healthSummary = (checks) => {
   const n = (s) => checks.filter((c) => c.status === s).length;
   return `${n("pass")} pass${n("warn") ? ` \xB7 ${n("warn")} warn` : ""}${n("fail") ? ` \xB7 ${n("fail")} fail` : ""}`;
 };
+function msprtLambda(ka, na, kb, nb, tauRel = 0.3) {
+  if (!na || !nb) return 1;
+  const pa = ka / na, pb = kb / nb, V = pa * (1 - pa) / na + pb * (1 - pb) / nb;
+  const tau2 = (tauRel * Math.max(pa, 1e-3)) ** 2;
+  if (!(V > 0)) return 1;
+  const d = pb - pa;
+  return Math.sqrt(V / (V + tau2)) * Math.exp(tau2 * d * d / (2 * V * (V + tau2)));
+}
+function sequentialTest(results, arms, alpha = 0.05) {
+  const exp = results?.exposures_timeseries?.points ?? [];
+  const conv = results?.metrics[0]?.conversions_timeseries?.points ?? [];
+  if (!exp.length || !conv.length) return [];
+  const variants = arms.filter((a) => a !== "control");
+  const n = {}, k = {};
+  const p = Object.fromEntries(variants.map((a) => [a, 1]));
+  const hours2 = [...exp].sort((x, y) => x.bucket.localeCompare(y.bucket));
+  const convs = [...conv].sort((x, y) => x.bucket.localeCompare(y.bucket));
+  let j = 0;
+  for (const h of hours2) {
+    for (const a of arms) n[a] = (n[a] ?? 0) + (h.new_identities[a] ?? 0);
+    for (; j < convs.length && convs[j].bucket <= h.bucket; j++) for (const a of arms) k[a] = (k[a] ?? 0) + (convs[j].converted_identities[a] ?? 0);
+    for (const a of variants) p[a] = Math.min(p[a], 1 / msprtLambda(k.control ?? 0, n.control ?? 0, k[a] ?? 0, n[a] ?? 0));
+  }
+  return variants.map((a) => {
+    const better = (k[a] ?? 0) / (n[a] || 1) > (k.control ?? 0) / (n.control || 1);
+    return { arm: a, p: p[a], better, significant: p[a] < alpha / variants.length };
+  });
+}
 
 // src/check.ts
 import { execFileSync } from "node:child_process";
@@ -1334,6 +1362,7 @@ async function experimentStatus(o2) {
     const e = snap.experiments.find((x) => x.id === st.id);
     const feature = snap.features.find((f) => f.id === (typeof e.feature === "number" ? e.feature : e.feature.id));
     const results = snap.results.get(e.id) ?? null;
+    st.sequential = feature && results ? sequentialTest(results, armsAndSplit(e, feature).arms) : [];
     st.health = !feature || !results || e.status === "completed" ? [] : healthChecks({
       results,
       arms: armsAndSplit(e, feature).arms,
@@ -1366,6 +1395,7 @@ async function experimentStatus(o2) {
       reasons: rec.reasons,
       srm,
       health: [],
+      sequential: [],
       alerts: (() => {
         if (!results || !feature || e.status === "completed") return [];
         const { arms, split } = armsAndSplit(e, feature);
@@ -1462,6 +1492,7 @@ async function experimentReport(o2, id) {
   for (const c of e.health) md.push(`| ${icon[c.status]} | ${c.label} | ${c.detail} |`);
   for (const a of e.alerts) if (a.commit) md.push(`| | \u21B3 likely cause | \`${a.commit.sha}\` "${a.commit.subject}" |`);
   if (e.stop) md.push(`| ${e.stop.reached ? "\u2713" : "\u23F1"} | Planned stop | ${e.stop.text} |`);
+  if (e.sequential.length) md.push("", `Peek-safe sequential test (mixture SPRT, valid at any look): ${e.sequential.map((s) => `${s.arm} ${s.better ? "better" : "not better"}, always-valid p = ${s.p < 1e-3 ? s.p.toExponential(1) : s.p.toFixed(3)}${s.significant ? " \u2713 significant" : ""}`).join("; ")}.`);
   md.push("", "### Verdict", "", `**${e.verdict === "ship" ? `Ship \`${e.variantKey}\`` : e.verdict.replace("_", " ")}**${e.verdict === "ship" && e.stop && !e.stop.reached ? " (provisional: the planned stop isn't reached)" : ""}`, "");
   for (const r of e.reasons) md.push(`- ${r}`);
   if (decided) md.push("", "### Decision", "", `${decided.decision === "variant" ? `Shipped \`${decided.winner}\`` : decided.decision === "control" ? "Kept control" : "Turned the flag off"} on ${new Date(decided.decidedAt).toLocaleString("en-GB", { dateStyle: "medium", timeStyle: "short" })}${decided.early ? ", **before its planned stop**" : ""}.`);
@@ -1713,7 +1744,8 @@ if (experimentsMode) {
     const stopText = e.stop ? ` | ${e.stop.text}` : "";
     const srm = e.srm.p === null ? "srm n/a" : `srm p=${e.srm.p.toFixed(3)}${e.srm.source === "petri" ? "*" : ""}`;
     const verdict = e.verdict === "ship" ? `SHIP ${e.variantKey} (rollout_variant=${e.variantId})` : e.verdict.toUpperCase().replace("_", " ");
-    console.log(`#${e.id} ${e.flag} ${e.status}: ${verdict} | ${stats} | ${srm}${stopText}${e.health.length ? ` | health ${healthSummary(e.health)}` : ""}`);
+    const seq = e.sequential.filter((s) => s.better).sort((a, b) => a.p - b.p)[0];
+    console.log(`#${e.id} ${e.flag} ${e.status}: ${verdict} | ${stats} | ${srm}${stopText}${e.health.length ? ` | health ${healthSummary(e.health)}` : ""}${seq ? ` | peek-safe p=${seq.p < 1e-3 ? seq.p.toExponential(1) : seq.p.toFixed(3)}${seq.significant ? "\u2713" : ""}` : ""}`);
     for (const c of e.health.filter((x) => x.status === "fail" || x.status === "warn")) console.log(`  ${c.status === "fail" ? "\u2716" : "\u26A0"} ${c.label}: ${c.detail}`);
     if (e.verdict === "ship" && e.stop && !e.stop.reached) console.log("  wait: the planned stop isn't reached, so this SHIP is provisional; don't complete yet.");
     if (e.verdict !== "ship" && e.verdict !== "completed" && e.reasons.length) console.log(`  why: ${e.reasons[e.reasons.length - 1]}`);

@@ -8,6 +8,9 @@ follow [Semantic Versioning](https://semver.org/).
 
 ### Added
 
+- **Peek-safe sequential test**: a mixture SPRT on the hourly timelines gives
+  each variant an always-valid p-value (0.3% false ships under hourly peeking
+  in the A/A simulation). Shown in `experiments` and `report`.
 - **Health scorecard**: traffic split (α = 0.001), arms vs variants, missing
   conversions per arm, event storage, measurement continuity, treatment lock,
   result freshness and novelty (early vs late lift). In the tree, results

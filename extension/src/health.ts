@@ -101,3 +101,45 @@ export const healthSummary = (checks: HealthCheck[]) => {
   const n = (s: HealthStatus) => checks.filter((c) => c.status === s).length;
   return `${n("pass")} pass${n("warn") ? ` · ${n("warn")} warn` : ""}${n("fail") ? ` · ${n("fail")} fail` : ""}`;
 };
+
+// ---- sequential (peek-safe) test
+
+/** Mixture SPRT statistic for a difference in proportions (normal approximation), mixture scale τ = 0.3 × baseline. */
+export function msprtLambda(ka: number, na: number, kb: number, nb: number, tauRel = 0.3): number {
+  if (!na || !nb) return 1;
+  const pa = ka / na, pb = kb / nb, V = (pa * (1 - pa)) / na + (pb * (1 - pb)) / nb;
+  const tau2 = (tauRel * Math.max(pa, 1e-3)) ** 2;
+  if (!(V > 0)) return 1;
+  const d = pb - pa;
+  return Math.sqrt(V / (V + tau2)) * Math.exp((tau2 * d * d) / (2 * V * (V + tau2)));
+}
+
+export interface SequentialResult { arm: string; p: number; better: boolean; significant: boolean }
+
+/**
+ * Peek-safe test of each variant against control on the primary metric:
+ * the always-valid p-value is the minimum over hourly looks of 1/Λ, so it
+ * stays valid however often anyone looks. Significance is at α = 0.05 split
+ * across the variants. (Petri's decision rule is unchanged; this is for
+ * people who need to watch an experiment live.)
+ */
+export function sequentialTest(results: ResultsPayload | null, arms: string[], alpha = 0.05): SequentialResult[] {
+  const exp = results?.exposures_timeseries?.points ?? [];
+  const conv = results?.metrics[0]?.conversions_timeseries?.points ?? [];
+  if (!exp.length || !conv.length) return [];
+  const variants = arms.filter((a) => a !== "control");
+  const n: Record<string, number> = {}, k: Record<string, number> = {};
+  const p: Record<string, number> = Object.fromEntries(variants.map((a) => [a, 1]));
+  const hours = [...exp].sort((x, y) => x.bucket.localeCompare(y.bucket));
+  const convs = [...conv].sort((x, y) => x.bucket.localeCompare(y.bucket));
+  let j = 0;
+  for (const h of hours) {
+    for (const a of arms) n[a] = (n[a] ?? 0) + (h.new_identities[a] ?? 0);
+    for (; j < convs.length && convs[j].bucket <= h.bucket; j++) for (const a of arms) k[a] = (k[a] ?? 0) + (convs[j].converted_identities[a] ?? 0);
+    for (const a of variants) p[a] = Math.min(p[a], 1 / msprtLambda(k.control ?? 0, n.control ?? 0, k[a] ?? 0, n[a] ?? 0));
+  }
+  return variants.map((a) => {
+    const better = (k[a] ?? 0) / (n[a] || 1) > (k.control ?? 0) / (n.control || 1);
+    return { arm: a, p: p[a], better, significant: p[a] < alpha / variants.length };
+  });
+}

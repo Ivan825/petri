@@ -30,22 +30,35 @@ function chanceToBeat(ka, na, kb, nb) {
   return cdf((mb - ma) / Math.sqrt(va + vb));
 }
 
+/** Mixture SPRT for a difference in proportions (normal approximation): always-valid p = min over looks of 1/Λ. */
+const TAU_REL = Number(process.env.TAU_REL ?? 0.3);
+function msprtLambda(ka, na, kb, nb) {
+  const pa = ka / na, pb = kb / nb, V = (pa * (1 - pa)) / na + (pb * (1 - pb)) / nb;
+  const tau2 = (TAU_REL * Math.max(pa, 1e-3)) ** 2;
+  if (!(V > 0)) return 1;
+  const d = pb - pa;
+  return Math.sqrt(V / (V + tau2)) * Math.exp((tau2 * d * d) / (2 * V * (V + tau2)));
+}
+
 function simulate(rates) {
-  let peekShips = 0, petriShips = 0, peekRight = 0, petriRight = 0, bonfShips = 0, bonfRight = 0;
+  let peekShips = 0, petriShips = 0, peekRight = 0, petriRight = 0, bonfShips = 0, bonfRight = 0, seqShips = 0, seqRight = 0;
   const best = Object.entries(rates).filter(([k]) => k !== "control").sort((x, y) => y[1] - x[1])[0][0];
   for (let r = 0; r < RUNS; r++) {
     const n = { control: 0, b: 0, c: 0 }, k = { control: 0, b: 0, c: 0 };
-    let peeked = null;
+    let peeked = null, seq = null;
     for (let h = 1; h <= HOURS; h++) {
       for (const arm of Object.keys(n)) { const add = PER_HOUR / 3; n[arm] += add; k[arm] += binomial(add, rates[arm]); }
       if (!peeked) for (const arm of ["b", "c"]) if (chanceToBeat(k.control, n.control, k[arm], n[arm]) >= BAR) { peeked = arm; break; }
+      // Sequential: ship at the first hourly look where a variant is better and its always-valid p < 0.05 / 2 variants.
+      if (!seq) for (const arm of ["b", "c"]) if (k[arm] / n[arm] > k.control / n.control && 1 / msprtLambda(k.control, n.control, k[arm], n[arm]) < 0.025) { seq = arm; break; }
     }
     const final = ["b", "c"].map((arm) => [arm, chanceToBeat(k.control, n.control, k[arm], n[arm])]).sort((x, y) => y[1] - x[1])[0];
     if (peeked) { peekShips++; if (peeked === best) peekRight++; }
+    if (seq) { seqShips++; if (seq === best) seqRight++; }
     if (final[1] >= BAR) { petriShips++; if (final[0] === best) petriRight++; }
     if (final[1] >= 1 - (1 - BAR) / 2) { bonfShips++; if (final[0] === best) bonfRight++; }
   }
-  return { peekShips, petriShips, peekRight, petriRight, bonfShips, bonfRight };
+  return { peekShips, petriShips, peekRight, petriRight, bonfShips, bonfRight, seqShips, seqRight };
 }
 
 const pct = (x) => `${((100 * x) / RUNS).toFixed(1)}%`;
@@ -55,5 +68,6 @@ console.log(`${RUNS} simulated experiments each · control + 2 variants · 9% ba
 console.log("| | Ships when nothing works (A/A, false ships) | Ships the real winner (A/B, +39%) |");
 console.log("|---|---:|---:|");
 console.log(`| Peek hourly, ship at first ≥ 95% | **${pct(aa.peekShips)}** | ${pct(ab.peekRight)} |`);
+console.log(`| Peek hourly with a sequential test (mixture SPRT, always-valid p < 0.05 split across variants) | **${pct(aa.seqShips)}** | ${pct(ab.seqRight)} |`);
 console.log(`| Petri: one look at the pre-registered stop | **${pct(aa.petriShips)}** | ${pct(ab.petriRight)} |`);
 console.log(`| … and only ships when it also clears the Bonferroni bar (97.5%) | **${pct(aa.bonfShips)}** | ${pct(ab.bonfRight)} |`);

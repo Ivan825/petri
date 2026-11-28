@@ -9,7 +9,7 @@ import { parseEnvFile } from "./envfile.ts";
 import { analyse, summarise, recommend, phantomVariants, srmCheck, requiredPerArm, type Finding, type Snapshot } from "./insights.ts";
 import { codeDrift, definitionDrift, lockEntry, lockEventChecks, newLock, stopProgress, TREATMENT_CODE, type TreatmentLock } from "./treatment.ts";
 import { watch, blame, armsAndSplit, type CommitRef, type WatchAlert } from "./watch.ts";
-import { healthChecks, type HealthCheck } from "./health.ts";
+import { healthChecks, sequentialTest, type HealthCheck, type SequentialResult } from "./health.ts";
 import { execFileSync } from "node:child_process";
 
 const EXTENSIONS = new Set([".js", ".jsx", ".ts", ".tsx", ".mjs", ".cjs", ".py", ".go", ".rb", ".java", ".kt", ".swift", ".dart", ".php", ".cs", ".rs", ".vue", ".svelte"]);
@@ -189,6 +189,8 @@ export interface ExperimentStatus {
   alerts: WatchAlert[];
   /** The health scorecard: pass / warn / fail per check. */
   health: HealthCheck[];
+  /** Peek-safe (sequential) test per variant: always-valid p-values from the hourly timelines. */
+  sequential: SequentialResult[];
   reasons: string[];
   srm: { p: number | null; source: string | null };
   metrics: { name: string; expected: string; arms: { key: string; n: number; mean: number; lift: number | null; ciLow: number | null; ciHigh: number | null; chanceToWin: number | null; expectedLoss: number | null }[] }[];
@@ -206,6 +208,7 @@ export async function experimentStatus(o: CheckOptions): Promise<ExperimentStatu
     const e = snap.experiments.find((x) => x.id === st.id)!;
     const feature = snap.features.find((f) => f.id === (typeof e.feature === "number" ? e.feature : e.feature.id));
     const results = snap.results.get(e.id) ?? null;
+    st.sequential = feature && results ? sequentialTest(results, armsAndSplit(e, feature).arms) : [];
     st.health = !feature || !results || e.status === "completed" ? [] : healthChecks({
       results, arms: armsAndSplit(e, feature).arms, srm: st.srm, phantoms: phantomVariants(results, feature),
       keysMissing: feature.multivariate_options.filter((o) => !o.key).length, warehouse: snap.warehouseEnabled,
@@ -222,7 +225,7 @@ export async function experimentStatus(o: CheckOptions): Promise<ExperimentStatu
     return {
       id: e.id, name: e.name, flag: feature?.name ?? "?", status: e.status, hypothesis: e.hypothesis,
       verdict: e.status === "completed" ? "completed" : rec.verdict, variantKey: rec.variantKey,
-      variantId: feature?.multivariate_options.find((m) => m.key === rec.variantKey)?.id ?? null, reasons: rec.reasons, srm, health: [],
+      variantId: feature?.multivariate_options.find((m) => m.key === rec.variantKey)?.id ?? null, reasons: rec.reasons, srm, health: [], sequential: [],
       alerts: (() => {
         if (!results || !feature || e.status === "completed") return [];
         const { arms, split } = armsAndSplit(e, feature);
@@ -324,6 +327,7 @@ export async function experimentReport(o: CheckOptions, id?: number): Promise<st
   for (const c of e.health) md.push(`| ${icon[c.status]} | ${c.label} | ${c.detail} |`);
   for (const a of e.alerts) if (a.commit) md.push(`| | ↳ likely cause | \`${a.commit.sha}\` "${a.commit.subject}" |`);
   if (e.stop) md.push(`| ${e.stop.reached ? "✓" : "⏱"} | Planned stop | ${e.stop.text} |`);
+  if (e.sequential.length) md.push("", `Peek-safe sequential test (mixture SPRT, valid at any look): ${e.sequential.map((s) => `${s.arm} ${s.better ? "better" : "not better"}, always-valid p = ${s.p < 0.001 ? s.p.toExponential(1) : s.p.toFixed(3)}${s.significant ? " ✓ significant" : ""}`).join("; ")}.`);
   md.push("", "### Verdict", "", `**${e.verdict === "ship" ? `Ship \`${e.variantKey}\`` : e.verdict.replace("_", " ")}**${e.verdict === "ship" && e.stop && !e.stop.reached ? " (provisional: the planned stop isn't reached)" : ""}`, "");
   for (const r of e.reasons) md.push(`- ${r}`);
   if (decided) md.push("", "### Decision", "", `${decided.decision === "variant" ? `Shipped \`${decided.winner}\`` : decided.decision === "control" ? "Kept control" : "Turned the flag off"} on ${new Date(decided.decidedAt).toLocaleString("en-GB", { dateStyle: "medium", timeStyle: "short" })}${decided.early ? ", **before its planned stop**" : ""}.`);

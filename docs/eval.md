@@ -78,9 +78,12 @@ Peeking is the classic way experiments lie. [`eval/aa.mjs`](https://github.com/I
 | | Ships when nothing works (A/A, false ships) | Ships the real winner (A/B, +39%) |
 |---|---:|---:|
 | Peek hourly, ship at first ≥ 95% | **36.5%** | 93.8% |
+| Peek hourly with Petri's sequential test (mixture SPRT, always-valid p < 0.05 split across variants) | **0.3%** | 87.0% |
 | Petri: one look at the pre-registered stop | **8.0%** | 99.7% |
 | … and only ships when it also clears the Bonferroni bar (97.5%) | **4.1%** | 98.8% |
 
-<sub>Seed 7. Seed 11 gives 34.7% / 8.0% / 4.5% and 94.5% / 99.7% / 99.3%. Rerun: `node eval/aa.mjs --seed N`.</sub>
+<sub>Seed 7. Seed 11 gives 34.7% / 0.5% / 8.0% / 4.5% and 94.5% / 86.0% / 99.7% / 99.3%. Rerun: `node eval/aa.mjs --seed N`.</sub>
 
 Peeking ships a do-nothing variant **more than a third of the time**. It even ships the real winner less often, because it sometimes grabs the weaker variant early. Petri's single look cuts false ships by 4.5×. The 8% is above 5% because two variants each get a shot at 95%, which is exactly what the [Bonferroni note](decision-rule.md) on a ship verdict warns about. Heeding it gets false ships to about 4%, and still finds the real winner 99% of the time.
+
+If you truly need to watch live, the **sequential test** Petri also reports keeps false ships at 0.3% under hourly peeking: it's valid at any look, and conservative, finding the real winner 87% of the time. The single look at the planned stop remains the most powerful honest choice.

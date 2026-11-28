@@ -39,3 +39,17 @@ test("novelty: a lift that fades is flagged, a steady one isn't", () => {
   assert.equal(checks.find((x) => x.id === "novelty")!.status, "warn");
   assert.equal(healthChecks({ ...base, results: payload(() => 15), asOf: null }).find((x) => x.id === "novelty")!.status, "pass");
 });
+
+test("sequential test: always-valid p from the hourly timelines", async () => {
+  const { sequentialTest, msprtLambda } = await import("../src/health.ts");
+  assert.equal(msprtLambda(0, 0, 0, 0), 1);
+  // Identical arms: nowhere near significant.
+  const same = sequentialTest(payload(() => 11), ARMS)[0];
+  assert.equal(same.significant, false);
+  assert.ok(same.p > 0.2, String(same.p));
+  // A large, steady lift: significant, and the p-value is the minimum over looks (never above 1).
+  const big = sequentialTest(payload(() => 25), ARMS)[0];
+  assert.equal(big.better, true);
+  assert.equal(big.significant, true);
+  assert.ok(big.p < 0.025);
+});

@@ -83,6 +83,9 @@ follow <a href="https://semver.org/" rel="noopener">Semantic Versioning</a>.</p>
 <h2 id="unreleased"><a class="anchor" href="#unreleased" aria-hidden="true">#</a>Unreleased</h2>
 <h3 id="added"><a class="anchor" href="#added" aria-hidden="true">#</a>Added</h3>
 <ul>
+<li><strong>Peek-safe sequential test</strong>: a mixture SPRT on the hourly timelines gives
+each variant an always-valid p-value (0.3% false ships under hourly peeking
+in the A/A simulation). Shown in <code>experiments</code> and <code>report</code>.</li>
 <li><strong>Health scorecard</strong>: traffic split (α = 0.001), arms vs variants, missing
 conversions per arm, event storage, measurement continuity, treatment lock,
 result freshness and novelty (early vs late lift). In the tree, results
