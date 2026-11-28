@@ -28,6 +28,19 @@ A VS Code extension for <b>self-hosted Flagsmith</b>. It turns a selection into 
 
 ---
 
+![The Experiment Copilot turns a plain buy button into a running experiment, asking for approval at each step](docs/media/copilot.gif)
+
+<sub>Above: select code → describe the idea → approve each request and diff → the experiment is running, and the self-hosted measurement bug is fixed on the way (3× speed). 📺 Demo video: _link added on submission_.</sub>
+
+## For judges
+
+| | Where to look |
+|---|---|
+| **Track 3: open-source, self-hosted** | Built for self-hosted Flagsmith first: [one-command Docker setup](docs/self-hosting.md) with experimentation on, and self-hosted-only checks like [`PETRI012`](docs/diagnostics.md#petri012-self-hosted-events-sent-to-cloud). Reuse it as a [VS Code extension](docs/quickstart.md), a [CLI](#use-it-in-ci) or a [GitHub Action](#use-it-in-ci). MIT, CI, 30 tests. |
+| **Track 2: AI agent with approvals** | The [Experiment Copilot](docs/copilot.md) on the Flagsmith Admin + Experiments **API**: idea → flag, metrics and code → start → judge → ship → delete the losing code. **Every write is approved in a modal showing the exact HTTP request or diff**, and logged to `.petri/audit.jsonl`. Measured: idea → running experiment in **56 s with 4 approvals**. |
+| **Track 1: a real experiment** | [Petri Coffee](docs/experiment.md): pre-registered hypothesis, three arms, primary metric + guardrail, a power calculation, ~9,000 shoppers through the real SDK path on self-hosted Flagsmith, and a ground-truth check of the result. |
+| **Use of Flagsmith** | Feature flags (multivariate), Experimentation (metrics, experiments, results, exposures), the Flagsmith API, self-hosted Flagsmith, and the Flagsmith CLI's `flagsmith.json` + credentials. Take Flagsmith away and Petri has nothing to show. |
+
 ![Results panel next to the code that reads the flag](docs/media/results.jpg)
 
 ## Why
@@ -56,6 +69,10 @@ Petri puts all of that in the editor, next to the line that causes it, and goes 
 
 <table>
 <tr>
+<td width="50%"><img src="docs/media/approval-request.jpg" alt="Approval modal showing the exact POST request the copilot wants to send"><br><sub>Every write to Flagsmith: the exact request, approved by you.</sub></td>
+<td width="50%"><img src="docs/media/approval-diff.jpg" alt="Copilot code change shown as a diff with an approval dialog"><br><sub>Every code change: a diff, applied as a normal (undoable) edit.</sub></td>
+</tr>
+<tr>
 <td width="50%"><img src="docs/media/hover.jpg" alt="Hover over a flag read: the live experiment split and hypothesis"><br><sub>Hover: the live experiment split, hypothesis and per-arm results.</sub></td>
 <td width="50%"><img src="docs/media/petri012.jpg" alt="PETRI012: self-hosted SDK sending events to Flagsmith Cloud"><br><sub><code>PETRI012</code>: this SDK would send every event to Flagsmith Cloud instead of your server.</sub></td>
 </tr>
@@ -79,6 +96,28 @@ Then, in VS Code:
 4. Optional: **Petri: Set Anthropic API Key** to use the copilot.
 
 Full walkthrough with the demo shop: [docs/quickstart.md](docs/quickstart.md).
+
+## Use it in CI
+
+The same diagnostics run headless, so a broken experiment fails the build instead of a week of data.
+
+```yaml
+# .github/workflows/petri.yml
+on: [pull_request]
+jobs:
+  petri:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: Ivan825/petri@main
+        with:
+          environment: ${{ vars.FLAGSMITH_ENVIRONMENT }}   # optional: check against live flags and experiments
+          api_url: https://flags.example.com/api/v1/      # your self-hosted Flagsmith
+        env:
+          FLAGSMITH_API_KEY: ${{ secrets.FLAGSMITH_API_KEY }}
+```
+
+Findings show up as annotations on the pull request. Locally: `node action/petri-check.mjs <dir>` (add `--format json`, `--fail-on warning`). Without a key it runs the code-only rules (`PETRI007`, `PETRI008`, `PETRI012`). With `FLAGSMITH_API_KEY` and an environment (or a `flagsmith.json` from the Flagsmith CLI) it runs all twelve against the live environment, exactly as the editor does.
 
 ## The experiment we ran with it
 
@@ -117,7 +156,7 @@ flowchart LR
 ```sh
 cd extension
 npm ci
-npm run typecheck && npm test && npm run build
+npm run typecheck && npm test && npm run build   # 30 tests: every diagnostic rule, the decision rule, the scanner, the CLI
 ```
 
 Press F5 in VS Code with the `extension/` folder open to launch a development host. See [CONTRIBUTING.md](CONTRIBUTING.md) for the rules every change follows (no write without approval, no claim the data doesn't support) and how to add a diagnostic.

@@ -1,0 +1,64 @@
+# Toggle Wars submission
+
+Prepared answers for the WeMakeDevs × Flagsmith submission form, kept in the repo so they match what's built.
+
+**Project title:** Petri: run Flagsmith experiments where the code lives
+
+**Tracks:** Track 3 (Build on Open Source Flagsmith) · Track 2 (AI Agents and Feature Flags) · Track 1 (Test Something Real)
+
+**Demo video:** _YouTube link_
+
+**Repository:** https://github.com/Ivan825/petri
+
+**Flagsmith parts used:** Feature flags · Experimentation (A/B tests) · Flagsmith API · Flagsmith CLI · Self-hosted Flagsmith
+
+---
+
+## What did you build, and what problem does it solve?
+
+Petri is an open-source VS Code extension (plus a CLI and GitHub Action) that runs Flagsmith experiments from the place they actually break: the code.
+
+An experiment is only as good as the code that feeds it, and the failures are silent. A self-hosted SDK sends its events to Flagsmith Cloud unless `eventsApiUrl` is set. `trackEvent("Checkout_Completed")` never counts for a metric on `checkout_completed`. `getValue()` serves the variant but records no exposure. A variant without a key creates a phantom arm. Nothing errors; a week later the results are empty or wrong. And when an experiment does finish, the losing branch stays in the code forever.
+
+Petri connects to your (self-hosted) Flagsmith and:
+- **catches** 12 of these failures as you type, as diagnostics with quick fixes, next to the line that causes them;
+- **shows** live experiment state where the flag is read: CodeLens with lift and chance to win, hovers with the split and per-arm results, and a results panel with credible intervals;
+- **decides** with one conservative rule, shared by the UI and the AI: ship only at ≥95% chance to win, with no guardrail likely hurt, no sample-ratio mismatch and no phantom arms;
+- **acts**: start, pause and complete experiments, then remove the losing code path;
+- **delegates** to an Experiment Copilot (Claude) that goes from idea → flag, metrics and code → start → judge → ship → delete the losing branch. Every Flagsmith write shows the exact HTTP request, and every code change shows a diff, before you approve.
+
+Who it's for: developers who own the code behind an experiment, especially teams running Flagsmith themselves. The same rules run in CI (`petri check` / the GitHub Action), so a broken experiment fails a pull request instead of wasting a week of traffic.
+
+## Track 1: walk through the experiment
+
+See [docs/experiment.md](experiment.md) for the full write-up and screenshots.
+
+- **Hypothesis:** shoppers hesitate at checkout because they don't know what delivery costs or how long it takes; a delivery promise on the buy button raises checkout conversion without lowering order value.
+- **Variants:** `control` "Buy now" · `free_shipping` "Buy now · free shipping" · `arrives_tomorrow` "Buy now · arrives tomorrow"; 33/33/33, 100% enrolled; unit = shopper (cookie identity).
+- **Metrics and events:** primary *Checkout conversion* (occurrence of `checkout_completed`); guardrail *Revenue per shopper* (mean of `order_value`), must not decrease. Exposure via `getExperimentFlag`.
+- **Pre-registered rule:** ship at ≥95% chance to beat control on the primary metric, with no guardrail >80% likely hurt, no SRM (p < 0.001) and no phantom arms. One look at the freeze, no peeking decisions. Power calculation: ~1,200 per arm for 9% → 12.5%.
+- **Traffic:** simulated shoppers that are real HTTP visitors through the real SDK path on self-hosted Flagsmith (assignment, exposure, events). Only the buy decision is random, with known true rates, so we can check whether the pipeline recovered the truth.
+- **Results:** _filled at the freeze from `demo-app/report.mjs`._
+
+## Track 2: CLI, API or MCP? What job, how much time saved, where does a human approve?
+
+- **Uses:** the Flagsmith **Admin API and Experiments API** (flags, multivariate options, experiment metrics, experiments, start/pause/complete, results and exposure recompute, warehouse connection). The agent runs on Claude through the official Anthropic SDK, inside the editor, with 12 tools.
+- **Job:** take an experiment end to end: turn a code selection into an experiment (flag, metrics, code wiring, start), watch it for broken measurement, judge it by a deterministic rule, complete it, and remove the losing code path.
+- **Time saved:** measured in the demo, the copilot went from a one-line idea to a running experiment in **56 seconds, with 4 approvals**. On the way it found and fixed the self-hosted `eventsApiUrl` bug, which otherwise costs a day of zero data before anyone notices. Doing the same by hand means 4 dashboard forms plus reading SDK docs for exposure, event and self-hosting details. Cleanup after the experiment (finding every read of the flag and deleting the dead branch) becomes one approved diff.
+- **Human approval:** every write is a modal. Flagsmith changes show the method, path and JSON body. Code changes open a side-by-side diff, applied as a normal undoable edit. Declining stops the step, and the agent is told not to retry. Completing against the decision rule shows a warning. Every decision is appended to `.petri/audit.jsonl`. The only unapproved call is "recompute results", which changes nothing users see.
+
+## Track 3: how do you run Flagsmith, what did you build around it, how would someone reuse it?
+
+- **Running Flagsmith:** Docker Compose, Flagsmith's own file trimmed to what experiments need (Postgres, API/UI, task processor, `EXPERIMENTATION_ENABLED`). One command from the editor (**Petri: Start Self-Hosted Flagsmith**) or `docker compose -f selfhost/docker-compose.yml up -d`. Events are stored in the same Postgres.
+- **Built around it:** a VS Code extension (tree view, CodeLens, hovers, 12 diagnostics with quick fixes, results panel, lifecycle commands, approval-gated AI copilot), plus a headless CLI and a GitHub Action running the same rules in CI. Self-hosted-specific checks include events sent to Cloud (`PETRI012`) and missing event storage (`PETRI011`).
+- **Reuse:** install the `.vsix` (Releases) or build from source; it connects to any Flagsmith (self-hosted or Cloud), and reads the Flagsmith CLI's `flagsmith.json` and credential variables, so a CLI-bound repo needs no setup. Add `uses: Ivan825/petri@main` to a workflow for CI. MIT licensed, with CI, 30 tests, docs for every rule and a contribution guide for adding rules.
+
+## What did you like about Flagsmith, and what would you improve?
+
+**Liked:** experiments are first-class objects with an API (metrics, start/complete, results with credible intervals and chance to win), not a dashboard-only feature, so a tool like this could be built in three days. Self-hosting with experimentation was one Compose file, and putting events in the same Postgres is a great default for trying it out. The Bayesian output (lift, interval, chance to win) is the right thing to show developers.
+
+**Would improve:**
+1. **Self-hosted event URL default.** Server SDKs send events to Flagsmith Cloud unless `eventProcessorConfig.eventsApiUrl` is set, even when `apiUrl` points at your own server. Flags work, so nobody notices the experiment has no data. Defaulting `eventsApiUrl` from `apiUrl` (or warning on mismatch) would prevent this.
+2. `PATCH /projects/{p}/features/{f}/mv-options/{id}/` without `feature` in the body returns **500** (`KeyError: 'feature'`) instead of a 400 or a partial update.
+3. Results recompute is rate-limited to once every ~5 minutes with a 429. That's reasonable, but the response could carry the last `as_of` so clients can show it without another call.
+4. The sample-ratio-mismatch p-value is `null` until there's enough traffic, with no field saying why. An explicit "insufficient data" reason would help tools tell "fine" from "unknown".
