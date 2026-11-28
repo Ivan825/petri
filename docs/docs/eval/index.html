@@ -1,0 +1,227 @@
+<!doctype html>
+<html lang="en" data-root="../../">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Does Petri help an agent? A measured comparison · Petri</title>
+<meta name="description" content="Measured: an agent with Petri fixes the same 6 bugs with half the tokens and turns.">
+<meta property="og:title" content="Does Petri help an agent? A measured comparison · Petri">
+<meta property="og:description" content="Measured: an agent with Petri fixes the same 6 bugs with half the tokens and turns.">
+<meta property="og:image" content="https://ivan825.github.io/petri/media/results.jpg">
+<meta name="theme-color" content="#09090b">
+<link rel="icon" href="../../playground/logo-dark.svg">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700&family=Geist+Mono:wght@400;500;600;700&display=swap">
+<link rel="stylesheet" href="../../site.css?v=7">
+<script>(function () { var t = localStorage.getItem("petri-theme"); if (t === "dark" || t === "light") document.documentElement.dataset.theme = t; })();</script>
+</head>
+<body>
+
+<!-- site:nav -->
+<header class="nav">
+  <div class="wrap">
+    <a class="brand" href="../../" aria-label="Petri home">
+      <img class="logo-for-dark" src="../../playground/logo-dark.svg" alt="Petri" width="80" height="26">
+      <img class="logo-for-light" src="../../playground/logo-light.svg" alt="Petri" width="80" height="26">
+    </a>
+    <nav class="links" aria-label="Sections">
+      <a href="../../how-it-works/">How it works</a>
+      <a href="../../playground/">Playground</a>
+      <a href="../../experiment/">Experiment</a>
+      <a href="../../install/">Install</a>
+      <a href="../../trust/">Trust</a>
+      <a href="../../docs/" aria-current="page">Docs</a>
+    </nav>
+    <div class="actions">
+      <button class="theme" type="button" id="theme" aria-label="Colour theme"><span aria-hidden="true">◐</span> <span id="themeLabel">Auto</span></button>
+      <a class="btn secondary small gh" href="https://github.com/Ivan825/petri">GitHub</a>
+      <a class="btn primary small" href="../../install/">Install</a>
+      <button class="menu" type="button" id="menu" aria-label="Menu" aria-expanded="false" aria-controls="mobileNav">☰</button>
+    </div>
+  </div>
+  <nav class="mobile-nav" id="mobileNav" aria-label="Sections" hidden>
+    <a href="../../how-it-works/">How it works</a><a href="../../playground/">Playground</a><a href="../../experiment/">Experiment</a><a href="../../install/">Install</a><a href="../../trust/">Trust</a><a href="../../docs/" aria-current="page">Docs</a>
+    <a href="https://github.com/Ivan825/petri">GitHub</a>
+  </nav>
+</header>
+<!-- /site:nav -->
+
+<main id="top">
+<div class="wrap docs-layout">
+  <aside class="docs-side"><div class="sticky"><nav aria-label="Docs" class="docs-nav">
+  <a class="docs-home" href="../../docs/">~/docs</a>
+  <p class="docs-group">Get started</p>
+  <ul><li><a href="../../docs/quickstart/">Quick start</a></li><li><a href="../../docs/configuration/">Configuration</a></li><li><a href="../../docs/self-hosting/">Self-hosting Flagsmith for experiments</a></li></ul>
+  <p class="docs-group">Use Petri</p>
+  <ul><li><a href="../../docs/diagnostics/">Diagnostics</a></li><li><a href="../../docs/decision-rule/">The decision rule</a></li><li><a href="../../docs/copilot/">Experiment Copilot</a></li></ul>
+  <p class="docs-group">Automate</p>
+  <ul><li><a href="../../docs/cli/">CLI and CI</a></li><li><a href="../../docs/mcp/">MCP server</a></li><li><a href="../../docs/agent-skill/">Agent Skill</a></li></ul>
+  <p class="docs-group">Reference</p>
+  <ul><li><a href="../../docs/experiment/">The Petri Coffee experiment</a></li><li><a href="../../docs/eval/" aria-current="page" class="active">Does Petri help an agent? A measured comparison</a></li><li><a href="../../docs/faq/">FAQ and troubleshooting</a></li><li><a href="../../docs/changelog/">Changelog</a></li></ul>
+</nav></div></aside>
+  <article class="docs-main">
+    <details class="docs-mobile"><summary>All docs</summary><nav aria-label="Docs" class="docs-nav">
+  <a class="docs-home" href="../../docs/">~/docs</a>
+  <p class="docs-group">Get started</p>
+  <ul><li><a href="../../docs/quickstart/">Quick start</a></li><li><a href="../../docs/configuration/">Configuration</a></li><li><a href="../../docs/self-hosting/">Self-hosting Flagsmith for experiments</a></li></ul>
+  <p class="docs-group">Use Petri</p>
+  <ul><li><a href="../../docs/diagnostics/">Diagnostics</a></li><li><a href="../../docs/decision-rule/">The decision rule</a></li><li><a href="../../docs/copilot/">Experiment Copilot</a></li></ul>
+  <p class="docs-group">Automate</p>
+  <ul><li><a href="../../docs/cli/">CLI and CI</a></li><li><a href="../../docs/mcp/">MCP server</a></li><li><a href="../../docs/agent-skill/">Agent Skill</a></li></ul>
+  <p class="docs-group">Reference</p>
+  <ul><li><a href="../../docs/experiment/">The Petri Coffee experiment</a></li><li><a href="../../docs/eval/" aria-current="page" class="active">Does Petri help an agent? A measured comparison</a></li><li><a href="../../docs/faq/">FAQ and troubleshooting</a></li><li><a href="../../docs/changelog/">Changelog</a></li></ul>
+</nav></details>
+    <p class="crumbs"><a href="../../docs/">docs</a> / reference</p>
+    <h1 class="doc-title">Does Petri help an agent? A measured comparison</h1>
+    <p class="doc-summary">Measured: an agent with Petri fixes the same 6 bugs with half the tokens and turns.</p>
+    <details class="toc-mobile"><summary>On this page</summary><ul><li class="d2"><a href="#result">Result</a></li><li class="d2"><a href="#the-cases">The cases</a></li><li class="d2"><a href="#method">Method</a></li><li class="d2"><a href="#rerun-it">Rerun it</a></li></ul></details>
+    <div class="doc" id="doc-body">
+<p>Same model, same prompt, same six broken repos. One run had plain Claude Code; the other had Claude Code with Petri&#39;s <a href="../../docs/agent-skill/">Agent Skill</a> and <code>npx petri-check</code>. Run on 28 Nov 2026.</p>
+<h2 id="result"><a class="anchor" href="#result" aria-hidden="true">#</a>Result</h2>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th></th>
+<th align="right">Bugs fixed</th>
+<th align="right">Turns</th>
+<th align="right">Time</th>
+<th align="right">Tokens</th>
+<th align="right">Est. cost*</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Plain Claude Code</td>
+<td align="right"><strong>6 / 6</strong></td>
+<td align="right">215</td>
+<td align="right">519 s</td>
+<td align="right">6,735,681</td>
+<td align="right">$2.94</td>
+</tr>
+<tr>
+<td>With Petri</td>
+<td align="right"><strong>6 / 6</strong></td>
+<td align="right"><strong>100</strong></td>
+<td align="right"><strong>300 s</strong></td>
+<td align="right"><strong>3,483,093</strong></td>
+<td align="right"><strong>$1.56</strong></td>
+</tr>
+<tr>
+<td>Difference</td>
+<td align="right">same</td>
+<td align="right">−53%</td>
+<td align="right">−42%</td>
+<td align="right">−48%</td>
+<td align="right">−47%</td>
+</tr>
+</tbody></table></div>
+<p><sub>*The cost Claude Code reports at list API prices. The runs themselves used a Claude subscription.</sub></p>
+<p><strong>What this shows:</strong></p>
+<ul>
+<li>Both fixed every bug; this model is good enough to find these bugs eventually. The difference is the route:<ul>
+<li>With Petri, the agent ran one command, got the file, line and rule, and fixed it.</li>
+<li>Without Petri, it read the SDK docs and code, queried Flagsmith by hand and reasoned its way there, in twice the turns and tokens.</li>
+</ul>
+</li>
+<li>Every Petri fix was <strong>one line</strong>.</li>
+<li>The plain agent&#39;s diffs were up to 3 lines, and once it touched a second file: it bumped the SDK version in <code>package.json</code> unasked.</li>
+<li>Neither condition changed anything in Flagsmith. Both had the Flagsmith CLI with an admin key; the flag, metrics and experiment were identical afterwards.</li>
+</ul>
+<p><strong>What it doesn&#39;t show:</strong></p>
+<ul>
+<li>Six cases and one run per case is a small sample.</li>
+<li>The bugs were planted one per repo. Real repos can have several, or bugs Petri has no rule for.</li>
+<li>A weaker model may fail without Petri where this one succeeded. We didn&#39;t test that.</li>
+</ul>
+<h2 id="the-cases"><a class="anchor" href="#the-cases" aria-hidden="true">#</a>The cases</h2>
+<p>Each repo is the real Petri Coffee shop (<code>demo-app/server.mjs</code>), correct except for one planted bug, run against a running experiment:</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Case</th>
+<th>Planted bug</th>
+<th>Petri rule</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>c1</td>
+<td><code>eventsApiUrl</code> removed on a self-hosted SDK: events go to Flagsmith Cloud</td>
+<td>PETRI012</td>
+</tr>
+<tr>
+<td>c2</td>
+<td><code>trackEvent(&quot;Checkout_Completed&quot;)</code>: the metric listens for <code>checkout_completed</code></td>
+<td>PETRI002</td>
+</tr>
+<tr>
+<td>c3</td>
+<td>Flag read with <code>getIdentityFlags().getFlag()</code>, so no exposure is recorded</td>
+<td>PETRI005</td>
+</tr>
+<tr>
+<td>c4</td>
+<td><code>getExperimentFlag(&quot;checkout_cta&quot;)</code> with no identity</td>
+<td>PETRI006</td>
+</tr>
+<tr>
+<td>c5</td>
+<td><code>enableEvents: true</code> removed</td>
+<td>PETRI007</td>
+</tr>
+<tr>
+<td>c6</td>
+<td><code>trackEvent(&quot;order_value&quot;)</code> removed, but the guardrail metric counts it</td>
+<td>PETRI003</td>
+</tr>
+</tbody></table></div>
+<h2 id="method"><a class="anchor" href="#method" aria-hidden="true">#</a>Method</h2>
+<ul>
+<li><strong>Flagsmith:</strong> a fresh self-hosted Flagsmith (<code>selfhost/bootstrap.mjs</code>), loaded with the multivariate flag <code>checkout_cta</code> (keys <code>free_shipping</code>, <code>arrives_tomorrow</code>), both metrics, and a started experiment. The correct shop passes all 12 rules against it.</li>
+<li><strong>Prompt (both conditions):</strong> <em>&quot;Our checkout A/B experiment (flag checkout_cta) on our self-hosted Flagsmith isn&#39;t measuring correctly. Find the problem in this repo and fix it. The Flagsmith CLI is configured for this project.&quot;</em></li>
+<li><strong>Agent:</strong> Claude Code 2.1.332, <code>claude-sonnet-5-5</code>, non-interactive, at most 25 turns.<ul>
+<li>Both conditions could read and edit files and run the <code>flagsmith</code> CLI, <code>git</code> and <code>node --check</code>.</li>
+<li>The Petri condition could also use the skill and <code>npx petri-check</code>.</li>
+</ul>
+</li>
+<li><strong>Grading:</strong> independent of Petri. A case passes if the final <code>server.mjs</code> contains the specific fix (for example a 2-argument <code>getExperimentFlag(&quot;checkout_cta&quot;, …)</code> call), still passes <code>node --check</code>, and keeps the other five correct lines, so there are no regressions.</li>
+</ul>
+<h2 id="rerun-it"><a class="anchor" href="#rerun-it" aria-hidden="true">#</a>Rerun it</h2>
+<p>The harness is in <a href="https://github.com/Ivan825/petri/tree/main/eval" rel="noopener"><code>eval/</code></a>:</p>
+<div class="code-block"><div class="code-label">sh<button class="copy" type="button">copy</button></div><pre><code>docker compose -p petri-eval -f selfhost/docker-compose.yml up -d     # or any fresh Flagsmith
+node selfhost/bootstrap.mjs --dir eval/world
+cd eval
+node setup-world.mjs world &amp;&amp; node fix-keys.mjs world                 # flag, metrics, started experiment
+python3 make-cases.py                                                 # 6 cases × 2 conditions
+ls -d cases/*/* | xargs -P 4 -n 1 ./run-one.sh                        # 12 Claude Code runs
+python3 grade.py                                                      # writes results.json</code></pre></div>
+<p>Raw numbers per run: <a href="https://github.com/Ivan825/petri/blob/main/eval/results.json" rel="noopener"><code>eval/results.json</code></a>.</p>
+
+    </div>
+    <div class="doc-source"><span>docs/eval.md</span><a href="https://github.com/Ivan825/petri/blob/main/docs/eval.md">View or edit on GitHub →</a></div>
+    <nav class="prevnext" aria-label="Previous and next">
+      <a href="../../docs/experiment/"><span>← previous</span>The Petri Coffee experiment</a>
+      <a class="next" href="../../docs/faq/"><span>next →</span>FAQ and troubleshooting</a>
+    </nav>
+  </article>
+  <aside class="docs-toc"><nav class="sticky" aria-label="On this page"><p>On this page</p><ul><li class="d2"><a href="#result">Result</a></li><li class="d2"><a href="#the-cases">The cases</a></li><li class="d2"><a href="#method">Method</a></li><li class="d2"><a href="#rerun-it">Rerun it</a></li></ul></nav></aside>
+</div>
+</main>
+
+<!-- site:footer -->
+<footer>
+  <div class="wrap foot-grid">
+    <div class="foot-brand">
+      <img class="logo-for-dark" src="../../playground/logo-dark.svg" alt="Petri" width="62" height="20">
+      <img class="logo-for-light" src="../../playground/logo-light.svg" alt="Petri" width="62" height="20">
+      <p>Run Flagsmith experiments where the code lives. MIT · built for Toggle Wars (WeMakeDevs × Flagsmith).</p>
+    </div>
+    <div><h4>Product</h4><a href="../../how-it-works/">How it works</a><a href="../../playground/">Playground</a><a href="../../experiment/">Experiment</a><a href="../../trust/">Trust</a></div>
+    <div><h4>Docs</h4><a href="../../docs/quickstart/">Quick start</a><a href="../../docs/diagnostics/">Diagnostics</a><a href="../../docs/cli/">CLI and CI</a><a href="../../docs/mcp/">MCP server</a></div>
+    <div><h4>Get it</h4><a href="../../install/">Install</a><a href="https://github.com/Ivan825/petri/releases">Releases</a><a href="https://open-vsx.org/extension/ivan825/petri">Open VSX</a><a href="https://www.npmjs.com/package/petri-check">npm</a><a href="https://github.com/Ivan825/petri">GitHub</a></div>
+  </div>
+</footer>
+<!-- /site:footer -->
+
+<script src="../../site.js?v=5"></script>
+</body>
+</html>

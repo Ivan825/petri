@@ -635,7 +635,70 @@ only step 3's coin flip is synthetic. assignment, exposure logging, event delive
 ## problems petri caught while setting it up
 
 - **`petri012`: events going to flagsmith cloud.** the obvious way to point the node sdk at a self-hosted server is to set `apiurl`. flags then work, but the sdk's event processor still sends exposures and events to `events.api.flagsmith.com`, so the experiment would run for a day with zero data and no error. petri flags the `new flagsmith({...})` call; the shop sets `eventprocessorconfig.eventsapiurl`.
-- **setting variant keys through the api returned 500.** `patch …/mv-options/{id}/` without `feature` in the body raises `keyerror: 'feature'` in flagsmith. petri sends a full `put` i"><h3>The Petri Coffee experiment</h3><p>The experiment we ran with Petri: pre-registration, traffic, results and the ground-truth check.</p></a><a class="doc-card" href="../docs/faq/" data-search="faq and troubleshooting troubleshooting and common questions. # faq and troubleshooting
+- **setting variant keys through the api returned 500.** `patch …/mv-options/{id}/` without `feature` in the body raises `keyerror: 'feature'` in flagsmith. petri sends a full `put` i"><h3>The Petri Coffee experiment</h3><p>The experiment we ran with Petri: pre-registration, traffic, results and the ground-truth check.</p></a><a class="doc-card" href="../docs/eval/" data-search="does petri help an agent? a measured comparison measured: an agent with petri fixes the same 6 bugs with half the tokens and turns. # does petri help an agent? a measured comparison
+
+same model, same prompt, same six broken repos. one run had plain claude code; the other had claude code with petri's [agent skill](agent-skill.md) and `npx petri-check`. run on 28 nov 2026.
+
+## result
+
+| | bugs fixed | turns | time | tokens | est. cost* |
+|---|---:|---:|---:|---:|---:|
+| plain claude code | **6 / 6** | 215 | 519 s | 6,735,681 | $2.94 |
+| with petri | **6 / 6** | **100** | **300 s** | **3,483,093** | **$1.56** |
+| difference | same | −53% | −42% | −48% | −47% |
+
+&lt;sub&gt;*the cost claude code reports at list api prices. the runs themselves used a claude subscription.&lt;/sub&gt;
+
+**what this shows:**
+- both fixed every bug; this model is good enough to find these bugs eventually. the difference is the route:
+  - with petri, the agent ran one command, got the file, line and rule, and fixed it.
+  - without petri, it read the sdk docs and code, queried flagsmith by hand and reasoned its way there, in twice the turns and tokens.
+- every petri fix was **one line**.
+- the plain agent's diffs were up to 3 lines, and once it touched a second file: it bumped the sdk version in `package.json` unasked.
+- neither condition changed anything in flagsmith. both had the flagsmith cli with an admin key; the flag, metrics and experiment were identical afterwards.
+
+**what it doesn't show:**
+- six cases and one run per case is a small sample.
+- the bugs were planted one per repo. real repos can have several, or bugs petri has no rule for.
+- a weaker model may fail without petri where this one succeeded. we didn't test that.
+
+## the cases
+
+each repo is the real petri coffee shop (`demo-app/server.mjs`), correct except for one planted bug, run against a running experiment:
+
+| case | planted bug | petri rule |
+|---|---|---|
+| c1 | `eventsapiurl` removed on a self-hosted sdk: events go to flagsmith cloud | petri012 |
+| c2 | `trackevent(&quot;checkout_completed&quot;)`: the metric listens for `checkout_completed` | petri002 |
+| c3 | flag read with `getidentityflags().getflag()`, so no exposure is recorded | petri005 |
+| c4 | `getexperimentflag(&quot;checkout_cta&quot;)` with no identity | petri006 |
+| c5 | `enableevents: true` removed | petri007 |
+| c6 | `trackevent(&quot;order_value&quot;)` removed, but the guardrail metric counts it | petri003 |
+
+## method
+
+- **flagsmith:** a fresh self-hosted flagsmith (`selfhost/bootstrap.mjs`), loaded with the multivariate flag `checkout_cta` (keys `free_shipping`, `arrives_tomorrow`), both metrics, and a started experiment. the correct shop passes all 12 rules against it.
+- **prompt (both conditions):** *&quot;our checkout a/b experiment (flag checkout_cta) on our self-hosted flagsmith isn't measuring correctly. find the problem in this repo and fix it. the flagsmith cli is configured for this project.&quot;*
+- **agent:** claude code 2.1.332, `claude-sonnet-5-5`, non-interactive, at most 25 turns.
+  - both conditions could read and edit files and run the `flagsmith` cli, `git` and `node --check`.
+  - the petri condition could also use the skill and `npx petri-check`.
+- **grading:** independent of petri. a case passes if the final `server.mjs` contains the specific fix (for example a 2-argument `getexperimentflag(&quot;checkout_cta&quot;, …)` call), still passes `node --check`, and keeps the other five correct lines, so there are no regressions.
+
+## rerun it
+
+the harness is in [`eval/`](https://github.com/ivan825/petri/tree/main/eval):
+
+```sh
+docker compose -p petri-eval -f selfhost/docker-compose.yml up -d     # or any fresh flagsmith
+node selfhost/bootstrap.mjs --dir eval/world
+cd eval
+node setup-world.mjs world &amp;&amp; node fix-keys.mjs world                 # flag, metrics, started experiment
+python3 make-cases.py                                                 # 6 cases × 2 conditions
+ls -d cases/*/* | xargs -p 4 -n 1 ./run-one.sh                        # 12 claude code runs
+python3 grade.py                                                      # writes results.json
+```
+
+raw numbers per run: [`eval/results"><h3>Does Petri help an agent? A measured comparison</h3><p>Measured: an agent with Petri fixes the same 6 bugs with half the tokens and turns.</p></a><a class="doc-card" href="../docs/faq/" data-search="faq and troubleshooting troubleshooting and common questions. # faq and troubleshooting
 
 ## troubleshooting
 
@@ -699,6 +762,9 @@ follow [semantic versioning](https://semver.org/).
   flagsmith client. a decline means nothing is written, an approval means
   exactly the shown request is sent, and an unclassified new tool fails the
   build.
+- **measured comparison** ([docs/eval.md](docs/eval.md), harness in `eval/`):
+  with petri an agent fixed the same 6 planted bugs with 48% fewer tokens,
+  53% fewer turns and 42% less time; both conditions fixed 6/6.
 - **skill cleanup as a pull request**: the losing-code removal can be a pr
   carrying the verdict line, the numbers, a real-or-simulated traffic note and a
   checklist; the agent never merges it.
@@ -759,10 +825,7 @@ npm.
   an organisation api key or a user token, stored in vs code's
   secretstorage; pick a project and environment. flag and experiment data
   refreshes every 60 seconds (`petri.autorefreshseconds`).
-- **experiments api client** for the admin api and the native experiments
-  api: experiments, experiment metrics, start, pause and complete, results
-  and exposures recompute, and warehouse connections.
-- **scanner** for flag reads, exposures and"><h3>Changelog</h3><p>Every release and what changed.</p></a></div></div>
+- **experiments api client** "><h3>Changelog</h3><p>Every release and what changed.</p></a></div></div>
     <p class="docs-empty" id="docsEmpty" hidden>No docs match. Try <a class="text-link" href="../docs/faq/">the FAQ</a>.</p>
   </div>
 </section>

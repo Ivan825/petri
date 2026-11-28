@@ -22,6 +22,9 @@ follow [Semantic Versioning](https://semver.org/).
   Flagsmith client. A decline means nothing is written, an approval means
   exactly the shown request is sent, and an unclassified new tool fails the
   build.
+- **Measured comparison** ([docs/eval.md](docs/eval.md), harness in `eval/`):
+  with Petri an agent fixed the same 6 planted bugs with 48% fewer tokens,
+  53% fewer turns and 42% less time; both conditions fixed 6/6.
 - **Skill cleanup as a pull request**: the losing-code removal can be a PR
   carrying the verdict line, the numbers, a real-or-simulated traffic note and a
   checklist; the agent never merges it.

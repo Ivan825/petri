@@ -1,0 +1,134 @@
+[
+ {
+  "cond": "plain",
+  "case": "c1_events_to_cloud",
+  "fixed": true,
+  "regressions": [],
+  "turns": 46,
+  "secs": 110,
+  "tokens": 1518844,
+  "out": 13545,
+  "cost": 0.616
+ },
+ {
+  "cond": "plain",
+  "case": "c2_event_case",
+  "fixed": true,
+  "regressions": [],
+  "turns": 35,
+  "secs": 83,
+  "tokens": 965213,
+  "out": 8905,
+  "cost": 0.39
+ },
+ {
+  "cond": "plain",
+  "case": "c3_read_skips_exposure",
+  "fixed": true,
+  "regressions": [],
+  "turns": 38,
+  "secs": 88,
+  "tokens": 988422,
+  "out": 10953,
+  "cost": 0.502
+ },
+ {
+  "cond": "plain",
+  "case": "c4_no_identity",
+  "fixed": true,
+  "regressions": [],
+  "turns": 34,
+  "secs": 98,
+  "tokens": 1213588,
+  "out": 10625,
+  "cost": 0.545
+ },
+ {
+  "cond": "plain",
+  "case": "c5_events_disabled",
+  "fixed": true,
+  "regressions": [],
+  "turns": 31,
+  "secs": 71,
+  "tokens": 1033393,
+  "out": 7811,
+  "cost": 0.446
+ },
+ {
+  "cond": "plain",
+  "case": "c6_metric_never_tracked",
+  "fixed": true,
+  "regressions": [],
+  "turns": 31,
+  "secs": 69,
+  "tokens": 1016221,
+  "out": 7846,
+  "cost": 0.443
+ },
+ {
+  "cond": "petri",
+  "case": "c1_events_to_cloud",
+  "fixed": true,
+  "regressions": [],
+  "turns": 16,
+  "secs": 48,
+  "tokens": 439931,
+  "out": 4798,
+  "cost": 0.245
+ },
+ {
+  "cond": "petri",
+  "case": "c2_event_case",
+  "fixed": true,
+  "regressions": [],
+  "turns": 18,
+  "secs": 50,
+  "tokens": 594070,
+  "out": 3626,
+  "cost": 0.253
+ },
+ {
+  "cond": "petri",
+  "case": "c3_read_skips_exposure",
+  "fixed": true,
+  "regressions": [],
+  "turns": 23,
+  "secs": 56,
+  "tokens": 767808,
+  "out": 5398,
+  "cost": 0.3
+ },
+ {
+  "cond": "petri",
+  "case": "c4_no_identity",
+  "fixed": true,
+  "regressions": [],
+  "turns": 10,
+  "secs": 43,
+  "tokens": 396268,
+  "out": 3887,
+  "cost": 0.233
+ },
+ {
+  "cond": "petri",
+  "case": "c5_events_disabled",
+  "fixed": true,
+  "regressions": [],
+  "turns": 13,
+  "secs": 36,
+  "tokens": 431328,
+  "out": 3476,
+  "cost": 0.226
+ },
+ {
+  "cond": "petri",
+  "case": "c6_metric_never_tracked",
+  "fixed": true,
+  "regressions": [],
+  "turns": 20,
+  "secs": 67,
+  "tokens": 853688,
+  "out": 5688,
+  "cost": 0.308
+ }
+]
