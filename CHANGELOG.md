@@ -8,6 +8,9 @@ follow [Semantic Versioning](https://semver.org/).
 
 ### Added
 
+- **Staged rollout**: a `ramp` change in `petri.plan.json` serves the decided
+  winner to a share of users (10 → 50 → 100), refused while an experiment still
+  runs on the flag (measured: 10% → 12%, 50% → 44% of 200 sampled users).
 - **Experiments as pull requests**: `petri.plan.json` with `petri-check apply
   [--dry-run]` (idempotent; production needs `"production": true`), the Action's
   `command: apply` / `dry_run`, and the MCP tool `petri_plan_change` (proposes

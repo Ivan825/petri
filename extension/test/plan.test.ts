@@ -27,3 +27,20 @@ test("propose: replaces a change with the same id", () => {
   const p = proposeChange(proposeChange(null, { id: "a", experiment: 2, action: "start" }), { id: "a", experiment: 2, action: "pause" });
   assert.deepEqual(p.changes.map((c) => c.action), ["pause"]);
 });
+
+test("ramp: serve the decided winner to a share of users, in reviewed steps", () => {
+  const state = { id: 4, feature: 1, enabled: true, feature_state_value: "Buy now", identity: null, feature_segment: null, multivariate_feature_state_values: [{ id: 9, multivariate_feature_option: 7, percentage_allocation: 0 }, { id: 10, multivariate_feature_option: 8, percentage_allocation: 0 }] };
+  const states = new Map([[1, state as never]]);
+  const two = { ...feature, multivariate_options: [{ id: 7, key: "free_shipping" }, { id: 8, key: "arrives_tomorrow" }] } as unknown as Feature;
+  const ramp = (percent: number, extra = {}) => ({ changes: [{ id: "r", action: "ramp" as const, flag: "cta", variant: "free_shipping", percent, ...extra }] });
+  const [s] = planSteps(ramp(10), "ENV", "Development", [], [two], states);
+  assert.equal(s.status, "apply");
+  assert.equal(s.request?.method, "PUT");
+  assert.deepEqual((s.request?.body as { multivariate_feature_state_values: { percentage_allocation: number }[] }).multivariate_feature_state_values.map((v) => v.percentage_allocation), [10, 0]);
+  // Still experimenting on the flag: decide first.
+  assert.equal(planSteps(ramp(10), "ENV", "Development", [exp("running")], [two], states)[0].status, "refuse");
+  // Already there: skip. Out of range: refuse.
+  const at10 = new Map([[1, { ...state, multivariate_feature_state_values: [{ id: 9, multivariate_feature_option: 7, percentage_allocation: 10 }, { id: 10, multivariate_feature_option: 8, percentage_allocation: 0 }] } as never]]);
+  assert.equal(planSteps(ramp(10), "ENV", "Development", [], [two], at10)[0].status, "skip");
+  assert.equal(planSteps(ramp(150), "ENV", "Development", [], [two], states)[0].status, "refuse");
+});

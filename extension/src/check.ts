@@ -365,7 +365,7 @@ export async function applyPlan(o: CheckOptions, dryRun: boolean, planOverride?:
   let envName = c.envKey;
   for (const p of await client.projects()) { const e = (await client.environments(p.id)).find((x) => x.api_key === c.envKey); if (e) { envName = e.name; break; } }
   const snap = await liveSnapshot(c, new Set());
-  const steps = planSteps(plan, c.envKey, envName, snap.experiments, snap.features);
+  const steps = planSteps(plan, c.envKey, envName, snap.experiments, snap.features, snap.states);
   let applied = 0;
   if (!dryRun) for (const s of steps) if (s.status === "apply" && s.request) { await client.send(s.request as never); applied++; }
   return { steps, applied };

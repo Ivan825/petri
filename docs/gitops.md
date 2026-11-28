@@ -49,3 +49,13 @@ would apply  pause-rehearsal: pause “Delivery promise (rehearsal)”  (POST /e
 applied      pause-rehearsal: pause “Delivery promise (rehearsal)”  (POST /environments/…/experiments/2/pause/)
 skip         pause-rehearsal: not running (paused)
 ```
+
+## Staged rollout of the winner: `ramp`
+
+Shipping a winner to everyone at once is a big step. Instead, complete the experiment keeping control, then ramp the winner in reviewed steps, checking the [health](health.md) of what you're watching between them:
+
+```json
+{ "id": "ramp-free-shipping-10", "action": "ramp", "flag": "checkout_cta", "variant": "free_shipping", "percent": 10, "production": true }
+```
+
+Each step is a pull request that changes `percent` (10 → 50 → 100). A ramp is refused while an experiment is still running on the flag (decide first), and skipped when the flag is already at that share. Measured on a throwaway self-hosted Flagsmith, sampling 200 users after each step: 10% → **12%** got the winner; 50% → **44%**.

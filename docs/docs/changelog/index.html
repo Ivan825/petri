@@ -83,6 +83,9 @@ follow <a href="https://semver.org/" rel="noopener">Semantic Versioning</a>.</p>
 <h2 id="unreleased"><a class="anchor" href="#unreleased" aria-hidden="true">#</a>Unreleased</h2>
 <h3 id="added"><a class="anchor" href="#added" aria-hidden="true">#</a>Added</h3>
 <ul>
+<li><strong>Staged rollout</strong>: a <code>ramp</code> change in <code>petri.plan.json</code> serves the decided
+winner to a share of users (10 → 50 → 100), refused while an experiment still
+runs on the flag (measured: 10% → 12%, 50% → 44% of 200 sampled users).</li>
 <li><strong>Experiments as pull requests</strong>: <code>petri.plan.json</code> with <code>petri-check apply [--dry-run]</code> (idempotent; production needs <code>&quot;production&quot;: true</code>), the Action&#39;s
 <code>command: apply</code> / <code>dry_run</code>, and the MCP tool <code>petri_plan_change</code> (proposes
 an entry plus a dry run, changes nothing).</li>

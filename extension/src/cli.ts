@@ -113,7 +113,7 @@ if (applyMode) {
     console.error(`petri-check: ${(err as Error & { cause?: { code?: string } }).cause?.code ?? err.message}`);
     process.exit(2);
   });
-  for (const s of r.steps) console.log(`${s.status === "apply" ? (dry ? "would apply" : "applied") : s.status === "skip" ? "skip" : "REFUSED"}  ${s.change.id}: ${s.reason}${s.request ? `  (${s.request.method} ${s.request.path}${s.request.body ? ` ${JSON.stringify(s.request.body)}` : ""})` : ""}`);
+  for (const s of r.steps) console.log(`${s.status === "apply" ? (dry ? "would apply" : "applied") : s.status === "skip" ? "skip" : "REFUSED"}  ${s.change.id}: ${s.reason}${s.request ? `  (${s.request.method} ${s.request.path}${s.request.body && JSON.stringify(s.request.body).length < 120 ? ` ${JSON.stringify(s.request.body)}` : ""})` : ""}`);
   console.log(dry ? `Dry run: ${r.steps.filter((s) => s.status === "apply").length} change(s) would be applied.` : `${r.applied} change(s) applied.`);
   process.exit(r.steps.some((s) => s.status === "refuse") ? 1 : 0);
 }

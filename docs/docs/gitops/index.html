@@ -116,6 +116,10 @@ jobs:
 <div class="code-block"><div class="code-label">text<button class="copy" type="button">copy</button></div><pre><code>would apply  pause-rehearsal: pause “Delivery promise (rehearsal)”  (POST /environments/…/experiments/2/pause/)
 applied      pause-rehearsal: pause “Delivery promise (rehearsal)”  (POST /environments/…/experiments/2/pause/)
 skip         pause-rehearsal: not running (paused)</code></pre></div>
+<h2 id="staged-rollout-of-the-winner-ramp"><a class="anchor" href="#staged-rollout-of-the-winner-ramp" aria-hidden="true">#</a>Staged rollout of the winner: <code>ramp</code></h2>
+<p>Shipping a winner to everyone at once is a big step. Instead, complete the experiment keeping control, then ramp the winner in reviewed steps, checking the <a href="../../docs/health/">health</a> of what you&#39;re watching between them:</p>
+<div class="code-block"><div class="code-label">json<button class="copy" type="button">copy</button></div><pre><code>{ &quot;id&quot;: &quot;ramp-free-shipping-10&quot;, &quot;action&quot;: &quot;ramp&quot;, &quot;flag&quot;: &quot;checkout_cta&quot;, &quot;variant&quot;: &quot;free_shipping&quot;, &quot;percent&quot;: 10, &quot;production&quot;: true }</code></pre></div>
+<p>Each step is a pull request that changes <code>percent</code> (10 → 50 → 100). A ramp is refused while an experiment is still running on the flag (decide first), and skipped when the flag is already at that share. Measured on a throwaway self-hosted Flagsmith, sampling 200 users after each step: 10% → <strong>12%</strong> got the winner; 50% → <strong>44%</strong>.</p>
 
     </div>
     <div class="doc-source"><span>docs/gitops.md</span><a href="https://github.com/Ivan825/petri/blob/main/docs/gitops.md">View or edit on GitHub →</a></div>
@@ -124,7 +128,7 @@ skip         pause-rehearsal: not running (paused)</code></pre></div>
       <a class="next" href="../../docs/health/"><span>next →</span>Health scorecard</a>
     </nav>
   </article>
-  <aside class="docs-toc"><nav class="sticky" aria-label="On this page"><p>On this page</p><ul><li class="d2"><a href="#the-workflow">The workflow</a></li></ul></nav></aside>
+  <aside class="docs-toc"><nav class="sticky" aria-label="On this page"><p>On this page</p><ul><li class="d2"><a href="#the-workflow">The workflow</a></li><li class="d2"><a href="#staged-rollout-of-the-winner-ramp">Staged rollout of the winner: ramp</a></li></ul></nav></aside>
 </div>
 </main>
 

@@ -1357,12 +1357,13 @@ function sdkFindings(packageJson, installed, usesExperiments) {
 }
 
 // src/plan.ts
-function planSteps(plan, envKey, envName, experiments, features) {
+function planSteps(plan, envKey, envName, experiments, features, states = /* @__PURE__ */ new Map()) {
   const prod = /prod/i.test(envName);
   return plan.changes.map((change) => {
+    if (prod && change.production !== true) return { change, status: "refuse", reason: `${envName} is production: set "production": true on this change to apply it there` };
+    if (change.action === "ramp") return rampStep(change, envKey, experiments, features, states);
     const e = experiments.find((x) => x.id === change.experiment);
     if (!e) return { change, status: "refuse", reason: `no experiment #${change.experiment} in ${envName}` };
-    if (prod && change.production !== true) return { change, status: "refuse", reason: `${envName} is production: set "production": true on this change to apply it there` };
     const base = `/environments/${envKey}/experiments/${e.id}`;
     if (change.action === "start") {
       if (e.status === "running") return { change, status: "skip", reason: "already running" };
@@ -1388,6 +1389,22 @@ function planSteps(plan, envKey, envName, experiments, features) {
 function proposeChange(plan, change) {
   const base = plan ?? { changes: [] };
   return { ...base, changes: [...base.changes.filter((c) => c.id !== change.id), change] };
+}
+function rampStep(change, envKey, experiments, features, states) {
+  const f = features.find((x) => x.name === change.flag);
+  if (!f) return { change, status: "refuse", reason: `no flag "${change.flag}"` };
+  const pct3 = Number(change.percent);
+  if (!(pct3 >= 0 && pct3 <= 100)) return { change, status: "refuse", reason: "percent must be 0\u2013100" };
+  if (experiments.some((e) => (typeof e.feature === "number" ? e.feature : e.feature.id) === f.id && (e.status === "running" || e.status === "paused"))) return { change, status: "refuse", reason: `an experiment is still running on "${f.name}": complete it first (keep control, then ramp the winner)` };
+  const opt = f.multivariate_options.find((o2) => o2.key === change.variant);
+  if (!opt) return { change, status: "refuse", reason: `"${change.variant}" isn't a variant key of "${f.name}"` };
+  const state = states.get(f.id);
+  if (!state) return { change, status: "refuse", reason: `no environment default for "${f.name}"` };
+  const current = state.multivariate_feature_state_values.find((v) => v.multivariate_feature_option === opt.id)?.percentage_allocation ?? 0;
+  const others = state.multivariate_feature_state_values.filter((v) => v.multivariate_feature_option !== opt.id).some((v) => v.percentage_allocation > 0);
+  if (current === pct3 && !others && state.enabled) return { change, status: "skip", reason: `${change.variant} already at ${pct3}%` };
+  const body = { ...state, enabled: true, multivariate_feature_state_values: state.multivariate_feature_state_values.map((v) => ({ ...v, percentage_allocation: v.multivariate_feature_option === opt.id ? pct3 : 0 })) };
+  return { change, status: "apply", reason: `ramp "${f.name}": ${change.variant} ${current}% \u2192 ${pct3}% (control ${100 - pct3}%)`, request: { method: "PUT", path: `/environments/${envKey}/featurestates/${state.id}/`, body } };
 }
 
 // src/check.ts
@@ -1702,7 +1719,7 @@ async function applyPlan(o2, dryRun, planOverride) {
     }
   }
   const snap = await liveSnapshot(c, /* @__PURE__ */ new Set());
-  const steps = planSteps(plan, c.envKey, envName, snap.experiments, snap.features);
+  const steps = planSteps(plan, c.envKey, envName, snap.experiments, snap.features, snap.states);
   let applied = 0;
   if (!dryRun) {
     for (const s of steps) if (s.status === "apply" && s.request) {
@@ -2063,7 +2080,7 @@ if (applyMode) {
     console.error(`petri-check: ${err.cause?.code ?? err.message}`);
     process.exit(2);
   });
-  for (const s of r.steps) console.log(`${s.status === "apply" ? dry ? "would apply" : "applied" : s.status === "skip" ? "skip" : "REFUSED"}  ${s.change.id}: ${s.reason}${s.request ? `  (${s.request.method} ${s.request.path}${s.request.body ? ` ${JSON.stringify(s.request.body)}` : ""})` : ""}`);
+  for (const s of r.steps) console.log(`${s.status === "apply" ? dry ? "would apply" : "applied" : s.status === "skip" ? "skip" : "REFUSED"}  ${s.change.id}: ${s.reason}${s.request ? `  (${s.request.method} ${s.request.path}${s.request.body && JSON.stringify(s.request.body).length < 120 ? ` ${JSON.stringify(s.request.body)}` : ""})` : ""}`);
   console.log(dry ? `Dry run: ${r.steps.filter((s) => s.status === "apply").length} change(s) would be applied.` : `${r.applied} change(s) applied.`);
   process.exit(r.steps.some((s) => s.status === "refuse") ? 1 : 0);
 }

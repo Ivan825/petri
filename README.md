@@ -186,7 +186,7 @@ It runs in the editor (a notification and a red line in the tree), as `npx petri
 
 ## Experiments as pull requests
 
-For teams, the approval can be a code review. Experiment changes (start, pause, complete with a decision) go in **`petri.plan.json`**. The PR shows a dry run of the exact requests, and on merge `petri-check apply` (or the Action, `command: apply`) sends them: idempotent, with production requiring an explicit opt-in on the change. Agents propose entries through MCP (`petri_plan_change`) without writing to Flagsmith. [Details →](docs/gitops.md)
+For teams, the approval can be a code review. Experiment changes (start, pause, complete with a decision) go in **`petri.plan.json`**. The PR shows a dry run of the exact requests, and on merge `petri-check apply` (or the Action, `command: apply`) sends them: idempotent, with production requiring an explicit opt-in on the change. Agents propose entries through MCP (`petri_plan_change`) without writing to Flagsmith. A `ramp` change rolls a decided winner out in reviewed steps (10 → 50 → 100%). [Details →](docs/gitops.md)
 
 ## Use it from any coding agent (MCP)
 
