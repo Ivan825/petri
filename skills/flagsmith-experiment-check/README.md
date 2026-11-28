@@ -2,7 +2,7 @@
 
 An [Agent Skill](https://agentskills.io) that makes a Flagsmith experiment trustworthy, then finishes it, with a person approving every change.
 
-1. **Check the wiring.** `npx petri-check . --format brief` runs Petri's 12 rules (events sent to Cloud from a self-hosted SDK, case-mismatched events, reads that skip the exposure, missing identities, keyless variants, phantom arms…) and the agent fixes the code.
+1. **Check the wiring.** `npx petri-check . --format brief` runs Petri's 13 rules (events sent to Cloud from a self-hosted SDK, case-mismatched events, reads that skip the exposure, missing identities, keyless variants, phantom arms…) and the agent fixes the code.
 2. **Read the result.** `npx petri-check experiments .` gives one line per experiment with Petri's fixed verdict: lift, interval, chance to win, expected loss, and a sample-ratio check that works even when Flagsmith reports none.
 3. **Finish.** One gated `flagsmith api …/complete/`, then `flagsmith evaluate --identity` to confirm what the SDK serves.
 4. **Clean up.** A gated diff that removes the losing branch, optionally as a pull request whose description carries the verdict, the numbers and a checklist. Then `flagsmith feature update --archive`.
