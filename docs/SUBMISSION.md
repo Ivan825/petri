@@ -55,6 +55,21 @@ See [docs/experiment.md](experiment.md) for the full write-up and screenshots.
 - **Try it first:** [online playground](https://ivan825.github.io/petri/) runs all 12 diagnostics and the decision rule in the browser, no install.
 - **Reuse:** install from [Open VSX](https://open-vsx.org/extension/ivan825/petri) (Cursor, VSCodium, Windsurf) or the one-line `.vsix` from [Releases](https://github.com/Ivan825/petri/releases/latest) (VS Code), or build from source; it connects to any Flagsmith (self-hosted or Cloud), and reads the Flagsmith CLI's `flagsmith.json` and credential variables, so a CLI-bound repo needs no setup. The same diagnostics run headless with `npx petri-check .` ([npm](https://www.npmjs.com/package/petri-check)) or `uses: Ivan825/petri@v0.1.2` in a workflow. MIT licensed, with CI, 32 tests, docs for every rule and a contribution guide for adding rules.
 
+## Track 4: what does your skill do?
+
+- **Skill:** [`skills/flagsmith-experiment-check`](../skills/flagsmith-experiment-check/SKILL.md). It makes an experiment trustworthy, then finishes it.
+- **Workflow:**
+  1. `flagsmith config --jq …` prints one line of context (it warns if the environment is production).
+  2. `npx petri-check . --format brief` runs the 12 wiring rules, and the agent fixes the code.
+  3. `npx petri-check experiments .` prints one line per experiment with the fixed verdict, interval, chance to win, expected loss and a sample-ratio check.
+  4. ⛔ `flagsmith api …/experiments/<id>/complete/ -f rollout_decision=variant -F rollout_variant=<id> --jq .status`.
+  5. `flagsmith evaluate <flag> --identity … --jq .value` checks what the SDK serves.
+  6. ⛔ a diff removing the losing branch, then ⛔ `flagsmith feature update <flag> --archive`.
+- **CLI commands:** `flagsmith config`, `flagsmith api` (with `-f`/`-F`, `--input -`, `--jq`), `flagsmith evaluate --identity`, `flagsmith feature update --archive`, all chained with `npx petri-check` and `git grep`.
+- **Safety:** read-only until a ⛔ gate, and one write per approval. A production environment is flagged in step 0, and its writes also need the environment name typed. The agent never reads or prints keys. It reports the verdict instead of overruling it, and never ships on `INVESTIGATE` (a broken split or mislabelled exposures).
+- **Tested with:** _agent and model, filled in after the demo run_.
+- **Token count for the demo run:** _filled in after the demo run_.
+
 ## What did you like about Flagsmith, and what would you improve?
 
 **Liked:** experiments are first-class objects with an API (metrics, start/complete, results with credible intervals and chance to win), not a dashboard-only feature, so a tool like this could be built in three days. Self-hosting with experimentation was one Compose file, and putting events in the same Postgres is a great default for trying it out. The Bayesian output (lift, interval, chance to win) is the right thing to show developers.
