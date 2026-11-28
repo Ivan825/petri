@@ -83,6 +83,12 @@ follow <a href="https://semver.org/" rel="noopener">Semantic Versioning</a>.</p>
 <h2 id="unreleased"><a class="anchor" href="#unreleased" aria-hidden="true">#</a>Unreleased</h2>
 <h3 id="added"><a class="anchor" href="#added" aria-hidden="true">#</a>Added</h3>
 <ul>
+<li><strong><code>petri-check report</code></strong>: a Markdown decision record (pre-registration,
+per-arm results with intervals and expected loss, sample ratio, treatment
+lock, Watch, planned stop, verdict, decision), also written to the GitHub job
+summary.</li>
+<li><strong>Safer self-host defaults</strong>: Flagsmith binds to <code>127.0.0.1</code>, and secrets come
+from the environment (random in Codespaces).</li>
 <li><strong>Sample size and ETA</strong>: <code>petri-check lock --mde 20%</code> sizes the planned
 stop from the control rate (two-proportion power, 80%, Bonferroni across
 variants). The CodeLens and <code>experiments</code> line show progress and an ETA from

@@ -8,6 +8,12 @@ follow [Semantic Versioning](https://semver.org/).
 
 ### Added
 
+- **`petri-check report`**: a Markdown decision record (pre-registration,
+  per-arm results with intervals and expected loss, sample ratio, treatment
+  lock, Watch, planned stop, verdict, decision), also written to the GitHub job
+  summary.
+- **Safer self-host defaults**: Flagsmith binds to `127.0.0.1`, and secrets come
+  from the environment (random in Codespaces).
 - **Sample size and ETA**: `petri-check lock --mde 20%` sizes the planned
   stop from the control rate (two-proportion power, 80%, Bonferroni across
   variants). The CodeLens and `experiments` line show progress and an ETA from

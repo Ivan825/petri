@@ -10,7 +10,8 @@
 
 import { resolve } from "node:path";
 import { parseArgs } from "node:util";
-import { runCheck, resolveConnection, experimentStatus, writeLockFor, refreshRunning, RANK } from "./check.ts";
+import { runCheck, resolveConnection, experimentStatus, writeLockFor, refreshRunning, experimentReport, RANK } from "./check.ts";
+import { appendFileSync } from "node:fs";
 import { RULES } from "./rules.ts";
 import { serveMcp } from "./mcp.ts";
 
@@ -39,6 +40,7 @@ if (o.help) {
 Usage: petri-check [dir] [options]
        petri-check experiments [dir]   every experiment with Petri's verdict, one line each
        petri-check lock [dir] [--stop-at ISO-TIME] [--stop-n USERS | --mde 20%]   record running experiments in petri.lock.json (PETRI013), optionally with a pre-registered stop
+       petri-check report [id] [dir]   a Markdown decision record (also the GitHub job summary)
        petri-check watch [dir] [--refresh]   alert (exit 1) if a running experiment's measurement broke, and blame the commit
        petri-check mcp        MCP server (stdio) for coding agents: claude mcp add petri -- npx -y petri-check mcp
 
@@ -63,11 +65,14 @@ if (positionals[0] === "mcp") {
 
 // `petri-check experiments [dir]`: every experiment with Petri's verdict, one line each.
 // The GitHub Action passes the subcommand as the `command` input.
-if (!positionals.length || !["experiments", "lock", "watch", "mcp"].includes(positionals[0])) { const cmd = input("command"); if (cmd && cmd !== "check") positionals.unshift(cmd); }
+if (!positionals.length || !["experiments", "lock", "watch", "mcp", "report"].includes(positionals[0])) { const cmd = input("command"); if (cmd && cmd !== "check") positionals.unshift(cmd); }
 const experimentsMode = positionals[0] === "experiments";
 const lockMode = positionals[0] === "lock";
 const watchMode = positionals[0] === "watch";
-if (experimentsMode || lockMode || watchMode) positionals.shift();
+const reportMode = positionals[0] === "report";
+let reportId: number | undefined;
+if (experimentsMode || lockMode || watchMode || reportMode) positionals.shift();
+if (reportMode && /^\d+$/.test(positionals[0] ?? "")) reportId = Number(positionals.shift());
 
 const root = resolve(positionals[0] ?? input("path") ?? ".");
 const format = o.format ?? input("format") ?? (process.env.GITHUB_ACTIONS ? "github" : "text");
@@ -87,6 +92,16 @@ if (lockMode) {
   });
   for (const e of lock.experiments) console.log(`locked #${e.id} ${e.flag}: ${Object.keys(e.variants).length} variants, ${e.metrics.length} metrics, ${e.code.length} code path${e.code.length === 1 ? "" : "s"} (${e.code.map((c) => `${c.file}:${c.fn}`).join(", ") || "none found"})`);
   console.log(lock.experiments.length ? "Wrote petri.lock.json. Commit it: CI and the editor flag any change to these experiments while they run (PETRI013)." : "No running experiments; wrote an empty petri.lock.json.");
+  process.exit(0);
+}
+
+if (reportMode) {
+  const md = await experimentReport(options, reportId).catch((err: Error) => {
+    console.error(`petri-check: ${(err as Error & { cause?: { code?: string } }).cause?.code ?? err.message}`);
+    process.exit(2);
+  });
+  console.log(md);
+  if (process.env.GITHUB_STEP_SUMMARY) appendFileSync(process.env.GITHUB_STEP_SUMMARY, md);
   process.exit(0);
 }
 

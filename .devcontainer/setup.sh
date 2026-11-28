@@ -3,6 +3,7 @@
 # with no clicks, plus Petri built from source and the demo shop's dependencies.
 set -euo pipefail
 cd "$(dirname "$0")/.."
+export DJANGO_SECRET_KEY="${DJANGO_SECRET_KEY:-$(openssl rand -hex 32)}" WAREHOUSE_CREDENTIALS_SECRET="${WAREHOUSE_CREDENTIALS_SECRET:-$(openssl rand -hex 32)}"
 docker compose -f selfhost/docker-compose.yml up -d
 node selfhost/bootstrap.mjs --dir .
 (cd extension && npm ci --no-audit --no-fund && npm run package)

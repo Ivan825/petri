@@ -31,7 +31,7 @@ The file is Flagsmith's own Compose file trimmed to what experiments need:
 | `flagsmith` | API + dashboard on :8000, with `EXPERIMENTATION_ENABLED: 'true'` |
 | `task-processor` | Computes exposures and results in the background (`TASK_RUN_METHOD: TASK_PROCESSOR`) |
 
-Change `DJANGO_SECRET_KEY` and `WAREHOUSE_CREDENTIALS_SECRET` before exposing it anywhere.
+The Compose file binds Flagsmith to `127.0.0.1` only. It reads `DJANGO_SECRET_KEY` and `WAREHOUSE_CREDENTIALS_SECRET` from the environment, falling back to a placeholder for local use; set real values (`openssl rand -hex 32`) before exposing it anywhere, behind a TLS proxy. The Codespaces setup generates random ones.
 
 ## 2. Store events for the environment
 

@@ -102,3 +102,15 @@ test("experiments without credentials explains what it needs and exits 2", () =>
     assert.match(e.stderr, /Needs a Flagsmith API key/);
   }
 });
+
+test("report without credentials explains what it needs and exits 2", () => {
+  const dir = mkdtempSync(join(tmpdir(), "petri-report-"));
+  try {
+    execFileSync(process.execPath, [CLI, "report", dir], { env, encoding: "utf8", stdio: "pipe" });
+    assert.fail("expected exit 2");
+  } catch (err) {
+    const e = err as { status: number; stderr: string };
+    assert.equal(e.status, 2);
+    assert.match(e.stderr, /Needs a Flagsmith API key/);
+  }
+});

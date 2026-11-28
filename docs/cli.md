@@ -90,3 +90,18 @@ jobs:
 Findings appear as annotations on the pull request's changed lines. A real run: [PR #1](https://github.com/Ivan825/petri/pull/1) removes `eventsApiUrl` from the demo shop, and the check fails with `PETRI012` on the line that creates the client.
 
 The Action runs the committed bundle `action/petri-check.mjs` on Node 24, so it installs nothing.
+
+## Decision record: `petri-check report`
+
+```sh
+npx petri-check report 2 .        # experiment #2; without an id, the running one
+```
+
+Prints a Markdown record of one experiment:
+- what was pre-registered in `petri.lock.json`: variants, split, metrics, planned stop, and the code serving it;
+- every metric's arms with lift, 95% interval, chance to beat control and expected loss;
+- the checks: sample ratio, treatment lock, Petri Watch and the planned stop;
+- the verdict with its reasons;
+- the final decision, once completed.
+
+In GitHub Actions it is also written to the job summary, so a scheduled run leaves a readable record on every run page.

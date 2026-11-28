@@ -11,8 +11,8 @@ x-env: &env
   ENVIRONMENT: production
   DJANGO_ALLOWED_HOSTS: '*'
   FLAGSMITH_DOMAIN: localhost:8000
-  DJANGO_SECRET_KEY: change-me-petri-local
-  WAREHOUSE_CREDENTIALS_SECRET: change-me-petri-local
+  DJANGO_SECRET_KEY: \${DJANGO_SECRET_KEY:-change-me-petri-local}
+  WAREHOUSE_CREDENTIALS_SECRET: \${WAREHOUSE_CREDENTIALS_SECRET:-change-me-petri-local}
   TASK_RUN_METHOD: TASK_PROCESSOR
   EXPERIMENTATION_ENABLED: 'true'
 volumes:
@@ -34,7 +34,7 @@ services:
     restart: unless-stopped
     command: [serve]
     environment: *env
-    ports: ['8000:8000']
+    ports: ['127.0.0.1:8000:8000']   # local only; put a TLS proxy in front to expose it
     depends_on: { migrate-db: { condition: service_completed_successfully } }
   task-processor:
     image: docker.flagsmith.com/flagsmith/flagsmith:latest

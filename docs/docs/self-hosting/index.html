@@ -112,7 +112,7 @@ open http://localhost:8000   # create the first admin user</code></pre></div>
 <td>Computes exposures and results in the background (<code>TASK_RUN_METHOD: TASK_PROCESSOR</code>)</td>
 </tr>
 </tbody></table></div>
-<p>Change <code>DJANGO_SECRET_KEY</code> and <code>WAREHOUSE_CREDENTIALS_SECRET</code> before exposing it anywhere.</p>
+<p>The Compose file binds Flagsmith to <code>127.0.0.1</code> only. It reads <code>DJANGO_SECRET_KEY</code> and <code>WAREHOUSE_CREDENTIALS_SECRET</code> from the environment, falling back to a placeholder for local use; set real values (<code>openssl rand -hex 32</code>) before exposing it anywhere, behind a TLS proxy. The Codespaces setup generates random ones.</p>
 <h2 id="2-store-events-for-the-environment"><a class="anchor" href="#2-store-events-for-the-environment" aria-hidden="true">#</a>2. Store events for the environment</h2>
 <p>An environment needs a warehouse connection, or the events endpoint rejects exposures and <code>trackEvent</code> with a 404, and experiments never get results. Petri flags this as <a href="../../docs/diagnostics/#petri011-no-event-storage"><code>PETRI011</code></a>. Its quick fix (or <strong>Petri: Store Experiment Events in Flagsmith</strong>) creates the built-in Postgres connection after you approve the request.</p>
 <h2 id="3-point-the-sdks-events-at-your-server"><a class="anchor" href="#3-point-the-sdks-events-at-your-server" aria-hidden="true">#</a>3. Point the SDK&#39;s events at your server</h2>
