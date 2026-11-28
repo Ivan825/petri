@@ -210,30 +210,36 @@ python3 grade.py                                                      # writes r
 <th></th>
 <th align="right">Ships when nothing works (A/A, false ships)</th>
 <th align="right">Ships the real winner (A/B, +39%)</th>
+<th align="right">Ships a harmful variant (−20%)</th>
 </tr>
 </thead>
 <tbody><tr>
 <td>Peek hourly, ship at first ≥ 95%</td>
 <td align="right"><strong>36.5%</strong></td>
 <td align="right">93.8%</td>
+<td align="right">1.9%</td>
 </tr>
 <tr>
 <td>Peek hourly with Petri&#39;s sequential test (mixture SPRT, always-valid p &lt; 0.05 split across variants)</td>
 <td align="right"><strong>0.3%</strong></td>
 <td align="right">87.0%</td>
+<td align="right">0 of 2,000</td>
 </tr>
 <tr>
 <td>Petri: one look at the pre-registered stop</td>
 <td align="right"><strong>8.0%</strong></td>
 <td align="right">99.7%</td>
+<td align="right">0 of 2,000</td>
 </tr>
 <tr>
 <td>… and only ships when it also clears the Bonferroni bar (97.5%)</td>
 <td align="right"><strong>4.1%</strong></td>
 <td align="right">98.8%</td>
+<td align="right">0 of 2,000</td>
 </tr>
 </tbody></table></div>
-<p><sub>Seed 7. Seed 11 gives 34.7% / 0.5% / 8.0% / 4.5% and 94.5% / 86.0% / 99.7% / 99.3%. Rerun: <code>node eval/aa.mjs --seed N</code>.</sub></p>
+<p><sub>Seed 7. Seed 11 gives 34.7% / 0.5% / 8.0% / 4.5%, 94.5% / 86.0% / 99.7% / 99.3%, and 2.2% / 0 / 0 / 0. Rerun: <code>node eval/aa.mjs --seed N</code>.</sub></p>
+<p>The third column is a harmful case: one variant converts 20% <em>worse</em> than control (7.2% vs 9%) and the other is no better. Peeking ships the harmful variant about 1 time in 50, because early noise can make it look like a winner for an hour. None of Petri&#39;s ways of deciding shipped it in 2,000 runs.</p>
 <p>Peeking ships a do-nothing variant <strong>more than a third of the time</strong>. It even ships the real winner less often, because it sometimes grabs the weaker variant early. Petri&#39;s single look cuts false ships by 4.5×. The 8% is above 5% because two variants each get a shot at 95%, which is exactly what the <a href="../../docs/decision-rule/">Bonferroni note</a> on a ship verdict warns about. Heeding it gets false ships to about 4%, and still finds the real winner 99% of the time.</p>
 <p>If you truly need to watch live, the <strong>sequential test</strong> Petri also reports keeps false ships at 0.3% under hourly peeking: it&#39;s valid at any look, and conservative, finding the real winner 87% of the time. The single look at the planned stop remains the most powerful honest choice.</p>
 

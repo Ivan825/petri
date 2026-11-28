@@ -42,6 +42,8 @@ function msprtLambda(ka, na, kb, nb) {
 
 function simulate(rates) {
   let peekShips = 0, petriShips = 0, peekRight = 0, petriRight = 0, bonfShips = 0, bonfRight = 0, seqShips = 0, seqRight = 0;
+  let peekWorse = 0, petriWorse = 0, bonfWorse = 0, seqWorse = 0;
+  const worse = (arm) => rates[arm] < rates.control;
   const best = Object.entries(rates).filter(([k]) => k !== "control").sort((x, y) => y[1] - x[1])[0][0];
   for (let r = 0; r < RUNS; r++) {
     const n = { control: 0, b: 0, c: 0 }, k = { control: 0, b: 0, c: 0 };
@@ -53,21 +55,23 @@ function simulate(rates) {
       if (!seq) for (const arm of ["b", "c"]) if (k[arm] / n[arm] > k.control / n.control && 1 / msprtLambda(k.control, n.control, k[arm], n[arm]) < 0.025) { seq = arm; break; }
     }
     const final = ["b", "c"].map((arm) => [arm, chanceToBeat(k.control, n.control, k[arm], n[arm])]).sort((x, y) => y[1] - x[1])[0];
-    if (peeked) { peekShips++; if (peeked === best) peekRight++; }
-    if (seq) { seqShips++; if (seq === best) seqRight++; }
-    if (final[1] >= BAR) { petriShips++; if (final[0] === best) petriRight++; }
-    if (final[1] >= 1 - (1 - BAR) / 2) { bonfShips++; if (final[0] === best) bonfRight++; }
+    if (peeked) { peekShips++; if (peeked === best) peekRight++; if (worse(peeked)) peekWorse++; }
+    if (seq) { seqShips++; if (seq === best) seqRight++; if (worse(seq)) seqWorse++; }
+    if (final[1] >= BAR) { petriShips++; if (final[0] === best) petriRight++; if (worse(final[0])) petriWorse++; }
+    if (final[1] >= 1 - (1 - BAR) / 2) { bonfShips++; if (final[0] === best) bonfRight++; if (worse(final[0])) bonfWorse++; }
   }
-  return { peekShips, petriShips, peekRight, petriRight, bonfShips, bonfRight, seqShips, seqRight };
+  return { peekShips, petriShips, peekRight, petriRight, bonfShips, bonfRight, seqShips, seqRight, peekWorse, petriWorse, bonfWorse, seqWorse };
 }
 
 const pct = (x) => `${((100 * x) / RUNS).toFixed(1)}%`;
 const aa = simulate({ control: 0.09, b: 0.09, c: 0.09 });
 const ab = simulate({ control: 0.09, b: 0.125, c: 0.098 });
+// Harmful: one variant converts 20% worse, the other is no better. Any ship is wrong; shipping b loses sales.
+const harm = simulate({ control: 0.09, b: 0.072, c: 0.09 });
 console.log(`${RUNS} simulated experiments each · control + 2 variants · 9% baseline · ${PER_HOUR}/h for ${HOURS} h · seed ${a.seed}\n`);
-console.log("| | Ships when nothing works (A/A, false ships) | Ships the real winner (A/B, +39%) |");
-console.log("|---|---:|---:|");
-console.log(`| Peek hourly, ship at first ≥ 95% | **${pct(aa.peekShips)}** | ${pct(ab.peekRight)} |`);
-console.log(`| Peek hourly with a sequential test (mixture SPRT, always-valid p < 0.05 split across variants) | **${pct(aa.seqShips)}** | ${pct(ab.seqRight)} |`);
-console.log(`| Petri: one look at the pre-registered stop | **${pct(aa.petriShips)}** | ${pct(ab.petriRight)} |`);
-console.log(`| … and only ships when it also clears the Bonferroni bar (97.5%) | **${pct(aa.bonfShips)}** | ${pct(ab.bonfRight)} |`);
+console.log("| | Ships when nothing works (A/A, false ships) | Ships the real winner (A/B, +39%) | Ships a harmful variant (−20%) |");
+console.log("|---|---:|---:|---:|");
+console.log(`| Peek hourly, ship at first ≥ 95% | **${pct(aa.peekShips)}** | ${pct(ab.peekRight)} | ${pct(harm.peekWorse)} |`);
+console.log(`| Peek hourly with a sequential test (mixture SPRT, always-valid p < 0.05 split across variants) | **${pct(aa.seqShips)}** | ${pct(ab.seqRight)} | ${pct(harm.seqWorse)} |`);
+console.log(`| Petri: one look at the pre-registered stop | **${pct(aa.petriShips)}** | ${pct(ab.petriRight)} | ${pct(harm.petriWorse)} |`);
+console.log(`| … and only ships when it also clears the Bonferroni bar (97.5%) | **${pct(aa.bonfShips)}** | ${pct(ab.bonfRight)} | ${pct(harm.bonfWorse)} |`);

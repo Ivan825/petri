@@ -8,6 +8,8 @@ follow [Semantic Versioning](https://semver.org/).
 
 ### Changed
 
+- Measured: the A/A simulation adds a harmful case (a variant 20% worse). Peeking
+  ships it 1.9% of the time; Petri's single look and the sequential test, 0 of 2,000.
 - Agent Skill: reads the health and Watch lines of `petri-check experiments`
   (stale results, alerts first) and offers a staged `ramp` rollout as pull requests.
 - MCP `petri_plan_change` can propose a staged `ramp` (flag, variant, percent) and

@@ -83,6 +83,8 @@ follow <a href="https://semver.org/" rel="noopener">Semantic Versioning</a>.</p>
 <h2 id="unreleased"><a class="anchor" href="#unreleased" aria-hidden="true">#</a>Unreleased</h2>
 <h3 id="changed"><a class="anchor" href="#changed" aria-hidden="true">#</a>Changed</h3>
 <ul>
+<li>Measured: the A/A simulation adds a harmful case (a variant 20% worse). Peeking
+ships it 1.9% of the time; Petri&#39;s single look and the sequential test, 0 of 2,000.</li>
 <li>Agent Skill: reads the health and Watch lines of <code>petri-check experiments</code>
 (stale results, alerts first) and offers a staged <code>ramp</code> rollout as pull requests.</li>
 <li>MCP <code>petri_plan_change</code> can propose a staged <code>ramp</code> (flag, variant, percent) and

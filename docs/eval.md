@@ -75,14 +75,16 @@ Peeking is the classic way experiments lie. [`eval/aa.mjs`](https://github.com/I
 
 "Chance to beat control" is a Beta-Binomial posterior, the kind of number Flagsmith reports.
 
-| | Ships when nothing works (A/A, false ships) | Ships the real winner (A/B, +39%) |
-|---|---:|---:|
-| Peek hourly, ship at first ≥ 95% | **36.5%** | 93.8% |
-| Peek hourly with Petri's sequential test (mixture SPRT, always-valid p < 0.05 split across variants) | **0.3%** | 87.0% |
-| Petri: one look at the pre-registered stop | **8.0%** | 99.7% |
-| … and only ships when it also clears the Bonferroni bar (97.5%) | **4.1%** | 98.8% |
+| | Ships when nothing works (A/A, false ships) | Ships the real winner (A/B, +39%) | Ships a harmful variant (−20%) |
+|---|---:|---:|---:|
+| Peek hourly, ship at first ≥ 95% | **36.5%** | 93.8% | 1.9% |
+| Peek hourly with Petri's sequential test (mixture SPRT, always-valid p < 0.05 split across variants) | **0.3%** | 87.0% | 0 of 2,000 |
+| Petri: one look at the pre-registered stop | **8.0%** | 99.7% | 0 of 2,000 |
+| … and only ships when it also clears the Bonferroni bar (97.5%) | **4.1%** | 98.8% | 0 of 2,000 |
 
-<sub>Seed 7. Seed 11 gives 34.7% / 0.5% / 8.0% / 4.5% and 94.5% / 86.0% / 99.7% / 99.3%. Rerun: `node eval/aa.mjs --seed N`.</sub>
+<sub>Seed 7. Seed 11 gives 34.7% / 0.5% / 8.0% / 4.5%, 94.5% / 86.0% / 99.7% / 99.3%, and 2.2% / 0 / 0 / 0. Rerun: `node eval/aa.mjs --seed N`.</sub>
+
+The third column is a harmful case: one variant converts 20% *worse* than control (7.2% vs 9%) and the other is no better. Peeking ships the harmful variant about 1 time in 50, because early noise can make it look like a winner for an hour. None of Petri's ways of deciding shipped it in 2,000 runs.
 
 Peeking ships a do-nothing variant **more than a third of the time**. It even ships the real winner less often, because it sometimes grabs the weaker variant early. Petri's single look cuts false ships by 4.5×. The 8% is above 5% because two variants each get a shot at 95%, which is exactly what the [Bonferroni note](decision-rule.md) on a ship verdict warns about. Heeding it gets false ships to about 4%, and still finds the real winner 99% of the time.
 
