@@ -1,0 +1,8 @@
+node_modules/
+dist/
+*.vsix
+.env
+.env.*
+.petri/
+.DS_Store
+*.log

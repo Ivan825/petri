@@ -1,0 +1,75 @@
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import { analyse, recommend, summarise, phantomVariants, CODES, type Snapshot } from "../src/insights.ts";
+import { scan, fileFacts } from "../src/scanner.ts";
+import type { Experiment, Feature, Metric, ResultsPayload } from "../src/api.ts";
+
+const feature: Feature = { id: 1, name: "checkout_cta", type: "MULTIVARIATE", initial_value: "Buy now", default_enabled: true, description: null,
+  multivariate_options: [{ id: 7, type: "unicode", string_value: "Free shipping", integer_value: null, boolean_value: null, default_percentage_allocation: 0, key: "free_shipping" }] };
+const metrics: Metric[] = [
+  { id: 1, name: "Checkout conversion", description: "", aggregation: "occurrence", direction: "up", definition: { version: 1, event: "checkout_completed" } },
+  { id: 2, name: "Order value", description: "", aggregation: "mean", direction: "up", definition: { version: 1, event: "order_value" } },
+];
+const experiment: Experiment = { id: 5, feature: 1, name: "CTA", hypothesis: "h", status: "running", created_at: "", started_at: "2026-11-28", ended_at: null, rollout_decision: null, rollout_variant: null,
+  metrics: [
+    { id: 1, metric: 1, metric_name: "Checkout conversion", aggregation: "occurrence", direction: "up", expected_direction: "increase" },
+    { id: 2, metric: 2, metric_name: "Order value", aggregation: "mean", direction: "up", expected_direction: "not_decrease" },
+  ] };
+const results = (win: number, guard = 0.5, extra: Record<string, unknown> = {}): ResultsPayload => ({
+  srm_p_value: 0.4, exposures_timeseries: null,
+  metrics: [
+    { metric_id: 1, conversions_timeseries: null, variants: { control: { n: 500, sum: 50, sum_squares: 50 }, free_shipping: { n: 500, sum: 70, sum_squares: 70 }, ...extra }, inference: { free_shipping: { lift: 0.4, ci_low: 0.05, ci_high: 0.75, chance_to_win: win } } },
+    { metric_id: 2, conversions_timeseries: null, variants: { control: { n: 500, sum: 3000, sum_squares: 1 }, free_shipping: { n: 500, sum: 3100, sum_squares: 1 } }, inference: { free_shipping: { lift: 0.03, ci_low: -0.1, ci_high: 0.16, chance_to_win: guard } } },
+  ],
+});
+const snap = (over: Partial<Snapshot> = {}): Snapshot => ({ features: [feature], states: new Map(), experiments: [experiment], metrics, results: new Map([[5, results(0.97)]]), warehouseEnabled: true, trackedEvents: new Set(["checkout_completed", "order_value"]), ...over });
+const codes = (src: string, s = snap()) => analyse(scan(src), fileFacts(src), s).map((f) => f.code);
+
+test("event name case mismatch is an error with a rename fix", () => {
+  const f = analyse(scan("flagsmith.trackEvent('Checkout_Completed')"), fileFacts(""), snap());
+  assert.equal(f[0].code, CODES.eventMismatch);
+  assert.equal(f[0].severity, "error");
+  assert.deepEqual(f[0].fix, { title: 'Rename event to "checkout_completed"', kind: "rename", replacement: "checkout_completed" });
+});
+
+test("unknown flag suggests the closest name", () => {
+  const [f] = analyse(scan("flagsmith.getValue('chekout_cta')"), fileFacts(""), snap());
+  assert.equal(f.code, CODES.unknownFlag);
+  assert.match(f.message, /Did you mean "checkout_cta"/);
+});
+
+test("plain read of a running experiment flag skips the exposure", () => {
+  assert.ok(codes("flagsmith.getValue('checkout_cta')").includes(CODES.readBypassesExposure));
+  assert.ok(!codes("flagsmith.getExperimentFlag('checkout_cta'); flagsmith.getValue('checkout_cta')").includes(CODES.readBypassesExposure));
+});
+
+test("browser init without enableEvents, server read without identifier", () => {
+  assert.ok(codes("flagsmith.init({ environmentID: 'k' });\nflagsmith.identify('u');\nflagsmith.getExperimentFlag('checkout_cta')").includes(CODES.eventsDisabled));
+  const node = "const fs = new Flagsmith({ environmentKey: k, enableEvents: true });\nawait fs.getExperimentFlag('checkout_cta');";
+  const c = codes(node);
+  assert.ok(c.includes(CODES.missingIdentity));
+  assert.ok(c.includes(CODES.noFlush));
+});
+
+test("variant without key and phantom arm are flagged", () => {
+  const noKey = { ...feature, multivariate_options: [{ ...feature.multivariate_options[0], key: null }] };
+  assert.ok(codes("x.getExperimentFlag('checkout_cta', id)", snap({ features: [noKey] })).includes(CODES.variantWithoutKey));
+  const withPhantom = snap({ results: new Map([[5, results(0.97, 0.5, { "Free shipping": { n: 7, sum: 0, sum_squares: 0 } })]]) });
+  assert.ok(codes("x.getExperimentFlag('checkout_cta', id)", withPhantom).includes(CODES.phantomVariant));
+  assert.deepEqual(phantomVariants(results(0.9, 0.5, { "Free shipping": { n: 1, sum: 0, sum_squares: 0 } }), feature), ["Free shipping"]);
+});
+
+test("metric event never tracked anywhere", () => {
+  assert.ok(codes("x.getExperimentFlag('checkout_cta', id)", snap({ trackedEvents: new Set(["checkout_completed"]) })).includes(CODES.metricNeverTracked));
+});
+
+test("decision rule: ship, keep running, guardrail, SRM, phantom", () => {
+  const s = (r: ResultsPayload) => summarise(r, experiment, metrics);
+  assert.equal(recommend(s(results(0.97)), 0.4, []).verdict, "ship");
+  assert.equal(recommend(s(results(0.97)), 0.4, []).variantKey, "free_shipping");
+  assert.equal(recommend(s(results(0.8)), 0.4, []).verdict, "keep_running");
+  assert.equal(recommend(s(results(0.97, 0.05)), 0.4, []).verdict, "keep_control");
+  assert.equal(recommend(s(results(0.97)), 0.0001, []).verdict, "investigate");
+  assert.equal(recommend(s(results(0.97)), 0.4, ["Free shipping"]).verdict, "investigate");
+  assert.equal(recommend(s(results(0.02)), 0.4, []).verdict, "keep_control");
+});

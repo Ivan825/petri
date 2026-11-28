@@ -1,0 +1,258 @@
+// Turns Flagsmith data + code references into human-readable findings.
+// Pure logic, no vscode import, so it is unit-tested directly.
+
+import type { Experiment, Feature, FeatureState, Metric, ResultsPayload, Inference } from "./api.ts";
+import { closest, type FileFacts, type Ref } from "./scanner.ts";
+
+export interface Snapshot {
+  features: Feature[];
+  states: Map<number, FeatureState>;            // by feature id (environment default)
+  experiments: Experiment[];                     // newest first
+  metrics: Metric[];
+  results: Map<number, ResultsPayload | null>;   // by experiment id
+  warehouseEnabled: boolean | null;
+  trackedEvents: Set<string>;                    // every trackEvent name in the workspace
+}
+
+export type Severity = "error" | "warning" | "info" | "hint";
+
+export interface Finding {
+  code: string;
+  severity: Severity;
+  line: number;
+  start: number;
+  end: number;
+  message: string;
+  fix?: { title: string; kind: "rename"; replacement: string } | { title: string; kind: "command"; command: string; args: unknown[] };
+}
+
+export const CODES = {
+  unknownFlag: "LENS001",
+  eventMismatch: "LENS002",
+  metricNeverTracked: "LENS003",
+  variantWithoutKey: "LENS004",
+  readBypassesExposure: "LENS005",
+  missingIdentity: "LENS006",
+  eventsDisabled: "LENS007",
+  noFlush: "LENS008",
+  phantomVariant: "LENS009",
+  decidedFlag: "LENS010",
+  noWarehouse: "LENS011",
+} as const;
+
+export function activeExperimentFor(snap: Snapshot, featureName: string): Experiment | undefined {
+  const feature = snap.features.find((f) => f.name === featureName);
+  if (!feature) return undefined;
+  const forFeature = snap.experiments.filter((e) => (typeof e.feature === "number" ? e.feature : e.feature.id) === feature.id);
+  return forFeature.find((e) => e.status !== "completed") ?? forFeature[0];
+}
+
+export function variantKeys(feature: Feature): string[] {
+  return ["control", ...feature.multivariate_options.map((o) => o.key).filter((k): k is string => !!k)];
+}
+
+export function analyse(refs: Ref[], facts: FileFacts, snap: Snapshot): Finding[] {
+  const out: Finding[] = [];
+  const featureNames = snap.features.map((f) => f.name);
+  const metricEvents = new Map(snap.metrics.map((m) => [m.definition.event, m]));
+  const experimentRefs = refs.filter((r) => r.kind === "experiment");
+
+  for (const ref of refs) {
+    const at = { line: ref.line, start: ref.start, end: ref.end };
+
+    if (ref.kind === "event") {
+      if (ref.name.startsWith("$")) continue;
+      if (!metricEvents.has(ref.name)) {
+        const near = closest(ref.name, [...metricEvents.keys()]);
+        if (near) {
+          out.push({ ...at, code: CODES.eventMismatch, severity: "error",
+            message: `Event "${ref.name}" doesn't match any metric. Metric "${metricEvents.get(near)!.name}" listens for "${near}". Event names are case-sensitive, so these events are stored but never counted.`,
+            fix: { title: `Rename event to "${near}"`, kind: "rename", replacement: near } });
+        } else if (snap.metrics.length) {
+          out.push({ ...at, code: CODES.eventMismatch, severity: "info",
+            message: `No experiment metric uses event "${ref.name}" yet. It's stored, but no experiment will read it.` });
+        }
+      }
+      continue;
+    }
+
+    const feature = snap.features.find((f) => f.name === ref.name);
+    if (!feature) {
+      const near = closest(ref.name, featureNames);
+      out.push({ ...at, code: CODES.unknownFlag, severity: "warning",
+        message: near
+          ? `No flag named "${ref.name}" in this project. Did you mean "${near}"? Right now this always returns the SDK default.`
+          : `No flag named "${ref.name}" in this project, so this always returns the SDK default.`,
+        fix: near ? { title: `Change to "${near}"`, kind: "rename", replacement: near } : undefined });
+      continue;
+    }
+
+    const experiment = activeExperimentFor(snap, feature.name);
+    if (!experiment) continue;
+    const live = experiment.status === "running" || experiment.status === "paused";
+
+    if (experiment.status === "completed" && ref.kind !== "exposure") {
+      out.push({ ...at, code: CODES.decidedFlag, severity: "hint",
+        message: `Experiment "${experiment.name}" is finished (${describeDecision(experiment, feature)}). The other code path is now dead code.`,
+        fix: { title: "Remove the losing code path…", kind: "command", command: "petri.cleanupFlag", args: [{ feature: feature.name }] } });
+      continue;
+    }
+
+    if (ref.kind === "experiment" || ref.kind === "exposure") {
+      const missingKeys = feature.multivariate_options.filter((o) => !o.key);
+      if (missingKeys.length && live) {
+        out.push({ ...at, code: CODES.variantWithoutKey, severity: "error",
+          message: `${missingKeys.length} variant(s) of "${feature.name}" have no key (${missingKeys.map((o) => JSON.stringify(o.string_value)).join(", ")}). Exposures can't be matched to a variant reliably.`,
+          fix: { title: "Set variant keys…", kind: "command", command: "petri.fixVariantKeys", args: [{ feature: feature.name }] } });
+      }
+      const results = snap.results.get(experiment.id);
+      const phantoms = results ? phantomVariants(results, feature) : [];
+      if (phantoms.length) {
+        out.push({ ...at, code: CODES.phantomVariant, severity: "error",
+          message: `Results contain ${phantoms.length === 1 ? "an arm" : "arms"} that isn't a variant of "${feature.name}": ${phantoms.map((p) => `"${p}"`).join(", ")}. Something sent $flag_exposure with the served value instead of the variant key, so those identities are split off and the comparison is skewed.` });
+      }
+      if (ref.kind === "experiment" && facts.isServerSide && ref.argCount < 2 && ref.method !== "useExperiment") {
+        out.push({ ...at, code: CODES.missingIdentity, severity: "error",
+          message: `getExperimentFlag("${ref.name}") needs an identifier on the server SDK. Without one, nobody is enrolled and no exposure is recorded.` });
+      } else if (ref.kind === "experiment" && !facts.isServerSide && !facts.hasIdentify && facts.initLine !== null) {
+        out.push({ ...at, code: CODES.missingIdentity, severity: "warning",
+          message: `"${ref.name}" is an experiment flag, but this file never calls identify(). Anonymous visitors aren't bucketed into variants or counted.` });
+      }
+    }
+
+    if (ref.kind === "read" && live && !experimentRefs.some((r) => r.name === ref.name) && !refs.some((r) => r.kind === "exposure" && r.name === ref.name)) {
+      out.push({ ...at, code: CODES.readBypassesExposure, severity: "warning",
+        message: `"${ref.name}" is in running experiment "${experiment.name}", but ${ref.method}() doesn't send an exposure event. Users who see this code path won't be counted. Use getExperimentFlag().`,
+        fix: ref.method === "getValue" || ref.method === "getFeatureValue" || ref.method === "hasFeature"
+          ? { title: "Switch to getExperimentFlag()", kind: "command", command: "petri.useExperimentFlag", args: [{ line: ref.line, method: ref.method }] }
+          : undefined });
+    }
+
+    if (live && snap.warehouseEnabled === false && ref.kind === "experiment") {
+      out.push({ ...at, code: CODES.noWarehouse, severity: "error",
+        message: `This environment has no warehouse connection, so exposures and events are rejected (404) and "${experiment.name}" will never get results.`,
+        fix: { title: "Store events in the Flagsmith database…", kind: "command", command: "petri.enableWarehouse", args: [] } });
+    }
+
+    if (live && ref.kind === "experiment") {
+      for (const m of experiment.metrics ?? []) {
+        const metric = snap.metrics.find((x) => x.id === m.metric);
+        if (metric && !snap.trackedEvents.has(metric.definition.event)) {
+          out.push({ ...at, code: CODES.metricNeverTracked, severity: "warning",
+            message: `Metric "${metric.name}" counts event "${metric.definition.event}", but nothing in this workspace calls trackEvent("${metric.definition.event}"). It will read 0 for every variant.` });
+        }
+      }
+    }
+  }
+
+  const needsEvents = refs.some((r) => r.kind === "experiment" || r.kind === "event" || r.kind === "exposure");
+  if (needsEvents && facts.initLine !== null && !facts.initHasEnableEvents) {
+    out.push({ code: CODES.eventsDisabled, severity: "error", line: facts.initLine, start: 0, end: 200,
+      message: "This SDK is initialised without enableEvents: true, so exposures and trackEvent calls are silently dropped." });
+  }
+  if (needsEvents && facts.isServerSide && facts.initLine !== null && !facts.hasFlush) {
+    out.push({ code: CODES.noFlush, severity: "warning", line: facts.initLine, start: 0, end: 200,
+      message: "Events are batched in memory. Call flagsmith.close() (or flushEvents()) before the process exits, or the last batch is lost." });
+  }
+  return out;
+}
+
+/** Arms in the results that aren't control or a known variant key. */
+export function phantomVariants(results: ResultsPayload, feature: Feature): string[] {
+  const known = new Set(variantKeys(feature));
+  const seen = new Set<string>();
+  for (const m of results.metrics) for (const k of Object.keys(m.variants)) if (!known.has(k)) seen.add(k);
+  return [...seen];
+}
+
+export function describeDecision(e: Experiment, feature?: Feature): string {
+  if (e.rollout_decision === "control") return "kept control";
+  if (e.rollout_decision === "disable") return "flag disabled";
+  if (e.rollout_decision === "variant") {
+    const opt = feature?.multivariate_options.find((o) => o.id === e.rollout_variant);
+    return `rolled out ${opt?.key ?? "variant"}`;
+  }
+  return "no decision";
+}
+
+export interface ArmSummary {
+  key: string;
+  n: number;
+  mean: number;
+  inference: Inference | null;
+}
+
+export interface MetricSummary {
+  metricId: number;
+  name: string;
+  event: string;
+  aggregation: string;
+  expected: string;
+  arms: ArmSummary[];
+  best: ArmSummary | null;     // treatment arm with the highest chance to win
+  collecting: boolean;         // below Flagsmith's per-variant minimums
+}
+
+export function summarise(results: ResultsPayload, experiment: Experiment, metrics: Metric[]): MetricSummary[] {
+  return results.metrics.map((m) => {
+    const link = experiment.metrics?.find((x) => x.metric === m.metric_id);
+    const metric = metrics.find((x) => x.id === m.metric_id);
+    const arms: ArmSummary[] = Object.entries(m.variants).map(([key, v]) => ({
+      key, n: v.n, mean: v.n ? v.sum / v.n : 0, inference: m.inference[key] ?? null,
+    }));
+    arms.sort((a, b) => (a.key === "control" ? -1 : b.key === "control" ? 1 : b.n - a.n));
+    const treatments = arms.filter((a) => a.key !== "control" && a.inference);
+    const best = treatments.sort((a, b) => b.inference!.chance_to_win - a.inference!.chance_to_win)[0] ?? null;
+    return {
+      metricId: m.metric_id,
+      name: link?.metric_name ?? metric?.name ?? `Metric ${m.metric_id}`,
+      event: metric?.definition.event ?? "?",
+      aggregation: link?.aggregation ?? metric?.aggregation ?? "?",
+      expected: link?.expected_direction ?? "increase",
+      arms,
+      best,
+      collecting: !best,
+    };
+  });
+}
+
+/**
+ * The decision rule the copilot and the UI share. Conservative on purpose:
+ * ship only when the primary metric is very likely better and no guardrail is
+ * likely hurt, and refuse when traffic was split unfairly.
+ */
+export interface Recommendation {
+  verdict: "ship" | "keep_control" | "keep_running" | "investigate";
+  variantKey: string | null;
+  reasons: string[];
+}
+
+export function recommend(summaries: MetricSummary[], srm: number | null, phantoms: string[]): Recommendation {
+  const reasons: string[] = [];
+  if (phantoms.length) return { verdict: "investigate", variantKey: null, reasons: [`Phantom arm(s) ${phantoms.join(", ")} mean exposures are being sent with the wrong value. Fix the tracking before trusting this result.`] };
+  if (srm !== null && srm < 0.001) return { verdict: "investigate", variantKey: null, reasons: [`Sample ratio mismatch (p = ${srm.toExponential(1)}): traffic isn't split the way it was configured, so the comparison isn't fair.`] };
+  const [primary, ...guardrails] = summaries;
+  if (!primary || primary.collecting || !primary.best?.inference) {
+    return { verdict: "keep_running", variantKey: null, reasons: ["Not enough data yet. Flagsmith needs at least 50 identities and 5 conversions per variant before it reports a result."] };
+  }
+  const best = primary.best;
+  const p = best.inference!.chance_to_win;
+  const wantDown = primary.expected === "decrease";
+  const winProb = wantDown ? 1 - p : p;
+  reasons.push(`${primary.name}: ${best.key} ${fmtLift(best.inference!.lift)} vs control, ${pct(winProb)} chance to be better (95% CI ${fmtLift(best.inference!.ci_low)} to ${fmtLift(best.inference!.ci_high)}).`);
+  for (const g of guardrails) {
+    const arm = g.arms.find((a) => a.key === best.key);
+    if (!arm?.inference) continue;
+    const hurt = g.expected === "not_decrease" ? 1 - arm.inference.chance_to_win : g.expected === "not_increase" ? arm.inference.chance_to_win : 0;
+    if (hurt > 0.8) {
+      return { verdict: "keep_control", variantKey: null, reasons: [...reasons, `Guardrail ${g.name} is probably hurt (${pct(hurt)} chance it moved the wrong way).`] };
+    }
+    reasons.push(`Guardrail ${g.name}: ${fmtLift(arm.inference.lift)}, ok.`);
+  }
+  if (winProb >= 0.95) return { verdict: "ship", variantKey: best.key, reasons };
+  if (winProb <= 0.05) return { verdict: "keep_control", variantKey: null, reasons };
+  return { verdict: "keep_running", variantKey: null, reasons: [...reasons, "Not conclusive yet: the bar is 95% chance to win."] };
+}
+
+export const pct = (x: number) => `${Math.round(x * 100)}%`;
+export const fmtLift = (x: number) => `${x >= 0 ? "+" : "−"}${Math.abs(x * 100).toFixed(1)}%`;

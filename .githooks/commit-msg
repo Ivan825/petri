@@ -1,0 +1,6 @@
+#!/bin/sh
+# Reject any AI/bot attribution so only the author's own account appears.
+if grep -qiE 'co-authored-by|claude|anthropic|generated with|\[bot\]|noreply@anthropic' "$1"; then
+  echo "commit-msg: attribution lines are not allowed in this repo" >&2
+  exit 1
+fi

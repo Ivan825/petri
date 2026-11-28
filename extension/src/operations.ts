@@ -1,0 +1,186 @@
+// The actions Petri can take. Buttons in the UI and the copilot's tools call
+// the same functions, so a human approval guards every write either way.
+
+import * as vscode from "vscode";
+import { featureOf, type Experiment, type ExpectedDirection, type Feature, type Metric, type PlannedRequest } from "./api";
+import type { Actor, Approvals } from "./approval";
+import { phantomVariants, recommend, summarise, describeDecision, fmtLift, pct } from "./insights";
+import type { Store } from "./store";
+
+export class Declined extends Error {
+  constructor(what: string) { super(`The user declined: ${what}`); }
+}
+
+export class Operations {
+  constructor(private readonly store: Store, private readonly approvals: Approvals) {}
+
+  private get env() { return this.store.requireSelection().environment; }
+  private get project() { return this.store.requireSelection().project; }
+  private get client() { return this.store.requireClient(); }
+
+  private async write<T>(actor: Actor, title: string, request: PlannedRequest, extra: { why?: string; warning?: string; approveLabel?: string } = {}): Promise<T> {
+    const ok = await this.approvals.approveRequest({ actor, title, request, ...extra });
+    if (!ok) throw new Declined(title);
+    const result = await this.client.send<T>(request);
+    void this.store.refresh();
+    return result;
+  }
+
+  experiment(idOrName: number | string): Experiment {
+    const e = this.store.snapshot.experiments.find((x) => x.id === idOrName || x.name === idOrName || this.featureOf(x)?.name === idOrName);
+    if (!e) throw new Error(`No experiment "${idOrName}" in ${this.env.name}.`);
+    return e;
+  }
+
+  featureOf(e: Experiment): Feature | undefined {
+    return this.store.snapshot.features.find((f) => f.id === featureOf(e));
+  }
+
+  feature(name: string): Feature {
+    const f = this.store.snapshot.features.find((x) => x.name === name);
+    if (!f) throw new Error(`No flag named "${name}" in project ${this.project.name}.`);
+    return f;
+  }
+
+  // ---- setup
+
+  async createFlag(actor: Actor, f: { name: string; description?: string; control: string; variants: { key: string; value: string }[] }, why?: string): Promise<Feature> {
+    if (this.store.snapshot.features.some((x) => x.name === f.name)) throw new Error(`Flag "${f.name}" already exists.`);
+    const created = await this.write<Feature>(actor, `Create multivariate flag “${f.name}” in ${this.project.name}`, this.client.plan.createFeature(this.project.id, f), { why });
+    await this.store.refresh();
+    return created;
+  }
+
+  async createMetric(actor: Actor, m: { name: string; event: string; aggregation: Metric["aggregation"]; direction: Metric["direction"]; description?: string }, why?: string): Promise<Metric> {
+    const existing = this.store.snapshot.metrics.find((x) => x.definition.event === m.event && x.aggregation === m.aggregation);
+    if (existing) return existing;
+    const created = await this.write<Metric>(actor, `Create metric “${m.name}” (counts event "${m.event}")`, this.client.plan.createMetric(this.env.api_key, { ...m, description: m.description ?? "" }), { why });
+    await this.store.refresh();
+    return created;
+  }
+
+  async enableWarehouse(actor: Actor): Promise<void> {
+    await this.write(actor, `Store experiment events in the Flagsmith database for ${this.env.name}`, this.client.plan.enableWarehouse(this.env.api_key), {
+      why: "Without a warehouse connection, Flagsmith rejects SDK events and experiments never get results. The built-in Postgres store is fine for self-hosted evaluation.",
+    });
+  }
+
+  async fixVariantKeys(actor: Actor, featureName: string): Promise<void> {
+    const feature = this.feature(featureName);
+    for (const opt of feature.multivariate_options.filter((o) => !o.key)) {
+      const suggested = slug(String(opt.string_value ?? opt.integer_value ?? opt.boolean_value ?? `variant_${opt.id}`));
+      const key = await vscode.window.showInputBox({ title: `Key for variant ${JSON.stringify(opt.string_value)}`, value: suggested, validateInput: (v) => /^[a-z0-9_]+$/.test(v) ? undefined : "lowercase letters, digits and _ only" });
+      if (!key) return;
+      await this.write(actor, `Set key “${key}” on a variant of ${feature.name}`, this.client.plan.setVariantKey(this.project.id, feature.id, opt, key));
+    }
+  }
+
+  async createExperiment(actor: Actor, e: { flag: string; name: string; hypothesis: string; metrics: { event: string; expected_direction: ExpectedDirection }[]; split?: Record<string, number>; rollout_percentage?: number }, why?: string): Promise<Experiment> {
+    const feature = this.feature(e.flag);
+    if (feature.type !== "MULTIVARIATE") throw new Error(`"${e.flag}" isn't a multivariate flag; experiments need variants.`);
+    const state = this.store.snapshot.states.get(feature.id);
+    const metrics = e.metrics.map((m) => {
+      const metric = this.store.snapshot.metrics.find((x) => x.definition.event === m.event);
+      if (!metric) throw new Error(`No metric counts event "${m.event}". Create it first.`);
+      return { metric: metric.id, expected_direction: m.expected_direction };
+    });
+    const arms = feature.multivariate_options.length + 1;
+    const even = Math.floor((100 / arms) * 100) / 100;
+    const variants = feature.multivariate_options.map((o) => ({ multivariate_feature_option: o.id, percentage_allocation: e.split?.[o.key ?? ""] ?? even }));
+    const control = state?.feature_state_value ?? feature.initial_value ?? "";
+    const request = this.client.plan.createExperiment(this.env.api_key, {
+      feature: feature.id,
+      name: e.name,
+      hypothesis: e.hypothesis,
+      metrics,
+      rollout: {
+        enabled: true,
+        rollout_percentage: e.rollout_percentage ?? 100,
+        feature_state_value: { type: typeof control === "number" ? "integer" : typeof control === "boolean" ? "boolean" : "string", value: String(control) },
+        multivariate_feature_state_values: variants,
+      },
+    });
+    const created = await this.write<Experiment>(actor, `Create experiment “${e.name}” on ${feature.name}`, request, { why });
+    await this.store.refresh();
+    return created;
+  }
+
+  // ---- lifecycle
+
+  async start(actor: Actor, id: number, why?: string) {
+    const e = this.experiment(id);
+    const warning = this.store.snapshot.warehouseEnabled === false ? "This environment has no warehouse connection, so no events will be recorded." : undefined;
+    return this.write<Experiment>(actor, `Start experiment “${e.name}” — real users will see variants`, this.client.plan.start(this.env.api_key, id), { why, warning, approveLabel: "Start experiment" });
+  }
+
+  async pause(actor: Actor, id: number, why?: string) {
+    const e = this.experiment(id);
+    return this.write<Experiment>(actor, `Pause experiment “${e.name}”`, this.client.plan.pause(this.env.api_key, id), { why });
+  }
+
+  /** Asks Flagsmith to recompute. No approval: it changes nothing users see. */
+  async refreshResults(id: number): Promise<string> {
+    try {
+      await this.client.send(this.client.plan.refreshExposures(this.env.api_key, id)).catch(() => undefined);
+      await this.client.send(this.client.plan.refreshResults(this.env.api_key, id));
+    } catch (err) {
+      const msg = (err as Error).message;
+      if (/recently/i.test(msg)) return "Flagsmith recomputed results less than 5 minutes ago; showing the latest.";
+      throw err;
+    }
+    for (let i = 0; i < 10; i++) {
+      await new Promise((r) => setTimeout(r, 1500));
+      const r = await this.client.results(this.env.api_key, id);
+      if (r?.as_of && r.refresh_requested_at && r.as_of >= r.refresh_requested_at) break;
+    }
+    await this.store.refresh();
+    return "Results recomputed.";
+  }
+
+  /** Everything needed to judge an experiment, in one plain-text report. */
+  report(id: number): { text: string; recommendation: ReturnType<typeof recommend> | null } {
+    const e = this.experiment(id);
+    const feature = this.featureOf(e);
+    const results = this.store.snapshot.results.get(e.id);
+    const lines = [`Experiment #${e.id} “${e.name}” on flag ${feature?.name} — status ${e.status}${e.status === "completed" ? ` (${describeDecision(e, feature)})` : ""}`, `Hypothesis: ${e.hypothesis}`];
+    if (!results || !feature) return { text: [...lines, "No results computed yet."].join("\n"), recommendation: null };
+    const summaries = summarise(results, e, this.store.snapshot.metrics);
+    for (const s of summaries) {
+      lines.push(`Metric ${s.name} (event "${s.event}", ${s.aggregation}, expected ${s.expected}):`);
+      for (const a of s.arms) lines.push(`  ${a.key}: n=${a.n}, mean=${a.mean.toFixed(4)}${a.inference ? `, lift ${fmtLift(a.inference.lift)}, 95% CI [${fmtLift(a.inference.ci_low)}, ${fmtLift(a.inference.ci_high)}], chance to win ${pct(a.inference.chance_to_win)}` : a.key === "control" ? "" : ", not enough data"}`);
+    }
+    lines.push(`Sample ratio mismatch p-value: ${results.srm_p_value ?? "not computed (too little traffic)"}`);
+    const phantoms = phantomVariants(results, feature);
+    if (phantoms.length) lines.push(`PHANTOM ARMS (not real variant keys): ${phantoms.join(", ")}`);
+    const rec = recommend(summaries, results.srm_p_value, phantoms);
+    lines.push(`Petri decision rule → ${rec.verdict}${rec.variantKey ? ` ${rec.variantKey}` : ""}. ${rec.reasons.join(" ")}`);
+    return { text: lines.join("\n"), recommendation: rec };
+  }
+
+  async complete(actor: Actor, id: number, decision: "control" | "variant" | "disable", variantKey?: string, why?: string): Promise<Experiment> {
+    const e = this.experiment(id);
+    const feature = this.featureOf(e);
+    if (!feature) throw new Error("Experiment flag not found.");
+    let variantId: number | undefined;
+    if (decision === "variant") {
+      const opt = feature.multivariate_options.find((o) => o.key === variantKey);
+      if (!opt) throw new Error(`"${variantKey}" isn't a variant key of ${feature.name}. Keys: ${feature.multivariate_options.map((o) => o.key).join(", ")}`);
+      variantId = opt.id;
+    }
+    const { recommendation } = this.report(id);
+    const disagrees = recommendation && !(
+      (decision === "variant" && recommendation.verdict === "ship" && recommendation.variantKey === variantKey) ||
+      (decision === "control" && (recommendation.verdict === "keep_control" || recommendation.verdict === "keep_running"))
+    );
+    const outcome = decision === "variant" ? `serve “${variantKey}” to everyone` : decision === "control" ? "keep serving control" : "turn the flag off";
+    return this.write<Experiment>(actor, `Complete “${e.name}” and ${outcome}`, this.client.plan.complete(this.env.api_key, id, decision, variantId), {
+      why,
+      warning: disagrees ? `This goes against Petri's decision rule (${recommendation!.verdict}${recommendation!.variantKey ? ` ${recommendation!.variantKey}` : ""}): ${recommendation!.reasons.join(" ")}` : undefined,
+      approveLabel: decision === "variant" ? `Ship ${variantKey}` : "Complete",
+    });
+  }
+}
+
+export function slug(s: string): string {
+  return s.toLowerCase().normalize("NFKD").replace(/[^a-z0-9]+/g, "_").replace(/^_|_$/g, "").slice(0, 40) || "variant";
+}

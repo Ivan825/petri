@@ -1,0 +1,274 @@
+{
+  "name": "petri",
+  "displayName": "Petri \u2014 Experiments for Flagsmith",
+  "description": "Run Flagsmith experiments where the code lives. Turn a selection into an experiment, catch broken measurement live, read honest results inline, then ship the winner and delete the losing code \u2014 with an AI copilot that asks before every change. Built for self-hosted Flagsmith.",
+  "version": "0.1.0",
+  "publisher": "ivan825",
+  "license": "MIT",
+  "icon": "media/icon.png",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/Ivan825/petri"
+  },
+  "engines": {
+    "vscode": "^1.90.0"
+  },
+  "categories": [
+    "Other",
+    "Linters",
+    "AI",
+    "Testing"
+  ],
+  "keywords": [
+    "flagsmith",
+    "feature flags",
+    "a/b testing",
+    "experiments",
+    "self-hosted",
+    "ai agent"
+  ],
+  "activationEvents": [
+    "onStartupFinished"
+  ],
+  "main": "./dist/extension.js",
+  "contributes": {
+    "viewsContainers": {
+      "activitybar": [
+        {
+          "id": "petri",
+          "title": "Petri",
+          "icon": "media/activity.svg"
+        }
+      ]
+    },
+    "views": {
+      "petri": [
+        {
+          "id": "petri.explorer",
+          "name": "Flags & Experiments"
+        },
+        {
+          "id": "petri.copilot",
+          "name": "Experiment Copilot",
+          "type": "webview",
+          "contextualTitle": "Petri"
+        }
+      ]
+    },
+    "viewsWelcome": [
+      {
+        "view": "petri.explorer",
+        "contents": "Connect to Flagsmith (self-hosted or Cloud) to see flags and experiments next to your code.\n[Connect to Flagsmith](command:petri.connect)\nNo Flagsmith yet? Start one locally with experimentation enabled (Docker):\n[Start self-hosted Flagsmith](command:petri.selfHostStart)"
+      }
+    ],
+    "commands": [
+      {
+        "command": "petri.connect",
+        "title": "Connect to Flagsmith",
+        "category": "Petri",
+        "icon": "$(plug)"
+      },
+      {
+        "command": "petri.disconnect",
+        "title": "Disconnect",
+        "category": "Petri"
+      },
+      {
+        "command": "petri.refresh",
+        "title": "Refresh",
+        "category": "Petri",
+        "icon": "$(refresh)"
+      },
+      {
+        "command": "petri.selectEnvironment",
+        "title": "Select Environment",
+        "category": "Petri",
+        "icon": "$(server-environment)"
+      },
+      {
+        "command": "petri.openExperiment",
+        "title": "Open Experiment Results",
+        "category": "Petri"
+      },
+      {
+        "command": "petri.refreshResults",
+        "title": "Recompute Experiment Results",
+        "category": "Petri",
+        "icon": "$(sync)"
+      },
+      {
+        "command": "petri.startExperiment",
+        "title": "Start Experiment",
+        "category": "Petri",
+        "icon": "$(play)"
+      },
+      {
+        "command": "petri.pauseExperiment",
+        "title": "Pause Experiment",
+        "category": "Petri",
+        "icon": "$(debug-pause)"
+      },
+      {
+        "command": "petri.completeExperiment",
+        "title": "Complete Experiment & Roll Out\u2026",
+        "category": "Petri",
+        "icon": "$(check)"
+      },
+      {
+        "command": "petri.cleanupFlag",
+        "title": "Remove Losing Code Path\u2026",
+        "category": "Petri",
+        "icon": "$(trash)"
+      },
+      {
+        "command": "petri.askCopilot",
+        "title": "Ask the Experiment Copilot",
+        "category": "Petri",
+        "icon": "$(sparkle)"
+      },
+      {
+        "command": "petri.setAnthropicKey",
+        "title": "Set Anthropic API Key",
+        "category": "Petri"
+      },
+      {
+        "command": "petri.selfHostStart",
+        "title": "Start Self-Hosted Flagsmith (Docker)",
+        "category": "Petri"
+      },
+      {
+        "command": "petri.rescan",
+        "title": "Rescan Workspace for Flags",
+        "category": "Petri"
+      },
+      {
+        "command": "petri.turnIntoExperiment",
+        "title": "Turn Selection into Experiment\u2026",
+        "category": "Petri",
+        "icon": "$(beaker)"
+      },
+      {
+        "command": "petri.fixVariantKeys",
+        "title": "Set Variant Keys\u2026",
+        "category": "Petri"
+      },
+      {
+        "command": "petri.enableWarehouse",
+        "title": "Store Experiment Events in Flagsmith",
+        "category": "Petri"
+      },
+      {
+        "command": "petri.useExperimentFlag",
+        "title": "Switch to getExperimentFlag()",
+        "category": "Petri"
+      }
+    ],
+    "menus": {
+      "view/title": [
+        {
+          "command": "petri.refresh",
+          "when": "view == petri.explorer",
+          "group": "navigation@2"
+        },
+        {
+          "command": "petri.selectEnvironment",
+          "when": "view == petri.explorer",
+          "group": "navigation@1"
+        }
+      ],
+      "view/item/context": [
+        {
+          "command": "petri.startExperiment",
+          "when": "viewItem == experiment.created || viewItem == experiment.paused",
+          "group": "inline@1"
+        },
+        {
+          "command": "petri.pauseExperiment",
+          "when": "viewItem == experiment.running",
+          "group": "inline@1"
+        },
+        {
+          "command": "petri.refreshResults",
+          "when": "viewItem == experiment.running",
+          "group": "inline@2"
+        },
+        {
+          "command": "petri.completeExperiment",
+          "when": "viewItem == experiment.running || viewItem == experiment.paused",
+          "group": "inline@3"
+        },
+        {
+          "command": "petri.cleanupFlag",
+          "when": "viewItem == experiment.completed",
+          "group": "inline@1"
+        }
+      ],
+      "editor/context": [
+        {
+          "command": "petri.turnIntoExperiment",
+          "when": "editorHasSelection",
+          "group": "1_modification@9"
+        }
+      ],
+      "commandPalette": [
+        {
+          "command": "petri.fixVariantKeys",
+          "when": "false"
+        },
+        {
+          "command": "petri.useExperimentFlag",
+          "when": "false"
+        },
+        {
+          "command": "petri.openExperiment",
+          "when": "false"
+        }
+      ]
+    },
+    "configuration": {
+      "title": "Petri",
+      "properties": {
+        "petri.apiUrl": {
+          "type": "string",
+          "default": "http://localhost:8000/api/v1",
+          "description": "Flagsmith Admin API base URL, e.g. http://localhost:8000/api/v1 or https://api.flagsmith.com/api/v1"
+        },
+        "petri.include": {
+          "type": "string",
+          "default": "**/*.{js,jsx,ts,tsx,mjs,cjs,py,go,rb,java,kt,swift,dart,php,cs,rs,vue,svelte}",
+          "description": "Files scanned for flag and event references"
+        },
+        "petri.exclude": {
+          "type": "string",
+          "default": "**/{node_modules,dist,build,out,.git,.next,vendor,venv,.venv}/**"
+        },
+        "petri.model": {
+          "type": "string",
+          "default": "claude-opus-5-5",
+          "description": "Claude model used by the Experiment Copilot"
+        },
+        "petri.autoRefreshSeconds": {
+          "type": "number",
+          "default": 60,
+          "description": "How often flag and experiment data is refreshed (0 to disable)"
+        }
+      }
+    }
+  },
+  "scripts": {
+    "build": "node esbuild.mjs",
+    "watch": "node esbuild.mjs --watch",
+    "typecheck": "tsc --noEmit",
+    "test": "node --test --experimental-strip-types test/*.test.ts",
+    "package": "vsce package --no-dependencies"
+  },
+  "devDependencies": {
+    "@types/node": "^22.10.0",
+    "@types/vscode": "^1.90.0",
+    "esbuild": "^0.24.0",
+    "typescript": "^5.7.0"
+  },
+  "dependencies": {
+    "@anthropic-ai/sdk": "^1.14.0"
+  }
+}
