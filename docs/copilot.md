@@ -57,10 +57,10 @@ The copilot doesn't judge results by feel. `experiment_report` returns the verdi
 1. **Investigate** if there's a phantom arm or a sample-ratio mismatch (p < 0.001). The data can't be trusted yet.
 2. **Keep running** until Flagsmith reports inference (at least 50 identities and 5 conversions per arm).
 3. **Keep control** if any guardrail is more than 80% likely hurt, or the best variant is at most 5% likely to win.
-4. **Ship** the best variant only at **≥ 95%** chance to win on the primary metric.
+4. **Ship** the best variant only at **≥ 95%** chance to win on the primary metric. With several variants, the reasons also say whether the result clears a Bonferroni-corrected bar (97.5% for two variants), so a borderline win among many arms is labelled as weaker evidence.
 5. Otherwise **keep running**, and say what data would settle it.
 
-Petri doesn't compute its own statistics. Lift, credible intervals and chance to win come from Flagsmith's Experiments API.
+Lift, credible intervals and chance to win come from Flagsmith's Experiments API. Petri adds only two checks of its own: the sample-ratio chi-square when Flagsmith reports none (Flagsmith#9128), and the multiple-variant note above.
 
 ## Model and key
 

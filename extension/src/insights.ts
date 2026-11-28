@@ -320,7 +320,16 @@ export function recommend(summaries: MetricSummary[], srm: number | null, phanto
     }
     reasons.push(`Guardrail ${g.name}: ${fmtLift(arm.inference.lift)}, ok.`);
   }
-  if (winProb >= 0.95) return { verdict: "ship", variantKey: best.key, reasons };
+  if (winProb >= 0.95) {
+    // Several variants each get a shot at the 95% bar, so say how the result fares
+    // against a Bonferroni-corrected bar too. The rule itself stays as pre-registered.
+    const k = primary.arms.filter((a) => a.key !== "control" && a.inference).length;
+    if (k >= 2) {
+      const bar = 1 - 0.05 / k;
+      reasons.push(`${k} variants were compared with control. With a Bonferroni correction the bar would be ${(bar * 100).toFixed(1)}%: this result ${winProb >= bar ? "clears it too" : "doesn't, so treat it as weaker evidence"}.`);
+    }
+    return { verdict: "ship", variantKey: best.key, reasons };
+  }
   if (winProb <= 0.05) return { verdict: "keep_control", variantKey: null, reasons };
   return { verdict: "keep_running", variantKey: null, reasons: [...reasons, "Not conclusive yet: the bar is 95% chance to win."] };
 }

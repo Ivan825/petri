@@ -4,6 +4,14 @@ Notable changes to Petri. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and versions
 follow [Semantic Versioning](https://semver.org/).
 
+## Unreleased
+
+### Added
+
+- **Multiple variants.** A ship verdict with two or more variants now says
+  whether the result also clears a Bonferroni-corrected bar (97.5% for two).
+  The rule itself is unchanged, as pre-registered.
+
 ## 0.1.2 (2026-11-28)
 
 ### Added

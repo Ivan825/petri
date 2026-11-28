@@ -107,3 +107,17 @@ test("SRM: Flagsmith's p-value wins; when it is null (Flagsmith#9128) Petri comp
   const [r, e] = withSplit(5600, 4400);
   assert.equal(recommend(summarise(results(0.99), experiment, metrics), srmCheck(r, e, feature).p, []).verdict, "investigate");
 });
+
+test("several variants: a ship verdict says whether it clears the Bonferroni bar", () => {
+  const three = (fs: number, at: number): ResultsPayload => ({ srm_p_value: 0.4, exposures_timeseries: null, metrics: [
+    { metric_id: 1, conversions_timeseries: null, variants: { control: { n: 500, sum: 50, sum_squares: 50 }, free_shipping: { n: 500, sum: 70, sum_squares: 70 }, arrives_tomorrow: { n: 500, sum: 60, sum_squares: 60 } },
+      inference: { free_shipping: { lift: 0.4, ci_low: 0.05, ci_high: 0.75, chance_to_win: fs }, arrives_tomorrow: { lift: 0.2, ci_low: -0.1, ci_high: 0.5, chance_to_win: at } } },
+  ] });
+  const strong = recommend(summarise(three(0.98, 0.8), experiment, metrics), 0.4, []);
+  assert.equal(strong.verdict, "ship");
+  assert.match(strong.reasons.join(" "), /97\.5%: this result clears it too/);
+  const weak = recommend(summarise(three(0.96, 0.8), experiment, metrics), 0.4, []);
+  assert.equal(weak.verdict, "ship");
+  assert.match(weak.reasons.join(" "), /doesn't, so treat it as weaker evidence/);
+  assert.doesNotMatch(recommend(summarise(results(0.97), experiment, metrics), 0.4, []).reasons.join(" "), /Bonferroni/);
+});
