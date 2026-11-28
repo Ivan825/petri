@@ -106,3 +106,14 @@ test("flagsmith.env: parsed like dotenv, comments and quotes handled", async () 
   const { parseEnvFile } = await import("../src/envfile.ts");
   assert.deepEqual(parseEnvFile("# secret\nFLAGSMITH_API_KEY_localhost_8000=ser.abc\nexport FLAGSMITH_ENVIRONMENT_KEY='xyz'\nnot a line\n"), { FLAGSMITH_API_KEY_localhost_8000: "ser.abc", FLAGSMITH_ENVIRONMENT_KEY: "xyz" });
 });
+
+test("PETRI014/015: identity mismatch and fresh random identities, without false alarms", () => {
+  const codes = (src: string) => analyse(scan(src), fileFacts(src), { features: [], states: new Map(), experiments: [], metrics: [], results: new Map(), warehouseEnabled: null, trackedEvents: new Set() } as unknown as Snapshot).map((f) => f.code).filter((c) => c === "PETRI014" || c === "PETRI015");
+  assert.deepEqual(codes(`await fs.getExperimentFlag("cta", user.id);\nfs.trackEvent("checkout_completed", { identifier: user.email });`), ["PETRI014"]);
+  assert.deepEqual(codes(`await fs.getExperimentFlag("cta", req.user.id);\nfs.trackEvent("buy", { identifier: req.user.uuid });`), ["PETRI014"]);
+  assert.deepEqual(codes(`fs.getExperimentFlag("cta", randomUUID());`), ["PETRI015"]);
+  assert.deepEqual(codes(`flag = fs.get_experiment_flag("cta", str(uuid.uuid4()))`), ["PETRI015"]);
+  // Different variable names for the same person are fine; so is a browser SDK with identify().
+  assert.deepEqual(codes(`async function label(shopperId) { return fs.getExperimentFlag("cta", shopperId); }\nfs.trackEvent("checkout_completed", { identifier: id });`), []);
+  assert.deepEqual(codes(`flagsmith.trackEvent("checkout_completed");`), []);
+});

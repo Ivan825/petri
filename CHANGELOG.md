@@ -8,6 +8,10 @@ follow [Semantic Versioning](https://semver.org/).
 
 ### Added
 
+- **PETRI014**: a conversion tracked under a different identity than the
+  exposure (`user.email` vs `user.id`), so it is never attributed.
+- **PETRI015**: a new random identity on every call (`randomUUID()`…), so
+  every visit is a new user. Both run offline.
 - **Production guard**: every Flagsmith write to an environment named like
   production is titled `[PRODUCTION]` and warns that real users are affected.
 - **Early decisions are labelled**: completing before the pre-registered stop

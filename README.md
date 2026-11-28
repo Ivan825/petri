@@ -31,7 +31,7 @@ A VS Code extension for <b>self-hosted Flagsmith</b>. It turns a selection into 
 
 <p align="center"><b>▶ <a href="https://ivan825.github.io/petri/">Try it in your browser</a></b>: paste Flagsmith SDK code and watch all 12 diagnostics and the decision rule run. No install, no account.</p>
 
-| 13 | 56 s · 4 approvals | 0 | 3 ways in |
+| 15 | 56 s · 4 approvals | 0 | 3 ways in |
 |:---:|:---:|:---:|:---:|
 | experiment bugs caught **as you type**, each with a fix | from a one-line idea to a **running experiment**, every write approved | changes to flags, experiments or code without your approval | [VS Code](#install) · [Open VSX](https://open-vsx.org/extension/ivan825/petri) · [`npx petri-check`](https://www.npmjs.com/package/petri-check) / [Action](#use-it-in-ci) |
 
@@ -70,7 +70,7 @@ Other Flagsmith editor tools show **flag state**. Petri runs **the experiment**.
 | | |
 |---|---|
 | **See** | A sidebar of flags and experiments for the selected environment. **CodeLens** above every flag read shows status, lift and chance to win. **Hovers** show the live experiment split and per-arm results. The **results panel** plots each arm's 95% credible interval. |
-| **Catch** | **13 diagnostics** (`PETRI001`–`PETRI013`) in the Problems panel, each a way an experiment silently loses or skews data, with quick fixes where a safe one exists. [List →](docs/diagnostics.md) |
+| **Catch** | **15 diagnostics** (`PETRI001`–`PETRI015`) in the Problems panel, each a way an experiment silently loses or skews data, with quick fixes where a safe one exists. [List →](docs/diagnostics.md) |
 | **Decide** | One deterministic **decision rule**, shared by the UI and the copilot: ship only at ≥ 95% chance to win on the primary metric, with no guardrail likely hurt, no sample-ratio mismatch (Petri runs its own chi-square when Flagsmith reports none) and no phantom arms. Otherwise *keep running*, *keep control* or *investigate*. |
 | **Act** | Start, pause and complete an experiment (ship a variant, keep control, or turn the flag off) from the tree, the panel or the command palette. Then **remove the losing code path**. |
 | **Delegate** | The **Experiment Copilot** (Claude, via the Anthropic API) takes an idea all the way through: plan → flag, metrics and code → start → watch → judge → ship → delete dead code. [How it works →](docs/copilot.md) |
@@ -114,7 +114,7 @@ Or download [`petri.vsix`](https://github.com/Ivan825/petri/releases/latest) and
 | `flagsmith.json` (from `flagsmith init` or `bootstrap.mjs`) | extension, CLI | Optional: picks the project and environment automatically |
 | `flagsmith.env` (from `selfhost/bootstrap.mjs`, gitignored) | extension, CLI | Optional: the same credential variables in a file, so Petri connects with no prompt |
 | Anthropic API key (**Petri: Set Anthropic API Key**) or `ANTHROPIC_API_KEY` | copilot only | Everything else works without it |
-| `FLAGSMITH_API_KEY` + `--environment` | `petri-check` | Optional: run all 13 rules against live data instead of the code-only ones |
+| `FLAGSMITH_API_KEY` + `--environment` | `petri-check` | Optional: run all 15 rules against live data instead of the code-only ones |
 
 **What success looks like:** open a file that reads a flag in a running experiment, and a CodeLens like `🧪 <experiment> · running · <leading arm> +<lift> on <primary metric> · <chance> to win` appears above the line, with the experiment listed in the Petri sidebar.
 
@@ -152,7 +152,7 @@ jobs:
           FLAGSMITH_API_KEY: ${{ secrets.FLAGSMITH_API_KEY }}
 ```
 
-Findings show up as annotations on the pull request. Locally: `node action/petri-check.mjs <dir>` (add `--format json`, `--fail-on warning`). Without a key it runs the code-only rules (`PETRI007`, `PETRI008`, `PETRI012`, and `PETRI013` when the repo has a `petri.lock.json`). With `FLAGSMITH_API_KEY` and an environment (or a `flagsmith.json` from the Flagsmith CLI) it runs all thirteen against the live environment, exactly as the editor does. A real run: [PR #1](https://github.com/Ivan825/petri/pull/1) drops `eventsApiUrl` from the demo shop, and the check blocks it with an annotation on the line.
+Findings show up as annotations on the pull request. Locally: `node action/petri-check.mjs <dir>` (add `--format json`, `--fail-on warning`). Without a key it runs the code-only rules (`PETRI007`, `PETRI008`, `PETRI012`, `PETRI014`, `PETRI015`, and `PETRI013` when the repo has a `petri.lock.json`). With `FLAGSMITH_API_KEY` and an environment (or a `flagsmith.json` from the Flagsmith CLI) it runs all fifteen against the live environment, exactly as the editor does. A real run: [PR #1](https://github.com/Ivan825/petri/pull/1) drops `eventsApiUrl` from the demo shop, and the check blocks it with an annotation on the line.
 
 ## Treatment lock: catch an experiment being changed while it runs
 
@@ -181,11 +181,11 @@ It runs in the editor (a notification and a red line in the tree), as `npx petri
 claude mcp add petri -- npx -y petri-check mcp     # Claude Code; same command for Cursor, Codex, Copilot via their MCP config
 ```
 
-Three tools: `petri_check` (the 13 diagnostics on a repo), `petri_experiments` (every experiment with per-arm lift, interval, chance to win, expected loss, the sample-ratio check and Petri's verdict) and `petri_rule` (explain a diagnostic). It's **read-only by design**: no tool can start, stop or ship an experiment, so an agent can't change production through it. Changes stay in the editor, behind Petri's approval dialogs.
+Three tools: `petri_check` (the 15 diagnostics on a repo), `petri_experiments` (every experiment with per-arm lift, interval, chance to win, expected loss, the sample-ratio check and Petri's verdict) and `petri_rule` (explain a diagnostic). It's **read-only by design**: no tool can start, stop or ship an experiment, so an agent can't change production through it. Changes stay in the editor, behind Petri's approval dialogs.
 
 ## Agent Skill
 
-[`skills/flagsmith-experiment-check`](skills/flagsmith-experiment-check/SKILL.md) gives any agent the whole job through the Flagsmith CLI: check the wiring with Petri's 13 rules, read every experiment with the fixed verdict (one line each), then, behind ⛔ approval gates, complete the winner with `flagsmith api`, confirm it with `flagsmith evaluate`, and remove the losing code. Read-only until a gate, one write per approval, and terse output throughout.
+[`skills/flagsmith-experiment-check`](skills/flagsmith-experiment-check/SKILL.md) gives any agent the whole job through the Flagsmith CLI: check the wiring with Petri's 15 rules, read every experiment with the fixed verdict (one line each), then, behind ⛔ approval gates, complete the winner with `flagsmith api`, confirm it with `flagsmith evaluate`, and remove the losing code. Read-only until a gate, one write per approval, and terse output throughout.
 
 ## The experiment we ran with it
 

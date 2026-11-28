@@ -19,6 +19,8 @@ Findings appear in the Problems panel with the source `Petri` and a code. Where 
 | [PETRI011](#petri011-no-event-storage) | error | The environment has no warehouse connection, so events are rejected | Store events in the Flagsmith database… |
 | [PETRI012](#petri012-self-hosted-events-sent-to-cloud) | error | Self-hosted Flagsmith, but the SDK sends events to Flagsmith Cloud | — |
 | [PETRI013](#petri013-treatment-changed-while-running) | error / warning | What a running experiment serves changed since `petri.lock.json` recorded it | Revert, or finish and restart |
+| [PETRI014](#petri014-conversion-tracked-under-a-different-identity) | warning | The conversion is tracked under a different identity than the exposure | Use the same id |
+| [PETRI015](#petri015-a-new-random-identity-on-every-call) | error | The flag is read with a new random id each call | Use a stable id |
 
 Methods recognised: `getExperimentFlag`, `useExperiment`, `getValue`, `getFeatureValue`, `hasFeature`, `isFeatureEnabled`, `trackEvent` and their snake_case and PascalCase forms, across JavaScript, TypeScript, Python, Go, Ruby, Java, Kotlin, Swift, Dart, PHP, C#, Rust, Vue and Svelte files (`petri.include`).
 
@@ -129,6 +131,23 @@ return "Buy now · free shipping";
 ```
 
 Six months later, whoever wants to "just change the button text" sees that it was tested and what it won by.
+
+### PETRI014: conversion tracked under a different identity
+
+```js
+await flagsmith.getExperimentFlag("checkout_cta", user.id);
+flagsmith.trackEvent("checkout_completed", { identifier: user.email });   // ⚠ PETRI014
+```
+
+Flagsmith joins conversions to exposures **per identity**. Enrol by `user.id` and track by `user.email`, and every conversion lands on an identity that was never exposed: the metric reads zero for every arm, with no error. Petri compares the identity expressions in the file, such as `user.id` vs `user.email` on the same object, or an email against an id. Different variable names for the same value (`shopperId` and `id`) aren't flagged.
+
+### PETRI015: a new random identity on every call
+
+```js
+await flagsmith.getExperimentFlag("checkout_cta", randomUUID());   // ✖ PETRI015
+```
+
+A fresh `randomUUID()`, `uuid4()`, `nanoid()` or `Math.random()` per call makes every visit a new user. The same person is enrolled again and again, possibly in different arms, and their conversion can't be joined to their exposure. Keep a stable visitor id, for example in a cookie, as the demo shop does.
 
 ## Proposing a rule
 

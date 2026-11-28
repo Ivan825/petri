@@ -42,6 +42,8 @@ export const CODES = {
   noWarehouse: "PETRI011",
   eventsToCloud: "PETRI012",
   treatmentChanged: "PETRI013",
+  identityMismatch: "PETRI014",
+  freshIdentity: "PETRI015",
 } as const;
 
 export function activeExperimentFor(snap: Snapshot, featureName: string): Experiment | undefined {
@@ -147,6 +149,26 @@ export function analyse(refs: Ref[], facts: FileFacts, snap: Snapshot): Finding[
         }
       }
     }
+  }
+
+  // Identity: exposures and conversions are joined per identity, so they must use the same one.
+  const RANDOM_ID = /\b(randomUUID|uuidv4|uuid\.v4|v4|nanoid|cuid|Math\.random|Date\.now|uuid4|uuid\.uuid4|secrets\.token_hex)\s*\(/;
+  const enrolled = refs.filter((r) => (r.kind === "experiment" || r.kind === "exposure") && r.identity);
+  for (const r of refs.filter((x) => x.identity && RANDOM_ID.test(x.identity!))) {
+    out.push({ code: CODES.freshIdentity, severity: "error", line: r.line, start: r.start, end: r.end,
+      message: `"${r.name}" is ${r.kind === "event" ? "tracked" : "read"} with a new random identity (${r.identity}) on every call, so each visit counts as a new user: the same person is enrolled again and again, and conversions can't be joined to their exposure. Use a stable id (a user id, or a visitor id kept in a cookie).` });
+  }
+  const differ = (a: string, b: string) => {
+    const x = a.replace(/\s+/g, ""), y = b.replace(/\s+/g, "");
+    if (x === y) return false;
+    const dot = (s: string) => s.lastIndexOf(".");
+    if (dot(x) > 0 && dot(y) > 0 && x.slice(0, dot(x)) === y.slice(0, dot(y))) return true;   // user.id vs user.email
+    return /email/i.test(x) !== /email/i.test(y);
+  };
+  for (const ev of refs.filter((r) => r.kind === "event" && r.identity && !RANDOM_ID.test(r.identity))) {
+    const exp = enrolled.find((r) => !RANDOM_ID.test(r.identity!) && differ(r.identity!, ev.identity!));
+    if (exp) out.push({ code: CODES.identityMismatch, severity: "warning", line: ev.line, start: ev.start, end: ev.end,
+      message: `"${ev.name}" is tracked under ${ev.identity}, but "${exp.name}" enrolls users under ${exp.identity} (line ${exp.line + 1}). Flagsmith joins conversions to exposures per identity, so these conversions are never attributed to an arm. Use the same identity for both.` });
   }
 
   const needsEvents = refs.some((r) => r.kind === "experiment" || r.kind === "event" || r.kind === "exposure");

@@ -15,6 +15,7 @@ export interface Ref {
   start: number;      // column of the name (inside the quotes)
   end: number;
   argCount: number;   // number of top-level arguments in the call
+  identity?: string;  // the identity expression passed, if any (2nd argument, or `identifier:` / `identifier=`)
 }
 
 const FLAG_METHODS: Record<string, RefKind> = {
@@ -56,7 +57,13 @@ export function scan(text: string): Ref[] {
     const [, method, , name] = m;
     const nameOffset = m.index! + m[0].lastIndexOf(name) ;
     const { line, col } = position(lineStarts, nameOffset);
-    refs.push({ kind: FLAG_METHODS[method], name, method, line, start: col, end: col + name.length, argCount: countArgs(text, m.index! + m[0].indexOf("(")) });
+    const open = m.index! + m[0].indexOf("(");
+    const kind = FLAG_METHODS[method];
+    const args = topLevelArgs(text, open);
+    let identity: string | undefined;
+    if (kind === "experiment" || kind === "exposure") identity = args[1];
+    else if (kind === "event") identity = /\bidentifier\s*[:=]\s*([^,}\n)]+)/.exec(args.slice(1).join(","))?.[1]?.trim() ?? (args[1] && !/[{:=]/.test(args[1]) ? args[1] : undefined);
+    refs.push({ kind, name, method, line, start: col, end: col + name.length, argCount: countArgs(text, open), ...(identity ? { identity: identity.trim() } : {}) });
   }
   for (const m of text.matchAll(USE_FLAGS)) {
     const listStart = m.index! + m[0].indexOf("[") + 1;
@@ -99,6 +106,21 @@ export function fileFacts(text: string): FileFacts {
     isServerSide: /\bnew\s+Flagsmith\b/.test(text),
     initApiUrl: /\b(?:apiUrl|api|api_url)\s*[:=]\s*(["'`])([^"'`\n]+)\1/.exec(initBody)?.[2] ?? null,
   };
+}
+
+/** The call's top-level argument texts (bounded), skipping strings and nested brackets. */
+function topLevelArgs(text: string, openParen: number): string[] {
+  const out: string[] = [];
+  let depth = 0, start = openParen + 1, quote: string | null = null;
+  for (let i = openParen; i < Math.min(text.length, openParen + 2000); i++) {
+    const c = text[i];
+    if (quote) { if (c === quote && text[i - 1] !== "\\") quote = null; continue; }
+    if (c === '"' || c === "'" || c === "`") { quote = c; continue; }
+    if (c === "(" || c === "[" || c === "{") { depth++; continue; }
+    if (c === ")" || c === "]" || c === "}") { depth--; if (depth === 0) { out.push(text.slice(start, i).trim()); return out.filter((a, j) => a || j < out.length - 1); } continue; }
+    if (c === "," && depth === 1) { out.push(text.slice(start, i).trim()); start = i + 1; }
+  }
+  return out;
 }
 
 function countArgs(text: string, openParen: number): number {

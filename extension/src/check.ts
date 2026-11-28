@@ -13,7 +13,7 @@ import { execFileSync } from "node:child_process";
 
 const EXTENSIONS = new Set([".js", ".jsx", ".ts", ".tsx", ".mjs", ".cjs", ".py", ".go", ".rb", ".java", ".kt", ".swift", ".dart", ".php", ".cs", ".rs", ".vue", ".svelte"]);
 const SKIP_DIRS = new Set(["node_modules", "dist", "build", "out", ".git", "vendor", "coverage", ".next", "__pycache__", "venv", ".venv"]);
-export const OFFLINE_CODES = new Set(["PETRI007", "PETRI008", "PETRI012", "PETRI013"]);
+export const OFFLINE_CODES = new Set(["PETRI007", "PETRI008", "PETRI012", "PETRI013", "PETRI014", "PETRI015"]);
 export const LOCK_FILE = "petri.lock.json";
 
 export function readLock(root: string): TreatmentLock | null {

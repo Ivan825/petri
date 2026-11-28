@@ -1,4 +1,4 @@
-// One-line summaries of the 13 diagnostics, for terse outputs (MCP, --format brief).
+// One-line summaries of the 15 diagnostics, for terse outputs (MCP, --format brief).
 export const RULES: Record<string, string> = {
   PETRI001: "A flag read uses a name that doesn't exist in the project, so it always returns the SDK default.",
   PETRI002: "trackEvent sends a name that no metric listens for (often a case mismatch), so it is never counted.",
@@ -13,4 +13,6 @@ export const RULES: Record<string, string> = {
   PETRI011: "The environment has no event storage, so events are rejected (404) and the experiment never gets results.",
   PETRI012: "A self-hosted SDK sends events to Flagsmith Cloud because eventsApiUrl isn't set; the experiment gets no data and nothing errors.",
   PETRI013: "Treatment changed while the experiment runs: a code path serving it, or its variants, split or metrics in Flagsmith, differ from petri.lock.json. The results mix two treatments.",
+  PETRI014: "A conversion is tracked under a different identity than the exposure (user.email vs user.id), so it is never joined to an arm.",
+  PETRI015: "A new random identity on every call (randomUUID(), Math.random()…): each visit is a new user, enrolment repeats and conversions don't join.",
 };

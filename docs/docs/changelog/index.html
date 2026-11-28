@@ -83,6 +83,10 @@ follow <a href="https://semver.org/" rel="noopener">Semantic Versioning</a>.</p>
 <h2 id="unreleased"><a class="anchor" href="#unreleased" aria-hidden="true">#</a>Unreleased</h2>
 <h3 id="added"><a class="anchor" href="#added" aria-hidden="true">#</a>Added</h3>
 <ul>
+<li><strong>PETRI014</strong>: a conversion tracked under a different identity than the
+exposure (<code>user.email</code> vs <code>user.id</code>), so it is never attributed.</li>
+<li><strong>PETRI015</strong>: a new random identity on every call (<code>randomUUID()</code>…), so
+every visit is a new user. Both run offline.</li>
 <li><strong>Production guard</strong>: every Flagsmith write to an environment named like
 production is titled <code>[PRODUCTION]</code> and warns that real users are affected.</li>
 <li><strong>Early decisions are labelled</strong>: completing before the pre-registered stop

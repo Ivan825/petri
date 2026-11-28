@@ -199,7 +199,13 @@ function scan(text) {
     const [, method, , name] = m;
     const nameOffset = m.index + m[0].lastIndexOf(name);
     const { line, col } = position(lineStarts, nameOffset);
-    refs.push({ kind: FLAG_METHODS[method], name, method, line, start: col, end: col + name.length, argCount: countArgs(text, m.index + m[0].indexOf("(")) });
+    const open = m.index + m[0].indexOf("(");
+    const kind = FLAG_METHODS[method];
+    const args = topLevelArgs(text, open);
+    let identity;
+    if (kind === "experiment" || kind === "exposure") identity = args[1];
+    else if (kind === "event") identity = /\bidentifier\s*[:=]\s*([^,}\n)]+)/.exec(args.slice(1).join(","))?.[1]?.trim() ?? (args[1] && !/[{:=]/.test(args[1]) ? args[1] : void 0);
+    refs.push({ kind, name, method, line, start: col, end: col + name.length, argCount: countArgs(text, open), ...identity ? { identity: identity.trim() } : {} });
   }
   for (const m of text.matchAll(USE_FLAGS)) {
     const listStart = m.index + m[0].indexOf("[") + 1;
@@ -229,6 +235,38 @@ function fileFacts(text) {
     isServerSide: /\bnew\s+Flagsmith\b/.test(text),
     initApiUrl: /\b(?:apiUrl|api|api_url)\s*[:=]\s*(["'`])([^"'`\n]+)\1/.exec(initBody)?.[2] ?? null
   };
+}
+function topLevelArgs(text, openParen) {
+  const out = [];
+  let depth = 0, start = openParen + 1, quote = null;
+  for (let i = openParen; i < Math.min(text.length, openParen + 2e3); i++) {
+    const c = text[i];
+    if (quote) {
+      if (c === quote && text[i - 1] !== "\\") quote = null;
+      continue;
+    }
+    if (c === '"' || c === "'" || c === "`") {
+      quote = c;
+      continue;
+    }
+    if (c === "(" || c === "[" || c === "{") {
+      depth++;
+      continue;
+    }
+    if (c === ")" || c === "]" || c === "}") {
+      depth--;
+      if (depth === 0) {
+        out.push(text.slice(start, i).trim());
+        return out.filter((a, j) => a || j < out.length - 1);
+      }
+      continue;
+    }
+    if (c === "," && depth === 1) {
+      out.push(text.slice(start, i).trim());
+      start = i + 1;
+    }
+  }
+  return out;
 }
 function countArgs(text, openParen) {
   let depth = 0, args = 0, sawToken = false;
@@ -349,7 +387,9 @@ var CODES = {
   decidedFlag: "PETRI010",
   noWarehouse: "PETRI011",
   eventsToCloud: "PETRI012",
-  treatmentChanged: "PETRI013"
+  treatmentChanged: "PETRI013",
+  identityMismatch: "PETRI014",
+  freshIdentity: "PETRI015"
 };
 function activeExperimentFor(snap, featureName) {
   const feature = snap.features.find((f) => f.name === featureName);
@@ -483,6 +523,36 @@ function analyse(refs, facts, snap) {
         }
       }
     }
+  }
+  const RANDOM_ID = /\b(randomUUID|uuidv4|uuid\.v4|v4|nanoid|cuid|Math\.random|Date\.now|uuid4|uuid\.uuid4|secrets\.token_hex)\s*\(/;
+  const enrolled = refs.filter((r) => (r.kind === "experiment" || r.kind === "exposure") && r.identity);
+  for (const r of refs.filter((x) => x.identity && RANDOM_ID.test(x.identity))) {
+    out.push({
+      code: CODES.freshIdentity,
+      severity: "error",
+      line: r.line,
+      start: r.start,
+      end: r.end,
+      message: `"${r.name}" is ${r.kind === "event" ? "tracked" : "read"} with a new random identity (${r.identity}) on every call, so each visit counts as a new user: the same person is enrolled again and again, and conversions can't be joined to their exposure. Use a stable id (a user id, or a visitor id kept in a cookie).`
+    });
+  }
+  const differ = (a, b) => {
+    const x = a.replace(/\s+/g, ""), y = b.replace(/\s+/g, "");
+    if (x === y) return false;
+    const dot = (s) => s.lastIndexOf(".");
+    if (dot(x) > 0 && dot(y) > 0 && x.slice(0, dot(x)) === y.slice(0, dot(y))) return true;
+    return /email/i.test(x) !== /email/i.test(y);
+  };
+  for (const ev of refs.filter((r) => r.kind === "event" && r.identity && !RANDOM_ID.test(r.identity))) {
+    const exp = enrolled.find((r) => !RANDOM_ID.test(r.identity) && differ(r.identity, ev.identity));
+    if (exp) out.push({
+      code: CODES.identityMismatch,
+      severity: "warning",
+      line: ev.line,
+      start: ev.start,
+      end: ev.end,
+      message: `"${ev.name}" is tracked under ${ev.identity}, but "${exp.name}" enrolls users under ${exp.identity} (line ${exp.line + 1}). Flagsmith joins conversions to exposures per identity, so these conversions are never attributed to an arm. Use the same identity for both.`
+    });
   }
   const needsEvents = refs.some((r) => r.kind === "experiment" || r.kind === "event" || r.kind === "exposure");
   if (needsEvents && facts.initLine !== null && !facts.initHasEnableEvents) {
@@ -1002,7 +1072,7 @@ function armsAndSplit(e, feature) {
 import { execFileSync } from "node:child_process";
 var EXTENSIONS = /* @__PURE__ */ new Set([".js", ".jsx", ".ts", ".tsx", ".mjs", ".cjs", ".py", ".go", ".rb", ".java", ".kt", ".swift", ".dart", ".php", ".cs", ".rs", ".vue", ".svelte"]);
 var SKIP_DIRS = /* @__PURE__ */ new Set(["node_modules", "dist", "build", "out", ".git", "vendor", "coverage", ".next", "__pycache__", "venv", ".venv"]);
-var OFFLINE_CODES = /* @__PURE__ */ new Set(["PETRI007", "PETRI008", "PETRI012", "PETRI013"]);
+var OFFLINE_CODES = /* @__PURE__ */ new Set(["PETRI007", "PETRI008", "PETRI012", "PETRI013", "PETRI014", "PETRI015"]);
 var LOCK_FILE = "petri.lock.json";
 function readLock(root2) {
   const p = join(root2, LOCK_FILE);
@@ -1218,7 +1288,9 @@ var RULES = {
   PETRI010: "The experiment is finished; the losing code path is dead code.",
   PETRI011: "The environment has no event storage, so events are rejected (404) and the experiment never gets results.",
   PETRI012: "A self-hosted SDK sends events to Flagsmith Cloud because eventsApiUrl isn't set; the experiment gets no data and nothing errors.",
-  PETRI013: "Treatment changed while the experiment runs: a code path serving it, or its variants, split or metrics in Flagsmith, differ from petri.lock.json. The results mix two treatments."
+  PETRI013: "Treatment changed while the experiment runs: a code path serving it, or its variants, split or metrics in Flagsmith, differ from petri.lock.json. The results mix two treatments.",
+  PETRI014: "A conversion is tracked under a different identity than the exposure (user.email vs user.id), so it is never joined to an arm.",
+  PETRI015: "A new random identity on every call (randomUUID(), Math.random()\u2026): each visit is a new user, enrolment repeats and conversions don't join."
 };
 
 // src/mcp.ts
@@ -1227,7 +1299,7 @@ import { createInterface } from "node:readline";
 var TOOLS = [
   {
     name: "petri_check",
-    description: "Run Petri's experiment diagnostics on a repository: broken Flagsmith experiment wiring such as events sent to Flagsmith Cloud from a self-hosted SDK, case-mismatched event names, reads that skip the exposure, missing identities. Without Flagsmith credentials only the code-only rules run (PETRI007, 008, 012, and 013 against a committed petri.lock.json); with them (flagsmith.env, FLAGSMITH_API_KEY_<host>, or flagsmith.json + key) all 13 run against live flags, metrics and results.",
+    description: "Run Petri's experiment diagnostics on a repository: broken Flagsmith experiment wiring such as events sent to Flagsmith Cloud from a self-hosted SDK, case-mismatched event names, reads that skip the exposure, missing identities. Without Flagsmith credentials only the code-only rules run (PETRI007, 008, 012, 014, 015, and 013 against a committed petri.lock.json); with them (flagsmith.env, FLAGSMITH_API_KEY_<host>, or flagsmith.json + key) all 15 run against live flags, metrics and results.",
     inputSchema: { type: "object", properties: {
       path: { type: "string", description: "Repository or folder to check (default: the server's working directory)." },
       self_hosted: { type: "boolean", description: "Offline only: treat the code as talking to self-hosted Flagsmith." },
@@ -1257,7 +1329,7 @@ async function call(name, args) {
     const r = await runCheck({ root: root2, environment: str(args.environment), apiUrl: str(args.api_url), selfHosted: args.self_hosted === true });
     const lines = r.findings.map((f) => `${f.file}:${f.line + 1}  ${f.severity.toUpperCase()} ${f.code}  ${f.message}`);
     return [
-      `${r.files} files checked ${r.online ? "against live Flagsmith (all 13 rules)" : "offline (code-only rules)"}: ${r.counts.error} errors, ${r.counts.warning} warnings, ${r.counts.info + r.counts.hint} notes.`,
+      `${r.files} files checked ${r.online ? "against live Flagsmith (all 15 rules)" : "offline (code-only rules)"}: ${r.counts.error} errors, ${r.counts.warning} warnings, ${r.counts.info + r.counts.hint} notes.`,
       ...lines,
       r.findings.length ? "Details: https://github.com/Ivan825/petri/blob/main/docs/diagnostics.md" : "No problems found."
     ].join("\n");
@@ -1352,7 +1424,7 @@ Usage: petri-check [dir] [options]
   --fail-on LEVEL        error | warning | never (default: error)
 
 Without FLAGSMITH_API_KEY and an environment, only the code-only rules run
-(PETRI007, PETRI008, PETRI012, and PETRI013 against petri.lock.json). With them, all 13 run against live Flagsmith data.
+(PETRI007, PETRI008, PETRI012, PETRI014, PETRI015, and PETRI013 against petri.lock.json). With them, all 15 run against live Flagsmith data.
 Rules: https://github.com/Ivan825/petri/blob/main/docs/diagnostics.md`);
   process.exit(0);
 }
@@ -1456,7 +1528,7 @@ if (format === "json") {
   const icon = { error: "\u2716", warning: "\u26A0", info: "\u2139", hint: "\xB7" };
   for (const f of findings) console.log(`${f.file}:${f.line + 1}:${f.start + 1}  ${icon[f.severity]} ${f.code}  ${f.message}`);
   console.log(`
-${files.length} files checked ${online ? "against Flagsmith" : "offline (code-only rules; set FLAGSMITH_API_KEY and an environment for all 13)"} \xB7 ${counts.error} errors \xB7 ${counts.warning} warnings \xB7 ${counts.info + counts.hint} notes`);
+${files.length} files checked ${online ? "against Flagsmith" : "offline (code-only rules; set FLAGSMITH_API_KEY and an environment for all 15)"} \xB7 ${counts.error} errors \xB7 ${counts.warning} warnings \xB7 ${counts.info + counts.hint} notes`);
 }
 var threshold = failOn === "never" ? Infinity : RANK[failOn];
 process.exit(findings.some((f) => RANK[f.severity] >= threshold) ? 1 : 0);
