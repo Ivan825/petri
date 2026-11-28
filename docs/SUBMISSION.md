@@ -23,7 +23,7 @@ Petri is an open-source VS Code extension (plus a CLI and GitHub Action) that ru
 An experiment is only as good as the code that feeds it, and the failures are silent. A self-hosted SDK sends its events to Flagsmith Cloud unless `eventsApiUrl` is set. `trackEvent("Checkout_Completed")` never counts for a metric on `checkout_completed`. `getValue()` serves the variant but records no exposure. A variant without a key creates a phantom arm. Nothing errors; a week later the results are empty or wrong. And when an experiment does finish, the losing branch stays in the code forever.
 
 Petri connects to your (self-hosted) Flagsmith and:
-- **catches** 13 of these failures as you type, as diagnostics with quick fixes, next to the line that causes them;
+- **catches** 20 of these failures as you type, as diagnostics with quick fixes, next to the line that causes them;
 - **locks the treatment**: `petri.lock.json` records what each running experiment serves, so changing it mid-run is flagged in the editor, in CI (offline) and against Flagsmith. No other tool checks that an experiment still tests what it started testing;
 - **watches production**: Petri Watch reads Flagsmith's hourly per-arm timelines and alerts when an arm stops converting or enrolling or the split breaks, naming the commit that caused it, in the editor, as a CLI exit code, or hourly in a scheduled Action. [Proven on a staged incident](watch.md#a-real-run): a checkout route that forgot `trackEvent` passed all 20 static rules, the shop took 37 orders Flagsmith never counted, and Watch flagged it and named the right commit;
 - **remembers the decision**: completing records the winner and its evidence, and a lens keeps it above the shipped code;
@@ -65,14 +65,14 @@ See [docs/experiment.md](experiment.md) for the full write-up and screenshots.
 - **Running Flagsmith:** Docker Compose, Flagsmith's own file trimmed to what experiments need (Postgres, API/UI, task processor, `EXPERIMENTATION_ENABLED`). One command from the editor (**Petri: Start Self-Hosted Flagsmith**) or `docker compose -f selfhost/docker-compose.yml up -d`, then `node selfhost/bootstrap.mjs` creates the admin, project, API key and event storage with no dashboard clicks, and Petri connects by itself. GitHub Codespaces does all of it in one click. Events are stored in the same Postgres.
 - **Built around it:** a VS Code extension (tree view, CodeLens, hovers, 20 diagnostics with quick fixes, results panel, lifecycle commands, approval-gated AI copilot), plus a headless CLI and a GitHub Action running the same rules in CI. Self-hosted-specific checks include events sent to Cloud (`PETRI012`) and missing event storage (`PETRI011`).
 - **Try it first:** [online playground](https://ivan825.github.io/petri/) runs 17 of the 20 diagnostics and the decision rule in the browser, no install.
-- **Reuse:** install from [Open VSX](https://open-vsx.org/extension/ivan825/petri) (verified publisher) (Cursor, VSCodium, Windsurf) or the one-line `.vsix` from [Releases](https://github.com/Ivan825/petri/releases/latest) (VS Code), or build from source; it connects to any Flagsmith (self-hosted or Cloud), and reads the Flagsmith CLI's `flagsmith.json` and credential variables, so a CLI-bound repo needs no setup. The same diagnostics run headless with `npx petri-check .` ([npm](https://www.npmjs.com/package/petri-check)) or `uses: Ivan825/petri@v0.1.5` in a workflow. MIT licensed, with CI, 82 tests, docs for every rule and a contribution guide for adding rules.
+- **Reuse:** install from [Open VSX](https://open-vsx.org/extension/ivan825/petri) (verified publisher) (Cursor, VSCodium, Windsurf) or the one-line `.vsix` from [Releases](https://github.com/Ivan825/petri/releases/latest) (VS Code), or build from source; it connects to any Flagsmith (self-hosted or Cloud), and reads the Flagsmith CLI's `flagsmith.json` and credential variables, so a CLI-bound repo needs no setup. The same diagnostics run headless with `npx petri-check .` ([npm](https://www.npmjs.com/package/petri-check)) or `uses: Ivan825/petri@v0.1.5` in a workflow. MIT licensed, with CI, 83 tests, docs for every rule and a contribution guide for adding rules.
 
 ## Track 4: what does your skill do?
 
 - **Skill:** [`skills/flagsmith-experiment-check`](../skills/flagsmith-experiment-check/SKILL.md). It makes an experiment trustworthy, then finishes it.
 - **Workflow:**
   1. `flagsmith config --jq …` prints one line of context (it warns if the environment is production).
-  2. `npx petri-check . --format brief` runs the 12 wiring rules, and the agent fixes the code.
+  2. `npx petri-check . --format brief` runs the 20 wiring rules, and the agent fixes the code.
   3. `npx petri-check experiments .` prints one line per experiment with the fixed verdict, interval, chance to win, expected loss and a sample-ratio check.
   4. ⛔ `flagsmith api …/experiments/<id>/complete/ -f rollout_decision=variant -F rollout_variant=<id> --jq .status`.
   5. `flagsmith evaluate <flag> --identity … --jq .value` checks what the SDK serves.
