@@ -1551,6 +1551,22 @@ var TOOLS = [
     inputSchema: { type: "object", properties: { code: { type: "string", enum: Object.values(CODES) } }, required: ["code"] }
   }
 ];
+var CHECKLIST = [
+  "Initialise the server SDK with `enableEvents: true` and close it (or flushEvents()) on shutdown (PETRI007, PETRI008).",
+  "On self-hosted Flagsmith, also set `eventProcessorConfig.eventsApiUrl` to your server's `/api/` URL, or every event goes to Flagsmith Cloud (PETRI012).",
+  "Read the flag with `getExperimentFlag(flag, identity)` exactly where the variant is rendered, never `getValue`/`hasFeature`, which record no exposure (PETRI005).",
+  "Pass a stable identity: a user id, or a visitor id kept in a cookie. Never a fresh `randomUUID()` per request (PETRI006, PETRI015).",
+  "Track conversions with `trackEvent(name, { identifier })` using the same identity as the flag read, not `user.email` vs `user.id` (PETRI014).",
+  "Use each metric's event name exactly, since names are case-sensitive (PETRI002), and send every event a metric counts, guardrails included (PETRI003).",
+  "Give every variant a key, and expose under that key, never the served value (PETRI004, PETRI009).",
+  "Make sure the environment stores events (a warehouse connection) before starting (PETRI011).",
+  "Don't change the code serving a running experiment; lock it with `npx petri-check lock` and let CI enforce it (PETRI013)."
+];
+var PROMPTS = [{
+  name: "wire_experiment",
+  description: "How to wire a Flagsmith experiment so it actually measures: Petri's checklist, then verify with petri_check.",
+  arguments: [{ name: "flag", description: "The experiment's flag name", required: false }, { name: "events", description: "The metric event names, comma-separated", required: false }]
+}];
 var str = (v) => typeof v === "string" && v ? v : void 0;
 async function call(name, args) {
   const root2 = resolve2(str(args.path) ?? process.cwd());
@@ -1600,13 +1616,26 @@ function serveMcp(version) {
       if (method === "initialize") {
         reply({
           protocolVersion: params?.protocolVersion ?? "2025-06-18",
-          capabilities: { tools: {} },
+          capabilities: { tools: {}, prompts: {} },
           serverInfo: { name: "petri", version },
           instructions: "Petri checks Flagsmith experiment wiring and reads experiments with a fixed decision rule. It is read-only: to change flags or experiments, use the Petri VS Code extension, which asks for approval."
         });
       } else if (method === "ping") reply({});
       else if (method === "tools/list") reply({ tools: TOOLS });
-      else if (method === "tools/call") {
+      else if (method === "prompts/list") reply({ prompts: PROMPTS });
+      else if (method === "prompts/get") {
+        const a = params?.arguments ?? {};
+        if (params?.name !== "wire_experiment") {
+          send({ jsonrpc: "2.0", id, error: { code: -32602, message: `Unknown prompt ${params?.name}` } });
+          return;
+        }
+        const target = [a.flag && `flag \`${a.flag}\``, a.events && `metric events ${a.events.split(",").map((e) => `\`${e.trim()}\``).join(", ")}`].filter(Boolean).join(" and ");
+        reply({ description: PROMPTS[0].description, messages: [{ role: "user", content: { type: "text", text: `Wire this Flagsmith experiment${target ? ` (${target})` : ""} so it records real data. Follow every item:
+
+${CHECKLIST.map((c, i) => `${i + 1}. ${c}`).join("\n")}
+
+Then call the petri_check tool on the repository and fix every error it reports before saying you're done. An app that runs isn't proof; a clean petri_check is.` } }] });
+      } else if (method === "tools/call") {
         const p = params;
         try {
           reply({ content: [{ type: "text", text: await call(p.name, p.arguments ?? {}) }] });

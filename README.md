@@ -186,7 +186,7 @@ It runs in the editor (a notification and a red line in the tree), as `npx petri
 claude mcp add petri -- npx -y petri-check mcp     # Claude Code; same command for Cursor, Codex, Copilot via their MCP config
 ```
 
-Three tools: `petri_check` (the 15 diagnostics on a repo), `petri_experiments` (every experiment with per-arm lift, interval, chance to win, expected loss, the sample-ratio check and Petri's verdict) and `petri_rule` (explain a diagnostic). It's **read-only by design**: no tool can start, stop or ship an experiment, so an agent can't change production through it. Changes stay in the editor, behind Petri's approval dialogs.
+A prompt, `wire_experiment`, gives an agent Petri's wiring checklist before it writes code. Three tools: `petri_check` (the 15 diagnostics on a repo), `petri_experiments` (every experiment with per-arm lift, interval, chance to win, expected loss, the sample-ratio check and Petri's verdict) and `petri_rule` (explain a diagnostic). It's **read-only by design**: no tool can start, stop or ship an experiment, so an agent can't change production through it. Changes stay in the editor, behind Petri's approval dialogs.
 
 ## Agent Skill
 

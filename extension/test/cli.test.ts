@@ -114,3 +114,15 @@ test("report without credentials explains what it needs and exits 2", () => {
     assert.match(e.stderr, /Needs a Flagsmith API key/);
   }
 });
+
+test("petri-check mcp: the wire_experiment prompt carries the checklist and points at petri_check", () => {
+  const req = (id: number, method: string, params: unknown = {}) => JSON.stringify({ jsonrpc: "2.0", id, method, params });
+  const input = [req(1, "initialize", { protocolVersion: "2025-06-18", capabilities: {}, clientInfo: { name: "t", version: "1" } }), req(2, "prompts/list"), req(3, "prompts/get", { name: "wire_experiment", arguments: { flag: "checkout_cta", events: "checkout_completed, order_value" } })].join("\n") + "\n";
+  const byId = new Map(execFileSync(process.execPath, [CLI, "mcp"], { env, input, encoding: "utf8" }).trim().split("\n").map((l) => JSON.parse(l)).map((m) => [m.id, m]));
+  assert.ok(byId.get(1).result.capabilities.prompts);
+  assert.equal(byId.get(2).result.prompts[0].name, "wire_experiment");
+  const text = byId.get(3).result.messages[0].content.text;
+  assert.match(text, /flag `checkout_cta` and metric events `checkout_completed`, `order_value`/);
+  assert.match(text, /eventsApiUrl/);
+  assert.match(text, /call the petri_check tool/);
+});

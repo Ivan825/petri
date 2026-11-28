@@ -624,6 +624,10 @@ agent   &quot;the wiring is fixed. petri's rule says ship free_shipping: +50.4% 
 ## protocol notes
 
 json-rpc 2.0 over stdio, one message per line: `initialize`, `tools/list`, `tools/call` and `ping`. it answers every request it has received before it exits when the client closes the pipe.
+
+## prompt: `wire_experiment`
+
+agents given only a vendor prompt often wire experiments that run fine and measure nothing. the server also offers an mcp **prompt**, `wire_experiment` (optional arguments `flag` and `events`). it hands the agent petri's wiring checklist: events on and flushed, the self-hosted events url, `getexperimentflag` with a stable identity, the same identity for conversions, exact event names, keyed variants, event storage, and no treatment edits mid-run. it then tells the agent to finish only on a clean `petri_check`. in claude code it appears as `/petri:wire_experiment`.
 "><h3>MCP server</h3><p>A read-only MCP server so any coding agent can run Petri's checks and read verdicts.</p></a><a class="doc-card" href="../docs/agent-skill/" data-search="agent skill an agent skill that does the whole job through the flagsmith cli, behind approval gates. ---
 name: flagsmith-experiment-check
 description: make a flagsmith experiment trustworthy, then finish it. checks the code that feeds the experiment for the bugs that make it collect nothing or skew its split (15 rules: events sent to flagsmith cloud from a self-hosted sdk, case-mismatched event names, reads that skip the exposure, missing identities, keyless variants, phantom arms…), reads every experiment with one fixed decision rule (chance to win, guardrails, sample-ratio check, expected loss), and on approval completes the winner, verifies what the sdk now serves, and removes the losing code. use when asked whether an experiment is measuring correctly, &quot;why does my experiment show no data&quot;, &quot;is it safe to ship the winner&quot;, &quot;finish / roll out the experiment&quot;, or to clean up after one.
@@ -818,6 +822,9 @@ follow [semantic versioning](https://semver.org/).
 
 ### added
 
+- **mcp prompt `wire_experiment`**: petri's wiring checklist (one item per
+  rule) for any agent setting up an experiment, ending with a required clean
+  `petri_check`.
 - **peek-safe sequential test**: a mixture sprt on the hourly timelines gives
   each variant an always-valid p-value (0.3% false ships under hourly peeking
   in the a/a simulation). shown in `experiments` and `report`.
@@ -874,12 +881,7 @@ follow [semantic versioning](https://semver.org/).
 
 ## 0.1.4 (2026-11-28)
 
-extension only; the `petri-check` cli is unchanged at 0.1.3.
-
-### added
-
-- **launch gate**: before an experiment starts, petri runs the rules as if it
-  were running. if the code would record wrong or no "><h3>Changelog</h3><p>Every release and what changed.</p></a></div></div>
+extension only; the `petri-check` c"><h3>Changelog</h3><p>Every release and what changed.</p></a></div></div>
     <p class="docs-empty" id="docsEmpty" hidden>No docs match. Try <a class="text-link" href="../docs/faq/">the FAQ</a>.</p>
   </div>
 </section>

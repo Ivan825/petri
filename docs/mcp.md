@@ -52,3 +52,7 @@ agent   "The wiring is fixed. Petri's rule says ship free_shipping: +50.4% (95% 
 ## Protocol notes
 
 JSON-RPC 2.0 over stdio, one message per line: `initialize`, `tools/list`, `tools/call` and `ping`. It answers every request it has received before it exits when the client closes the pipe.
+
+## Prompt: `wire_experiment`
+
+Agents given only a vendor prompt often wire experiments that run fine and measure nothing. The server also offers an MCP **prompt**, `wire_experiment` (optional arguments `flag` and `events`). It hands the agent Petri's wiring checklist: events on and flushed, the self-hosted events URL, `getExperimentFlag` with a stable identity, the same identity for conversions, exact event names, keyed variants, event storage, and no treatment edits mid-run. It then tells the agent to finish only on a clean `petri_check`. In Claude Code it appears as `/petri:wire_experiment`.

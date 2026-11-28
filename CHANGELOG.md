@@ -8,6 +8,9 @@ follow [Semantic Versioning](https://semver.org/).
 
 ### Added
 
+- **MCP prompt `wire_experiment`**: Petri's wiring checklist (one item per
+  rule) for any agent setting up an experiment, ending with a required clean
+  `petri_check`.
 - **Peek-safe sequential test**: a mixture SPRT on the hourly timelines gives
   each variant an always-valid p-value (0.3% false ships under hourly peeking
   in the A/A simulation). Shown in `experiments` and `report`.
