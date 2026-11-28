@@ -79,7 +79,7 @@ export interface CheckResult {
   refs: { kind: string; name: string; line: number }[];
   verdict: { verdict: string; variantKey: string | null; reasons: string[] };
   srm: { p: number | null; source: string | null };
-  arms: { key: string; n: number; rate: string; lift: string; ci: string; chance: string }[];
+  arms: { key: string; n: number; rate: string; lift: string; ci: string; chance: string; loss: string }[];
   flagsmithBanner: string;
 }
 
@@ -100,6 +100,7 @@ export function check(code: string, w: World = defaultWorld): CheckResult {
     lift: a.inference ? fmtLift(a.inference.lift) : "—",
     ci: a.inference ? `${fmtLift(a.inference.ci_low)} … ${fmtLift(a.inference.ci_high)}` : "—",
     chance: a.inference ? pct(a.inference.chance_to_win) : "baseline",
+    loss: a.expectedLoss !== null ? `${(a.expectedLoss * 100).toFixed(2)}%` : "—",
   }));
   return { findings, refs: refs.map((x) => ({ kind: x.kind, name: x.name, line: x.line })), verdict, srm, arms, flagsmithBanner: "98% Winner Probability Confirmed · Consider rolling out free_shipping to all users." };
 }

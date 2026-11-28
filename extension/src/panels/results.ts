@@ -95,9 +95,9 @@ function metricCard(s: MetricSummary, primary: boolean): string {
         ${rows}
       </svg>
       <table>
-        <tr><th>arm</th><th>identities</th><th>${s.aggregation === "occurrence" ? "converted" : "mean"}</th><th>lift</th><th>95% CI</th><th>chance to win</th></tr>
+        <tr><th>arm</th><th>identities</th><th>${s.aggregation === "occurrence" ? "converted" : "mean"}</th><th>lift</th><th>95% CI</th><th>chance to win</th><th title="How much worse than control this arm is on average, in the cases where it is worse">expected loss</th></tr>
         ${control ? `<tr><td>control</td><td>${control.n}</td><td>${fmt(control.mean)}</td><td>—</td><td>—</td><td>baseline</td></tr>` : ""}
-        ${arms.map((a) => `<tr><td>${esc(a.key)}</td><td>${a.n}</td><td>${fmt(a.mean)}</td><td>${a.inference ? fmtLift(a.inference.lift) : "—"}</td><td>${a.inference ? `${fmtLift(a.inference.ci_low)} … ${fmtLift(a.inference.ci_high)}` : "—"}</td><td>${a.inference ? `<b>${pct(a.inference.chance_to_win)}</b>` : "collecting"}</td></tr>`).join("")}
+        ${arms.map((a) => `<tr><td>${esc(a.key)}</td><td>${a.n}</td><td>${fmt(a.mean)}</td><td>${a.inference ? fmtLift(a.inference.lift) : "—"}</td><td>${a.inference ? `${fmtLift(a.inference.ci_low)} … ${fmtLift(a.inference.ci_high)}` : "—"}</td><td>${a.inference ? `<b>${pct(a.inference.chance_to_win)}</b>` : "collecting"}</td><td>${a.expectedLoss !== null ? `${(a.expectedLoss * 100).toFixed(2)}%` : "—"}</td></tr>`).join("")}
       </table>
     </section>`;
 }

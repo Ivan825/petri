@@ -11,6 +11,10 @@ follow [Semantic Versioning](https://semver.org/).
 - **Multiple variants.** A ship verdict with two or more variants now says
   whether the result also clears a Bonferroni-corrected bar (97.5% for two).
   The rule itself is unchanged, as pre-registered.
+- **Expected loss** per arm in the results panel, the copilot's report and
+  ship verdicts: how much worse than control an arm is on average in the
+  cases where it is worse, so "98% to win" comes with the size of the
+  downside.
 
 ## 0.1.2 (2026-11-28)
 

@@ -251,6 +251,30 @@ export interface ArmSummary {
   n: number;
   mean: number;
   inference: Inference | null;
+  expectedLoss: number | null;   // relative to control, if you ship this arm (see expectedLoss)
+}
+
+/**
+ * Expected loss of shipping an arm: how much worse than control it is on average
+ * in the cases where it is worse, as a relative lift. Uses a normal approximation
+ * of Flagsmith's posterior for the lift (mean = lift, sd from the 95% interval).
+ * "98% to win" can still hide a costly downside; this number says how costly.
+ */
+export function expectedLoss(inf: Inference, expected: string = "increase"): number {
+  const down = expected === "decrease" || expected === "not_increase";
+  const mu = down ? -inf.lift : inf.lift;
+  const sigma = (inf.ci_high - inf.ci_low) / (2 * 1.959964);
+  if (!(sigma > 0)) return Math.max(-mu, 0);
+  const z = mu / sigma;
+  const pdf = Math.exp(-0.5 * z * z) / Math.sqrt(2 * Math.PI);
+  return Math.max(0, sigma * pdf - mu * normalCdf(-z));
+}
+
+export function normalCdf(x: number): number {
+  // Abramowitz-Stegun 7.1.26 on erf, |error| < 1.5e-7.
+  const t = 1 / (1 + 0.3275911 * Math.abs(x) / Math.SQRT2);
+  const erf = 1 - (((((1.061405429 * t - 1.453152027) * t) + 1.421413741) * t - 0.284496736) * t + 0.254829592) * t * Math.exp(-(x * x) / 2);
+  return x >= 0 ? (1 + erf) / 2 : (1 - erf) / 2;
 }
 
 export interface MetricSummary {
@@ -270,6 +294,7 @@ export function summarise(results: ResultsPayload, experiment: Experiment, metri
     const metric = metrics.find((x) => x.id === m.metric_id);
     const arms: ArmSummary[] = Object.entries(m.variants).map(([key, v]) => ({
       key, n: v.n, mean: v.n ? v.sum / v.n : 0, inference: m.inference[key] ?? null,
+      expectedLoss: m.inference[key] ? expectedLoss(m.inference[key], link?.expected_direction ?? "increase") : null,
     }));
     arms.sort((a, b) => (a.key === "control" ? -1 : b.key === "control" ? 1 : b.n - a.n));
     const treatments = arms.filter((a) => a.key !== "control" && a.inference);
@@ -321,6 +346,7 @@ export function recommend(summaries: MetricSummary[], srm: number | null, phanto
     reasons.push(`Guardrail ${g.name}: ${fmtLift(arm.inference.lift)}, ok.`);
   }
   if (winProb >= 0.95) {
+    if (best.expectedLoss !== null) reasons.push(`Expected loss if it's actually worse: ${(best.expectedLoss * 100).toFixed(2)}% of ${primary.name.toLowerCase()} relative to control.`);
     // Several variants each get a shot at the 95% bar, so say how the result fares
     // against a Bonferroni-corrected bar too. The rule itself stays as pre-registered.
     const k = primary.arms.filter((a) => a.key !== "control" && a.inference).length;

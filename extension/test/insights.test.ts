@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { analyse, recommend, summarise, phantomVariants, srmCheck, chiSquareSurvival, CODES, type Snapshot } from "../src/insights.ts";
+import { analyse, recommend, summarise, phantomVariants, srmCheck, chiSquareSurvival, expectedLoss, normalCdf, CODES, type Snapshot } from "../src/insights.ts";
 import { scan, fileFacts } from "../src/scanner.ts";
 import type { Experiment, Feature, Metric, ResultsPayload } from "../src/api.ts";
 
@@ -120,4 +120,21 @@ test("several variants: a ship verdict says whether it clears the Bonferroni bar
   assert.equal(weak.verdict, "ship");
   assert.match(weak.reasons.join(" "), /doesn't, so treat it as weaker evidence/);
   assert.doesNotMatch(recommend(summarise(results(0.97), experiment, metrics), 0.4, []).reasons.join(" "), /Bonferroni/);
+});
+
+test("expected loss: normal approximation of Flagsmith's lift posterior", () => {
+  assert.ok(Math.abs(normalCdf(1.959964) - 0.975) < 1e-6);
+  assert.ok(Math.abs(normalCdf(0) - 0.5) < 1e-9);
+  // Centred on zero with sd 0.1: E[max(-X,0)] = sd / sqrt(2π) ≈ 0.0399.
+  const sd = 0.1, half = 1.959964 * sd;
+  assert.ok(Math.abs(expectedLoss({ lift: 0, ci_low: -half, ci_high: half, chance_to_win: 0.5 }) - sd / Math.sqrt(2 * Math.PI)) < 1e-6);
+  // A clear winner risks almost nothing; a clear loser loses about its lift.
+  assert.ok(expectedLoss({ lift: 0.5, ci_low: 0.3, ci_high: 0.7, chance_to_win: 1 }) < 1e-6);
+  assert.ok(Math.abs(expectedLoss({ lift: -0.5, ci_low: -0.7, ci_high: -0.3, chance_to_win: 0 }) - 0.5) < 1e-6);
+  // For a metric that should go down, a drop is good.
+  assert.ok(expectedLoss({ lift: -0.5, ci_low: -0.7, ci_high: -0.3, chance_to_win: 0 }, "decrease") < 1e-6);
+  // It shows up in summaries and in a ship verdict's reasons.
+  const s = summarise(results(0.97), experiment, metrics);
+  assert.ok(s[0].arms.find((a) => a.key === "free_shipping")!.expectedLoss! >= 0);
+  assert.match(recommend(s, 0.4, []).reasons.join(" "), /Expected loss if it's actually worse/);
 });
