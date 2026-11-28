@@ -1,5 +1,5 @@
 import * as vscode from "vscode";
-import { FlagsmithClient, type Environment, type Project, type ResultsPayload, type Computation } from "./api";
+import { FlagsmithClient, normaliseApiUrl, type Environment, type Project, type ResultsPayload, type Computation } from "./api";
 import type { Snapshot } from "./insights";
 import { scan } from "./scanner";
 
@@ -33,10 +33,21 @@ export class Store implements vscode.Disposable {
   }
 
   async init(): Promise<void> {
-    const credential = await this.ctx.secrets.get(SECRET_KEY);
-    this.client = credential ? new FlagsmithClient(this.apiUrl, credential) : null;
+    // A repo bound with the Flagsmith CLI (`flagsmith init`) carries its API URL,
+    // project and environment in flagsmith.json; use them unless the user chose otherwise.
+    const binding = await readCliBinding();
+    const apiUrl = binding?.apiUrl ?? this.apiUrl;
+    const credential = (await this.ctx.secrets.get(SECRET_KEY)) ?? cliCredential(apiUrl);
+    this.client = credential ? new FlagsmithClient(apiUrl, credential) : null;
     void vscode.commands.executeCommand("setContext", "petri.connected", !!this.client);
     this.selection = this.ctx.workspaceState.get<Selection>("petri.selection") ?? null;
+    if (!this.selection && this.client && binding?.project && binding.environment) {
+      try {
+        const [project] = (await this.client.projects()).filter((p) => p.id === binding.project);
+        const environment = project && (await this.client.environments(project.id)).find((e) => e.api_key === binding.environment);
+        if (project && environment) this.selection = { project, environment };
+      } catch { /* fall back to manual selection */ }
+    }
     this.schedule();
     await this.refresh();
   }
@@ -139,6 +150,26 @@ export class Store implements vscode.Disposable {
     this.changed.dispose();
     this.disposables.forEach((d) => d.dispose());
   }
+}
+
+interface CliBinding { apiUrl?: string; project?: number; environment?: string }
+
+async function readCliBinding(): Promise<CliBinding | null> {
+  const root = vscode.workspace.workspaceFolders?.[0]?.uri;
+  if (!root) return null;
+  try {
+    const json = JSON.parse(new TextDecoder().decode(await vscode.workspace.fs.readFile(vscode.Uri.joinPath(root, "flagsmith.json"))));
+    return { apiUrl: json.apiUrl, project: json.project, environment: json.environment };
+  } catch {
+    return null;
+  }
+}
+
+/** The Flagsmith CLI's credential env vars: FLAGSMITH_API_KEY_<host_port> for self-hosted, FLAGSMITH_API_KEY for Cloud. */
+function cliCredential(apiUrl: string): string | undefined {
+  const host = new URL(normaliseApiUrl(apiUrl)).host;
+  const scoped = `FLAGSMITH_API_KEY_${host.replace(/-/g, "--").replace(/[.:]/g, "_")}`;
+  return process.env[scoped] ?? (host === "api.flagsmith.com" ? process.env.FLAGSMITH_API_KEY : undefined);
 }
 
 function emptySnapshot(): Snapshot {

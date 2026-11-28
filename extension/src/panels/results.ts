@@ -28,7 +28,7 @@ export class ResultsPanel {
     const snap = this.store.snapshot;
     const e = snap.experiments.find((x) => x.id === this.experimentId);
     if (!e) { this.panel.webview.html = page("<p>Experiment not found in this environment.</p>"); return; }
-    this.panel.title = `🧪 ${e.name}`;
+    this.panel.title = e.name;
     const feature = snap.features.find((f) => f.id === featureOf(e));
     const results = snap.results.get(e.id) ?? null;
     const computation = this.store.computations.get(e.id);
@@ -60,7 +60,7 @@ export class ResultsPanel {
       ${verdict}
       <section class="facts">
         <div><b>${exposed}</b><span>identities exposed</span></div>
-        <div><b>${results?.srm_p_value == null ? "—" : results.srm_p_value.toFixed(3)}</b><span>sample-ratio p ${results?.srm_p_value != null && results.srm_p_value < 0.001 ? "⚠ mismatch" : ""}</span></div>
+        <div><b>${results?.srm_p_value == null ? "n/a" : results.srm_p_value < 0.001 ? "mismatch" : "ok"}</b><span>${results?.srm_p_value == null ? "traffic split check runs once Flagsmith has enough traffic" : `traffic split check, p = ${results.srm_p_value.toFixed(3)}`}</span></div>
         <div><b>${computation?.as_of ? timeAgo(computation.as_of) : "never"}</b><span>results computed</span></div>
       </section>
       ${phantoms.length ? `<section class="alert">⚠ Phantom arm${phantoms.length > 1 ? "s" : ""} ${phantoms.map((p) => `<code>${esc(p)}</code>`).join(", ")}: exposures were sent with a value that isn't a variant key. Those identities are split off and skew the comparison.</section>` : ""}

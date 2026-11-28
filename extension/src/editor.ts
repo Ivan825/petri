@@ -142,13 +142,13 @@ export class FlagLenses implements vscode.CodeLensProvider {
       const experiment = activeExperimentFor(snap, feature.name);
       if (!experiment) {
         const state = snap.states.get(feature.id);
-        lenses.push(new vscode.CodeLens(range, { title: `⚑ ${feature.name}: ${state?.enabled ? "on" : "off"}${state?.feature_state_value != null && state.feature_state_value !== "" ? ` · ${JSON.stringify(state.feature_state_value)}` : ""}`, command: "" }));
+        lenses.push(new vscode.CodeLens(range, { title: `$(symbol-boolean) ${feature.name}: ${state?.enabled ? "on" : "off"}${state?.feature_state_value != null && state.feature_state_value !== "" ? ` · ${JSON.stringify(state.feature_state_value)}` : ""}`, command: "" }));
         continue;
       }
       const results = snap.results.get(experiment.id);
-      let title = `🧪 ${experiment.name} · ${experiment.status}`;
+      let title = `$(beaker) ${experiment.name} · ${experiment.status}`;
       if (experiment.status === "completed") {
-        title = `✓ ${experiment.name} · ${describeDecision(experiment, feature)}`;
+        title = `$(pass-filled) ${experiment.name} · ${describeDecision(experiment, feature)}`;
         lenses.push(new vscode.CodeLens(range, { title, command: "petri.openExperiment", arguments: [experiment.id] }));
         lenses.push(new vscode.CodeLens(range, { title: "$(trash) Remove losing code path", command: "petri.cleanupFlag", arguments: [{ feature: feature.name }] }));
         continue;
@@ -162,7 +162,7 @@ export class FlagLenses implements vscode.CodeLensProvider {
         } else {
           title += ` · collecting data · n=${n}`;
         }
-        if (phantomVariants(results, feature).length) title += " · ⚠ phantom arm";
+        if (phantomVariants(results, feature).length) title += " · $(warning) phantom arm";
       }
       lenses.push(new vscode.CodeLens(range, { title, command: "petri.openExperiment", arguments: [experiment.id] }));
     }
