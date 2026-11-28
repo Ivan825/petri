@@ -21,6 +21,8 @@ export class Store implements vscode.Disposable {
   /** petri.lock.json in the workspace root, and what changed in Flagsmith since it was written (by experiment id). */
   lock: TreatmentLock | null = null;
   lockDrift = new Map<number, string[]>();
+  /** Segment overrides per feature id in the selected environment (for the launch gate). */
+  segmentOverrides = new Map<number, number>();
   /** Petri Watch: measurement breaks in running experiments' timelines, by experiment id. */
   watchAlerts = new Map<number, WatchAlert[]>();
   /** The health scorecard per running experiment. */
@@ -125,6 +127,8 @@ export class Store implements vscode.Disposable {
         this.computations.set(e.id, r);
         results.set(e.id, r?.payload ?? null);
       }));
+      this.segmentOverrides = new Map();
+      for (const st of states) if (st.feature_segment !== null && st.identity === null) this.segmentOverrides.set(st.feature, (this.segmentOverrides.get(st.feature) ?? 0) + 1);
       this.snapshot = {
         features: features.filter((f) => !f.is_archived),
         states: new Map(states.filter((s) => s.identity === null && s.feature_segment === null).map((s) => [s.feature, s])),

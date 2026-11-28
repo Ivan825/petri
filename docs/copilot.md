@@ -58,6 +58,8 @@ After you approve a code edit, such as the copilot removing a losing branch, Pet
 
 Before Petri starts an experiment, from the tree, the results panel or the copilot, it runs the diagnostics over the workspace **as if the experiment were already running**: events going to Cloud, events disabled, case-mismatched events, reads that skip the exposure, missing identities, keyless variants, no event storage. If any would make it record wrong or no data, the approval says so, names each file and line, and the button reads **Start anyway**. A measurement bug is caught before a single user is enrolled, not a week later.
 
+It also checks the **audience**: another running experiment read in the same code (users would be in both and the effects interact), and segment overrides on the flag (users in those segments may get a fixed value instead of their arm).
+
 ## Approvals are code, and tested
 
 The approval isn't an instruction in the prompt. Every Flagsmith write goes through one function that shows the exact request and sends it only if you approve. Every file edit goes through a diff you accept. [`extension/test/policy.test.ts`](../extension/test/policy.test.ts) runs **every copilot tool** against a recording Flagsmith client:

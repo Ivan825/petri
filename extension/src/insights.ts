@@ -502,3 +502,26 @@ export function noEventSdk(path: string, refs: Ref[], snap: Snapshot): Finding[]
     message: `"${r.name}" is in an experiment, but Flagsmith's ${lang} SDK doesn't send experiment events (only the JS, React, Python, Java, Node, Go and Flutter SDKs do), so users served here are never counted. Read this flag from a supported SDK, or send the exposure from one.`,
   }));
 }
+
+/**
+ * Audience checks before a start: other running experiments read in the same
+ * files (users land in both, effects interact), and segment overrides on the
+ * flag (users in those segments may get a fixed value instead of their arm).
+ */
+export function launchAudience(files: { path: string; text: string }[], snap: Snapshot, experimentId: number, segmentOverrides = 0): string[] {
+  const e = snap.experiments.find((x) => x.id === experimentId);
+  const feature = e && snap.features.find((f) => f.id === (typeof e.feature === "number" ? e.feature : e.feature.id));
+  if (!e || !feature) return [];
+  const out: string[] = [];
+  const running = snap.experiments.filter((x) => x.id !== e.id && (x.status === "running" || x.status === "paused"));
+  const flagOf = (x: Experiment) => snap.features.find((f) => f.id === (typeof x.feature === "number" ? x.feature : x.feature.id))?.name;
+  const overlaps = new Map<string, string[]>();
+  for (const f of files) {
+    const names = new Set(scan(f.text).filter((r) => r.kind !== "event").map((r) => r.name));
+    if (!names.has(feature.name)) continue;
+    for (const x of running) { const n = flagOf(x); if (n && names.has(n)) overlaps.set(x.name, [...(overlaps.get(x.name) ?? []), f.path]); }
+  }
+  for (const [name, paths] of overlaps) out.push(`Running experiment “${name}” is read in the same code (${paths.slice(0, 2).join(", ")}), so users will be in both and the effects can interact. Run them one after the other, or on separate audiences.`);
+  if (segmentOverrides > 0) out.push(`"${feature.name}" has ${segmentOverrides} segment override${segmentOverrides === 1 ? "" : "s"} in this environment. Users in those segments may get the override's fixed value instead of their arm; check the segments before starting.`);
+  return out;
+}

@@ -4,7 +4,7 @@
 import * as vscode from "vscode";
 import { featureOf, type Experiment, type ExpectedDirection, type Feature, type Metric, type PlannedRequest } from "./api";
 import type { Actor, Approvals } from "./approval";
-import { launchBlockers, phantomVariants, recommend, srmCheck, summarise, describeDecision, fmtLift, pct } from "./insights";
+import { launchAudience, launchBlockers, phantomVariants, recommend, srmCheck, summarise, describeDecision, fmtLift, pct } from "./insights";
 import type { Store } from "./store";
 import { decisionRecord, stopProgress } from "./treatment";
 
@@ -118,8 +118,10 @@ export class Operations {
     // Launch gate: run the rules as if it were already running, before anyone is enrolled.
     const files = (await this.store.workspaceFiles?.().catch(() => [])) ?? [];
     const blockers = launchBlockers(files, this.store.snapshot, id);
+    const audience = launchAudience(files, this.store.snapshot, id, this.store.segmentOverrides?.get(this.featureOf(e)?.id ?? -1) ?? 0);
     const warnings = [
       this.store.snapshot.warehouseEnabled === false ? "This environment has no warehouse connection, so no events will be recorded." : "",
+      ...audience,
       blockers.length ? `Starting now would measure this experiment wrongly: ${blockers.slice(0, 4).map((b) => `${b.file}:${b.line + 1} ${b.code} (${b.message.split(". ")[0]})`).join("; ")}${blockers.length > 4 ? `; and ${blockers.length - 4} more` : ""}. Fix these first; they're in the Problems panel.` : "",
     ].filter(Boolean);
     const started = await this.write<Experiment>(actor, `Start experiment “${e.name}” — real users will see variants`, this.client.plan.start(this.env.api_key, id), { why, warning: warnings.join(" ") || undefined, approveLabel: blockers.length ? "Start anyway" : "Start experiment" });

@@ -165,3 +165,16 @@ test("keep running says how many more users would decide it at the current lift"
   const noisy = recommend(s(results(0.8)).map((m, i) => i ? m : { ...m, best: m.best && { ...m.best, inference: { ...m.best.inference!, ci_low: -0.4, ci_high: 1.2 } } }), 0.4, []);
   assert.match(noisy.reasons.join(" "), /about [\d,]+ more users per arm would decide it/);
 });
+
+test("launch audience: overlapping experiments in the same code, and segment overrides", async () => {
+  const { launchAudience } = await import("../src/insights.ts");
+  const other = { ...experiment, id: 9, name: "Hero copy", feature: 2, status: "running" } as Experiment;
+  const hero = { ...feature, id: 2, name: "hero_copy" } as Feature;
+  const created = { ...experiment, status: "created", started_at: null } as Experiment;
+  const s0 = snap({ features: [feature, hero], experiments: [created, other] });
+  const both = `const a = await fs.getExperimentFlag("checkout_cta", id);\nconst b = await fs.getExperimentFlag("hero_copy", id);`;
+  const out = launchAudience([{ path: "page.mjs", text: both }], s0, 5, 2);
+  assert.match(out[0], /Running experiment “Hero copy” is read in the same code \(page\.mjs\)/);
+  assert.match(out[1], /2 segment overrides/);
+  assert.deepEqual(launchAudience([{ path: "a.mjs", text: `fs.getExperimentFlag("checkout_cta", id)` }, { path: "b.mjs", text: `fs.getExperimentFlag("hero_copy", id)` }], s0, 5, 0), []);
+});

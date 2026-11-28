@@ -8,6 +8,8 @@ follow [Semantic Versioning](https://semver.org/).
 
 ### Added
 
+- **Audience checks at launch**: the start approval warns about other running
+  experiments read in the same code, and segment overrides on the flag.
 - **PETRI017–020**: a per-user variant in a cached/static response; a browser
   event lost to navigation (no `flush()`); Python `max_buffer_items=1`; an
   experiment flag read from an SDK that sends no experiment events. All offline.
