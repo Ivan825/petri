@@ -199,7 +199,7 @@ We hit these while building and confirmed them on self-hosted Flagsmith. All thr
 
 - Server SDKs send events to Flagsmith Cloud unless `eventsApiUrl` is set, even when `apiUrl` points at your own server ([flagsmith-nodejs-client#332](https://github.com/Flagsmith/flagsmith-nodejs-client/issues/332)). Petri flags it as `PETRI012` and the copilot fixes it.
 - A partial `PATCH …/mv-options/{id}/` returns 500 `KeyError: 'feature'` ([Flagsmith#9119](https://github.com/Flagsmith/flagsmith/issues/9119)). Petri sends a full `PUT` instead.
-- The sample-ratio-mismatch p-value stays `null` for a running experiment, because starting it sets the flag's default weights to 0 ([Flagsmith#9128](https://github.com/Flagsmith/flagsmith/issues/9128)). A tool that trusts it never sees a broken split. Petri then runs its own chi-square test of exposures against the configured split, so the decision rule's SRM guard still works.
+- The sample-ratio-mismatch p-value stays `null` for a running experiment, because starting it sets the flag's default weights to 0 ([Flagsmith#9128](https://github.com/Flagsmith/flagsmith/issues/9128)). A tool that trusts it never sees a broken split. Petri then runs its own chi-square test of exposures against the configured split, so the decision rule's SRM guard still works. We added our three-arm reproduction and this workaround [to the issue](https://github.com/Flagsmith/flagsmith/issues/9128#issuecomment-7239612446).
 
 ## Development
 
