@@ -36,7 +36,19 @@ const { values: o, positionals } = parseArgs({
 });
 
 if (o.help) {
-  console.log(readFileSync(new URL(import.meta.url)).toString().split("\n").slice(0, 9).join("\n").replace(/^\/\/ ?/gm, ""));
+  console.log(`petri-check: catch Flagsmith experiments that silently lose or skew their data.
+
+Usage: petri-check [dir] [options]
+
+  --api-url URL          Flagsmith API (default: flagsmith.json, then Flagsmith Cloud)
+  --environment KEY      Environment to check against (default: flagsmith.json)
+  --self-hosted          Offline: treat the code as talking to self-hosted Flagsmith
+  --format FORMAT        text | github | json (default: text, github in Actions)
+  --fail-on LEVEL        error | warning | never (default: error)
+
+Without FLAGSMITH_API_KEY and an environment, only the code-only rules run
+(PETRI007, PETRI008, PETRI012). With them, all 12 run against live Flagsmith data.
+Rules: https://github.com/Ivan825/petri/blob/main/docs/diagnostics.md`);
   process.exit(0);
 }
 

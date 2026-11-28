@@ -78,24 +78,28 @@ Petri puts all of that in the editor, next to the line that causes it, and goes 
 </tr>
 </table>
 
-## Quick start
+## Install
 
-You need VS Code 1.90+, Node 22 and Docker (or an existing Flagsmith).
+**VS Code**, one line (needs the `code` command):
 
 ```sh
-git clone https://github.com/Ivan825/petri && cd petri/extension
-npm ci && npm run build && npx @vscode/vsce package --no-dependencies
-code --install-extension petri-0.1.0.vsix
+curl -fsSL -o petri.vsix https://github.com/Ivan825/petri/releases/latest/download/petri.vsix && code --install-extension petri.vsix
 ```
 
-Then, in VS Code:
+Or download [`petri.vsix`](https://github.com/Ivan825/petri/releases/latest) and use **Extensions → ⋯ → Install from VSIX…**.
 
-1. **Petri: Start Self-Hosted Flagsmith (Docker)** (or skip this if you already run Flagsmith). Create an admin account on http://localhost:8000 and an organisation API key.
-2. **Petri: Connect to Flagsmith** → `http://localhost:8000` → paste the key → pick an environment.
-3. Open any file that reads a flag. CodeLens, hovers and diagnostics appear.
-4. Optional: **Petri: Set Anthropic API Key** to use the copilot.
+**Cursor, VSCodium, Windsurf, Gitpod**: search **Petri** in Extensions ([Open VSX](https://open-vsx.org/extension/ivan825/petri)).
 
-Full walkthrough with the demo shop: [docs/quickstart.md](docs/quickstart.md).
+**CLI / CI**: `npx petri-check .`, or the [GitHub Action](#use-it-in-ci).
+
+### Then
+
+1. No Flagsmith yet? **Petri: Start Self-Hosted Flagsmith (Docker)** starts one with experimentation enabled. Create an admin account on http://localhost:8000 and an organisation API key.
+2. **Petri: Connect to Flagsmith** → `http://localhost:8000` (or `https://api.flagsmith.com`) → paste the key → pick an environment. (A repo bound with the Flagsmith CLI connects by itself.)
+3. Open any file that reads a flag: CodeLens, hovers and diagnostics appear.
+4. Optional: **Petri: Set Anthropic API Key** for the Experiment Copilot.
+
+Full walkthrough with the demo shop: [docs/quickstart.md](docs/quickstart.md). To build from source: `cd extension && npm ci && npm run package`.
 
 ## Use it in CI
 

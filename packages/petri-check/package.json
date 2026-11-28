@@ -1,0 +1,15 @@
+{
+  "name": "petri-check",
+  "version": "0.1.0",
+  "description": "Catch Flagsmith experiments that silently lose or skew their data: Petri's 12 diagnostics, headless, for CI and the terminal.",
+  "type": "module",
+  "bin": { "petri-check": "petri-check.mjs" },
+  "files": ["petri-check.mjs", "README.md", "LICENSE"],
+  "engines": { "node": ">=20" },
+  "license": "MIT",
+  "author": "Ivan Bhargava",
+  "homepage": "https://github.com/Ivan825/petri#use-it-in-ci",
+  "repository": { "type": "git", "url": "git+https://github.com/Ivan825/petri.git", "directory": "packages/petri-check" },
+  "bugs": { "url": "https://github.com/Ivan825/petri/issues" },
+  "keywords": ["flagsmith", "feature-flags", "a/b-testing", "experiments", "lint", "ci", "self-hosted"]
+}

@@ -18,4 +18,11 @@ const cli = await esbuild.context({
   banner: { js: "#!/usr/bin/env node\n// Generated from extension/src/cli.ts by `npm run build`. Do not edit." },
 });
 if (watch) { await extension.watch(); await cli.watch(); }
-else { await Promise.all([extension.rebuild(), cli.rebuild()]); await Promise.all([extension.dispose(), cli.dispose()]); }
+else {
+  await Promise.all([extension.rebuild(), cli.rebuild()]);
+  await Promise.all([extension.dispose(), cli.dispose()]);
+  // The npm package (npx petri-check) ships the same bundle.
+  const { copyFileSync, chmodSync } = await import("node:fs");
+  copyFileSync("../action/petri-check.mjs", "../packages/petri-check/petri-check.mjs");
+  chmodSync("../packages/petri-check/petri-check.mjs", 0o755);
+}

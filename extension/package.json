@@ -260,7 +260,7 @@
     "watch": "node esbuild.mjs --watch",
     "typecheck": "tsc --noEmit",
     "test": "node esbuild.mjs --quiet >/dev/null && node --test --experimental-strip-types test/*.test.ts",
-    "package": "vsce package --no-dependencies",
+    "package": "vsce package --no-dependencies -o petri.vsix",
     "prepackage": "node scripts/readme.mjs && node esbuild.mjs"
   },
   "devDependencies": {
