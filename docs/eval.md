@@ -1,5 +1,9 @@
 # Measured: does Petri help?
 
+Two measurements: an agent with and without Petri (below), and [how often each way of deciding ships a variant that's no better](#how-often-each-way-of-deciding-ships-a-variant-thats-no-better).
+
+## With and without Petri
+
 Same model, same prompt, same six broken repos. One run had plain Claude Code; the other had Claude Code with Petri's [Agent Skill](agent-skill.md) and `npx petri-check`. Run on 28 Nov 2026.
 
 ## Result
@@ -24,24 +28,6 @@ Same model, same prompt, same six broken repos. One run had plain Claude Code; t
 - Six cases and one run per case is a small sample.
 - The bugs were planted one per repo. Real repos can have several, or bugs Petri has no rule for.
 - A weaker model may fail without Petri where this one succeeded. We didn't test that.
-
-## How often each way of deciding ships a variant that's no better
-
-Peeking is the classic way experiments lie. [`eval/aa.mjs`](https://github.com/Ivan825/petri/blob/main/eval/aa.mjs) simulates 2,000 experiments shaped like Petri Coffee: control plus 2 variants, a 9% baseline, 360 users an hour for 24 hours. It compares two policies:
-- **Peeking:** ship the first time any variant shows ≥ 95% to beat control at an hourly look. This is what a "Winner Probability Confirmed" banner invites.
-- **Petri's rule:** one look, at the pre-registered stop.
-
-"Chance to beat control" is a Beta-Binomial posterior, the kind of number Flagsmith reports.
-
-| | Ships when nothing works (A/A, false ships) | Ships the real winner (A/B, +39%) |
-|---|---:|---:|
-| Peek hourly, ship at first ≥ 95% | **36.5%** | 93.8% |
-| Petri: one look at the pre-registered stop | **8.0%** | 99.7% |
-| … and only ships when it also clears the Bonferroni bar (97.5%) | **4.1%** | 98.8% |
-
-<sub>Seed 7. Seed 11 gives 34.7% / 8.0% / 4.5% and 94.5% / 99.7% / 99.3%. Rerun: `node eval/aa.mjs --seed N`.</sub>
-
-Peeking ships a do-nothing variant **more than a third of the time**. It even ships the real winner less often, because it sometimes grabs the weaker variant early. Petri's single look cuts false ships by 4.5×. The 8% is above 5% because two variants each get a shot at 95%, which is exactly what the [Bonferroni note](decision-rule.md) on a ship verdict warns about. Heeding it gets false ships to about 4%, and still finds the real winner 99% of the time.
 
 ## The cases
 
@@ -80,3 +66,21 @@ python3 grade.py                                                      # writes r
 ```
 
 Raw numbers per run: [`eval/results.json`](https://github.com/Ivan825/petri/blob/main/eval/results.json).
+
+## How often each way of deciding ships a variant that's no better
+
+Peeking is the classic way experiments lie. [`eval/aa.mjs`](https://github.com/Ivan825/petri/blob/main/eval/aa.mjs) simulates 2,000 experiments shaped like Petri Coffee: control plus 2 variants, a 9% baseline, 360 users an hour for 24 hours. It compares two policies:
+- **Peeking:** ship the first time any variant shows ≥ 95% to beat control at an hourly look. This is what a "Winner Probability Confirmed" banner invites.
+- **Petri's rule:** one look, at the pre-registered stop.
+
+"Chance to beat control" is a Beta-Binomial posterior, the kind of number Flagsmith reports.
+
+| | Ships when nothing works (A/A, false ships) | Ships the real winner (A/B, +39%) |
+|---|---:|---:|
+| Peek hourly, ship at first ≥ 95% | **36.5%** | 93.8% |
+| Petri: one look at the pre-registered stop | **8.0%** | 99.7% |
+| … and only ships when it also clears the Bonferroni bar (97.5%) | **4.1%** | 98.8% |
+
+<sub>Seed 7. Seed 11 gives 34.7% / 8.0% / 4.5% and 94.5% / 99.7% / 99.3%. Rerun: `node eval/aa.mjs --seed N`.</sub>
+
+Peeking ships a do-nothing variant **more than a third of the time**. It even ships the real winner less often, because it sometimes grabs the weaker variant early. Petri's single look cuts false ships by 4.5×. The 8% is above 5% because two variants each get a shot at 95%, which is exactly what the [Bonferroni note](decision-rule.md) on a ship verdict warns about. Heeding it gets false ships to about 4%, and still finds the real winner 99% of the time.

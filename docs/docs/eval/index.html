@@ -75,8 +75,10 @@
     <p class="crumbs"><a href="../../docs/">docs</a> / reference</p>
     <h1 class="doc-title">Measured: does Petri help?</h1>
     <p class="doc-summary">Measured: an agent with Petri fixes the same 6 bugs with half the tokens and turns.</p>
-    <details class="toc-mobile"><summary>On this page</summary><ul><li class="d2"><a href="#result">Result</a></li><li class="d2"><a href="#how-often-each-way-of-deciding-ships-a-variant-thats-no-better">How often each way of deciding ships a variant that's no better</a></li><li class="d2"><a href="#the-cases">The cases</a></li><li class="d2"><a href="#method">Method</a></li><li class="d2"><a href="#rerun-it">Rerun it</a></li></ul></details>
+    <details class="toc-mobile"><summary>On this page</summary><ul><li class="d2"><a href="#with-and-without-petri">With and without Petri</a></li><li class="d2"><a href="#result">Result</a></li><li class="d2"><a href="#the-cases">The cases</a></li><li class="d2"><a href="#method">Method</a></li><li class="d2"><a href="#rerun-it">Rerun it</a></li><li class="d2"><a href="#how-often-each-way-of-deciding-ships-a-variant-thats-no-better">How often each way of deciding ships a variant that's no better</a></li></ul></details>
     <div class="doc" id="doc-body">
+<p>Two measurements: an agent with and without Petri (below), and <a href="#how-often-each-way-of-deciding-ships-a-variant-thats-no-better">how often each way of deciding ships a variant that&#39;s no better</a>.</p>
+<h2 id="with-and-without-petri"><a class="anchor" href="#with-and-without-petri" aria-hidden="true">#</a>With and without Petri</h2>
 <p>Same model, same prompt, same six broken repos. One run had plain Claude Code; the other had Claude Code with Petri&#39;s <a href="../../docs/agent-skill/">Agent Skill</a> and <code>npx petri-check</code>. Run on 28 Nov 2026.</p>
 <h2 id="result"><a class="anchor" href="#result" aria-hidden="true">#</a>Result</h2>
 <div class="table-wrap"><table>
@@ -133,39 +135,6 @@
 <li>The bugs were planted one per repo. Real repos can have several, or bugs Petri has no rule for.</li>
 <li>A weaker model may fail without Petri where this one succeeded. We didn&#39;t test that.</li>
 </ul>
-<h2 id="how-often-each-way-of-deciding-ships-a-variant-thats-no-better"><a class="anchor" href="#how-often-each-way-of-deciding-ships-a-variant-thats-no-better" aria-hidden="true">#</a>How often each way of deciding ships a variant that&#39;s no better</h2>
-<p>Peeking is the classic way experiments lie. <a href="https://github.com/Ivan825/petri/blob/main/eval/aa.mjs" rel="noopener"><code>eval/aa.mjs</code></a> simulates 2,000 experiments shaped like Petri Coffee: control plus 2 variants, a 9% baseline, 360 users an hour for 24 hours. It compares two policies:</p>
-<ul>
-<li><strong>Peeking:</strong> ship the first time any variant shows ≥ 95% to beat control at an hourly look. This is what a &quot;Winner Probability Confirmed&quot; banner invites.</li>
-<li><strong>Petri&#39;s rule:</strong> one look, at the pre-registered stop.</li>
-</ul>
-<p>&quot;Chance to beat control&quot; is a Beta-Binomial posterior, the kind of number Flagsmith reports.</p>
-<div class="table-wrap"><table>
-<thead>
-<tr>
-<th></th>
-<th align="right">Ships when nothing works (A/A, false ships)</th>
-<th align="right">Ships the real winner (A/B, +39%)</th>
-</tr>
-</thead>
-<tbody><tr>
-<td>Peek hourly, ship at first ≥ 95%</td>
-<td align="right"><strong>36.5%</strong></td>
-<td align="right">93.8%</td>
-</tr>
-<tr>
-<td>Petri: one look at the pre-registered stop</td>
-<td align="right"><strong>8.0%</strong></td>
-<td align="right">99.7%</td>
-</tr>
-<tr>
-<td>… and only ships when it also clears the Bonferroni bar (97.5%)</td>
-<td align="right"><strong>4.1%</strong></td>
-<td align="right">98.8%</td>
-</tr>
-</tbody></table></div>
-<p><sub>Seed 7. Seed 11 gives 34.7% / 8.0% / 4.5% and 94.5% / 99.7% / 99.3%. Rerun: <code>node eval/aa.mjs --seed N</code>.</sub></p>
-<p>Peeking ships a do-nothing variant <strong>more than a third of the time</strong>. It even ships the real winner less often, because it sometimes grabs the weaker variant early. Petri&#39;s single look cuts false ships by 4.5×. The 8% is above 5% because two variants each get a shot at 95%, which is exactly what the <a href="../../docs/decision-rule/">Bonferroni note</a> on a ship verdict warns about. Heeding it gets false ships to about 4%, and still finds the real winner 99% of the time.</p>
 <h2 id="the-cases"><a class="anchor" href="#the-cases" aria-hidden="true">#</a>The cases</h2>
 <p>Each repo is the real Petri Coffee shop (<code>demo-app/server.mjs</code>), correct except for one planted bug, run against a running experiment:</p>
 <div class="table-wrap"><table>
@@ -228,6 +197,39 @@ python3 make-cases.py                                                 # 6 cases 
 ls -d cases/*/* | xargs -P 4 -n 1 ./run-one.sh                        # 12 Claude Code runs
 python3 grade.py                                                      # writes results.json</code></pre></div>
 <p>Raw numbers per run: <a href="https://github.com/Ivan825/petri/blob/main/eval/results.json" rel="noopener"><code>eval/results.json</code></a>.</p>
+<h2 id="how-often-each-way-of-deciding-ships-a-variant-thats-no-better"><a class="anchor" href="#how-often-each-way-of-deciding-ships-a-variant-thats-no-better" aria-hidden="true">#</a>How often each way of deciding ships a variant that&#39;s no better</h2>
+<p>Peeking is the classic way experiments lie. <a href="https://github.com/Ivan825/petri/blob/main/eval/aa.mjs" rel="noopener"><code>eval/aa.mjs</code></a> simulates 2,000 experiments shaped like Petri Coffee: control plus 2 variants, a 9% baseline, 360 users an hour for 24 hours. It compares two policies:</p>
+<ul>
+<li><strong>Peeking:</strong> ship the first time any variant shows ≥ 95% to beat control at an hourly look. This is what a &quot;Winner Probability Confirmed&quot; banner invites.</li>
+<li><strong>Petri&#39;s rule:</strong> one look, at the pre-registered stop.</li>
+</ul>
+<p>&quot;Chance to beat control&quot; is a Beta-Binomial posterior, the kind of number Flagsmith reports.</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th></th>
+<th align="right">Ships when nothing works (A/A, false ships)</th>
+<th align="right">Ships the real winner (A/B, +39%)</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Peek hourly, ship at first ≥ 95%</td>
+<td align="right"><strong>36.5%</strong></td>
+<td align="right">93.8%</td>
+</tr>
+<tr>
+<td>Petri: one look at the pre-registered stop</td>
+<td align="right"><strong>8.0%</strong></td>
+<td align="right">99.7%</td>
+</tr>
+<tr>
+<td>… and only ships when it also clears the Bonferroni bar (97.5%)</td>
+<td align="right"><strong>4.1%</strong></td>
+<td align="right">98.8%</td>
+</tr>
+</tbody></table></div>
+<p><sub>Seed 7. Seed 11 gives 34.7% / 8.0% / 4.5% and 94.5% / 99.7% / 99.3%. Rerun: <code>node eval/aa.mjs --seed N</code>.</sub></p>
+<p>Peeking ships a do-nothing variant <strong>more than a third of the time</strong>. It even ships the real winner less often, because it sometimes grabs the weaker variant early. Petri&#39;s single look cuts false ships by 4.5×. The 8% is above 5% because two variants each get a shot at 95%, which is exactly what the <a href="../../docs/decision-rule/">Bonferroni note</a> on a ship verdict warns about. Heeding it gets false ships to about 4%, and still finds the real winner 99% of the time.</p>
 
     </div>
     <div class="doc-source"><span>docs/eval.md</span><a href="https://github.com/Ivan825/petri/blob/main/docs/eval.md">View or edit on GitHub →</a></div>
@@ -236,7 +238,7 @@ python3 grade.py                                                      # writes r
       <a class="next" href="../../docs/faq/"><span>next →</span>FAQ and troubleshooting</a>
     </nav>
   </article>
-  <aside class="docs-toc"><nav class="sticky" aria-label="On this page"><p>On this page</p><ul><li class="d2"><a href="#result">Result</a></li><li class="d2"><a href="#how-often-each-way-of-deciding-ships-a-variant-thats-no-better">How often each way of deciding ships a variant that's no better</a></li><li class="d2"><a href="#the-cases">The cases</a></li><li class="d2"><a href="#method">Method</a></li><li class="d2"><a href="#rerun-it">Rerun it</a></li></ul></nav></aside>
+  <aside class="docs-toc"><nav class="sticky" aria-label="On this page"><p>On this page</p><ul><li class="d2"><a href="#with-and-without-petri">With and without Petri</a></li><li class="d2"><a href="#result">Result</a></li><li class="d2"><a href="#the-cases">The cases</a></li><li class="d2"><a href="#method">Method</a></li><li class="d2"><a href="#rerun-it">Rerun it</a></li><li class="d2"><a href="#how-often-each-way-of-deciding-ships-a-variant-thats-no-better">How often each way of deciding ships a variant that's no better</a></li></ul></nav></aside>
 </div>
 </main>
 
