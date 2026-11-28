@@ -29,6 +29,12 @@ A VS Code extension for <b>self-hosted Flagsmith</b>. It turns a selection into 
   <a href="docs/experiment.md">The Petri Coffee experiment</a>
 </p>
 
+<p align="center"><b>▶ <a href="https://ivan825.github.io/petri/">Try it in your browser</a></b>: paste Flagsmith SDK code and watch all 12 diagnostics and the decision rule run. No install, no account.</p>
+
+| 12 | 56 s · 4 approvals | 0 | 3 ways in |
+|:---:|:---:|:---:|:---:|
+| experiment bugs caught **as you type**, each with a fix | from a one-line idea to a **running experiment**, every write approved | Flagsmith writes without your approval | [VS Code](#install) · [Open VSX](https://open-vsx.org/extension/ivan825/petri) · [`npx petri-check`](https://www.npmjs.com/package/petri-check) / [Action](#use-it-in-ci) |
+
 ---
 
 ![The Experiment Copilot turns a plain buy button into a running experiment, asking for approval at each step](docs/media/copilot.gif)
@@ -39,7 +45,7 @@ A VS Code extension for <b>self-hosted Flagsmith</b>. It turns a selection into 
 
 | | Where to look |
 |---|---|
-| **Track 3: open-source, self-hosted** | Built for self-hosted Flagsmith first: [one-command Docker setup](docs/self-hosting.md) with experimentation on, and self-hosted-only checks like [`PETRI012`](docs/diagnostics.md#petri012-self-hosted-events-sent-to-cloud). Reuse it as a [VS Code extension](docs/quickstart.md), a [CLI](#use-it-in-ci) or a [GitHub Action](#use-it-in-ci). MIT, CI, 30 tests. |
+| **Track 3: open-source, self-hosted** | Built for self-hosted Flagsmith first: [one-command Docker setup](docs/self-hosting.md) with experimentation on, and self-hosted-only checks like [`PETRI012`](docs/diagnostics.md#petri012-self-hosted-events-sent-to-cloud). Reuse it as a [VS Code extension](docs/quickstart.md), a [CLI](#use-it-in-ci) or a [GitHub Action](#use-it-in-ci). MIT, CI, 32 tests, plus an [online playground](https://ivan825.github.io/petri/). |
 | **Track 2: AI agent with approvals** | The [Experiment Copilot](docs/copilot.md) on the Flagsmith Admin + Experiments **API**: idea → flag, metrics and code → start → judge → ship → delete the losing code. **Every write is approved in a modal showing the exact HTTP request or diff**, and logged to `.petri/audit.jsonl`. Measured: idea → running experiment in **56 s with 4 approvals**. |
 | **Track 1: a real experiment** | [Petri Coffee](docs/experiment.md): pre-registered hypothesis, three arms, primary metric + guardrail, a power calculation, ~9,000 shoppers through the real SDK path on self-hosted Flagsmith, and a ground-truth check of the result. |
 | **Use of Flagsmith** | Feature flags (multivariate), Experimentation (metrics, experiments, results, exposures), the Flagsmith API, self-hosted Flagsmith, and the Flagsmith CLI's `flagsmith.json` + credentials. Take Flagsmith away and Petri has nothing to show. |
