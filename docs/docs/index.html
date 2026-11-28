@@ -848,6 +848,8 @@ follow [semantic versioning](https://semver.org/).
 
 ### changed
 
+- agent skill: reads the health and watch lines of `petri-check experiments`
+  (stale results, alerts first) and offers a staged `ramp` rollout as pull requests.
 - mcp `petri_plan_change` can propose a staged `ramp` (flag, variant, percent) and
   the production opt-in; `petri_rule` covers petri001–020.
 - docs: a command overview in the cli reference, sections for `lock`, all
@@ -904,11 +906,7 @@ extension 0.1.5 and `petri-check` 0.1.4 (cli, mcp, action).
   with the bonferroni bar), and a real +39% winner is found 99.7% of the time.
 - **`petri-check report`**: a markdown decision record (pre-registration,
   per-arm results with intervals and expected loss, sample ratio, treatment
-  lock, watch, planned stop, verdict, decision), also written to the github job
-  summary.
-- **safer self-host defaults**: flagsmith binds to `127.0.0.1`, and secrets come
-  from the environment (random in codespaces).
-- **sample size and e"><h3>Changelog</h3><p>Every release and what changed.</p></a></div></div>
+  lock, watch, planned stop, verdict, decision), also written to the github jo"><h3>Changelog</h3><p>Every release and what changed.</p></a></div></div>
     <p class="docs-empty" id="docsEmpty" hidden>No docs match. Try <a class="text-link" href="../docs/faq/">the FAQ</a>.</p>
   </div>
 </section>

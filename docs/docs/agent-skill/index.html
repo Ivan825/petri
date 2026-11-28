@@ -116,7 +116,11 @@ Explain one with <code>npx -y petri-check@latest mcp</code> → <code>petri_rule
 </ul>
 <h2 id="2-read-the-experiments-read-only"><a class="anchor" href="#2-read-the-experiments-read-only" aria-hidden="true">#</a>2. Read the experiments (read-only)</h2>
 <div class="code-block"><div class="code-label">bash<button class="copy" type="button">copy</button></div><pre><code>npx -y petri-check@latest experiments .</code></pre></div>
-<p>One line each: <code>#&lt;id&gt; &lt;flag&gt; &lt;status&gt;: &lt;VERDICT&gt; | &lt;arm&gt; &lt;lift&gt; [&lt;95% interval&gt;] win &lt;chance&gt; loss &lt;expected loss&gt; n=&lt;n&gt; | srm p=&lt;p&gt;</code>. <code>*</code> after the SRM p-value means Petri computed it because Flagsmith returned none (Flagsmith#9128).</p>
+<p>One line each: <code>#&lt;id&gt; &lt;flag&gt; &lt;status&gt;: &lt;VERDICT&gt; | &lt;arm&gt; &lt;lift&gt; [&lt;95% interval&gt;] win &lt;chance&gt; loss &lt;expected loss&gt; n=&lt;n&gt; | srm p=&lt;p&gt; | health &lt;n&gt; pass · &lt;n&gt; warn</code>. <code>*</code> after the SRM p-value means Petri computed it because Flagsmith returned none (Flagsmith#9128). Indented lines under it:</p>
+<ul>
+<li><code>✖ …</code> is a failed health check or a <strong>Watch alert</strong> (an arm stopped converting or enrolling, or the split broke, with the commit that likely caused it). Report it first: data after the break is wrong, so fix the cause before reading the verdict.</li>
+<li><code>⚠ Results are fresh: computed … ago</code> means the numbers are stale. <code>npx -y petri-check@latest watch . --refresh</code> recomputes them (one Flagsmith recompute, allowed every 5 minutes) and re-checks.</li>
+</ul>
 <p>Need the experiment&#39;s metrics or stop plan? One read-only call, small output:</p>
 <div class="code-block"><div class="code-label">bash<button class="copy" type="button">copy</button></div><pre><code>flagsmith api api/v1/environments/&lt;ENV&gt;/experiments/&lt;ID&gt;/ --jq '{status,started_at,hypothesis,metrics:[.metrics[]|&quot;\(.metric_name) (\(.expected_direction))&quot;]}'</code></pre></div>
 <p>The verdict comes from one deterministic rule, the same one the Petri editor and copilot use. Report it; don&#39;t overrule it:</p>
@@ -156,6 +160,7 @@ Explain one with <code>npx -y petri-check@latest mcp</code> → <code>petri_rule
 <p>Show the person the one command and what it does, then wait for &quot;yes&quot;:</p>
 <div class="code-block"><div class="code-label">bash<button class="copy" type="button">copy</button></div><pre><code>flagsmith api api/v1/environments/&lt;ENV&gt;/experiments/&lt;ID&gt;/complete/ -f rollout_decision=variant -F rollout_variant=&lt;VARIANT_ID&gt; --jq .status</code></pre></div>
 <p>(<code>rollout_decision=control</code> keeps control; <code>disable</code> turns the flag off.) On a production environment, also ask the person to type the environment name. Never batch this with anything else.</p>
+<p>If the person wants a gradual rollout instead of everyone at once: complete with <code>rollout_decision=control</code>, then propose <code>ramp</code> entries in <code>petri.plan.json</code> (<code>{&quot;id&quot;:&quot;ramp-&lt;flag&gt;-10&quot;,&quot;action&quot;:&quot;ramp&quot;,&quot;flag&quot;:&quot;&lt;FLAG&gt;&quot;,&quot;variant&quot;:&quot;&lt;KEY&gt;&quot;,&quot;percent&quot;:10}</code>, then 50, then 100) as pull requests; <code>npx -y petri-check@latest apply . --dry-run</code> shows the exact request. Each step is reviewed; nothing is applied by you.</p>
 <p>Then verify what the SDK serves now, read-only (any new identity; without one you&#39;d see the environment default):</p>
 <div class="code-block"><div class="code-label">bash<button class="copy" type="button">copy</button></div><pre><code>flagsmith evaluate &lt;FLAG&gt; --identity skill-check-1 --jq .value</code></pre></div>
 <p>It must print the winning variant&#39;s value. If not, stop and report; don&#39;t retry the write.</p>

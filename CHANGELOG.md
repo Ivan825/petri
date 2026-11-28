@@ -8,6 +8,8 @@ follow [Semantic Versioning](https://semver.org/).
 
 ### Changed
 
+- Agent Skill: reads the health and Watch lines of `petri-check experiments`
+  (stale results, alerts first) and offers a staged `ramp` rollout as pull requests.
 - MCP `petri_plan_change` can propose a staged `ramp` (flag, variant, percent) and
   the production opt-in; `petri_rule` covers PETRI001–020.
 - Docs: a command overview in the CLI reference, sections for `lock`, all

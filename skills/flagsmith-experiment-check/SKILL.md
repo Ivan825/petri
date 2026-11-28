@@ -50,7 +50,9 @@ With credentials (`flagsmith.env`, `FLAGSMITH_API_KEY_<host>`, or `FLAGSMITH_API
 ```bash
 npx -y petri-check@latest experiments .
 ```
-One line each: `#<id> <flag> <status>: <VERDICT> | <arm> <lift> [<95% interval>] win <chance> loss <expected loss> n=<n> | srm p=<p>`. `*` after the SRM p-value means Petri computed it because Flagsmith returned none (Flagsmith#9128).
+One line each: `#<id> <flag> <status>: <VERDICT> | <arm> <lift> [<95% interval>] win <chance> loss <expected loss> n=<n> | srm p=<p> | health <n> pass · <n> warn`. `*` after the SRM p-value means Petri computed it because Flagsmith returned none (Flagsmith#9128). Indented lines under it:
+- `✖ …` is a failed health check or a **Watch alert** (an arm stopped converting or enrolling, or the split broke, with the commit that likely caused it). Report it first: data after the break is wrong, so fix the cause before reading the verdict.
+- `⚠ Results are fresh: computed … ago` means the numbers are stale. `npx -y petri-check@latest watch . --refresh` recomputes them (one Flagsmith recompute, allowed every 5 minutes) and re-checks.
 
 Need the experiment's metrics or stop plan? One read-only call, small output:
 ```bash
@@ -80,6 +82,8 @@ Show the person the one command and what it does, then wait for "yes":
 flagsmith api api/v1/environments/<ENV>/experiments/<ID>/complete/ -f rollout_decision=variant -F rollout_variant=<VARIANT_ID> --jq .status
 ```
 (`rollout_decision=control` keeps control; `disable` turns the flag off.) On a production environment, also ask the person to type the environment name. Never batch this with anything else.
+
+If the person wants a gradual rollout instead of everyone at once: complete with `rollout_decision=control`, then propose `ramp` entries in `petri.plan.json` (`{"id":"ramp-<flag>-10","action":"ramp","flag":"<FLAG>","variant":"<KEY>","percent":10}`, then 50, then 100) as pull requests; `npx -y petri-check@latest apply . --dry-run` shows the exact request. Each step is reviewed; nothing is applied by you.
 
 Then verify what the SDK serves now, read-only (any new identity; without one you'd see the environment default):
 ```bash
