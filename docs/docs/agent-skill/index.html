@@ -111,7 +111,7 @@ Explain one with <code>npx -y petri-check@latest mcp</code> → <code>petri_rule
 </li>
 <li><code>PETRI011</code> (no event storage) is a Flagsmith write: ⛔ ask, then
 <code>echo &#39;{&quot;warehouse_type&quot;:&quot;postgres&quot;,&quot;name&quot;:&quot;Flagsmith database&quot;,&quot;config&quot;:{&quot;source&quot;:&quot;flagsmith_database&quot;}}&#39; | flagsmith api api/v1/environments/&lt;ENV&gt;/warehouse-connections/ -X POST --input - --jq .id</code></li>
-<li>Re-run step 1 until there are no <strong>E</strong> lines. Code fixes stay as local, reviewable changes (commit on a branch if the person wants).</li>
+<li>Re-run step 1 until there are no <strong>E</strong> lines. If the experiment hasn&#39;t started yet, don&#39;t start it (and don&#39;t advise starting it) while any <strong>E</strong> line remains: it would enroll users into an experiment that records wrong or no data. Code fixes stay as local, reviewable changes (commit on a branch if the person wants).</li>
 </ul>
 <h2 id="2-read-the-experiments-read-only"><a class="anchor" href="#2-read-the-experiments-read-only" aria-hidden="true">#</a>2. Read the experiments (read-only)</h2>
 <div class="code-block"><div class="code-label">bash<button class="copy" type="button">copy</button></div><pre><code>npx -y petri-check@latest experiments .</code></pre></div>

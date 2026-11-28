@@ -28,10 +28,11 @@ const WRITES: Record<string, Record<string, unknown>> = {
   propose_code_edit: { path: "server.mjs", new_content: "// edited", summary: "s" },
 };
 
-function world(approve: boolean) {
+function world(approve: boolean, files: { path: string; text: string }[] = []) {
   const calls: { method: string; path: string; body?: unknown }[] = [];
   const approved: string[] = [];
   const asked: string[] = [];
+  const shown: { warning?: string; approveLabel?: string }[] = [];
   const client = new FlagsmithClient("http://flags.test/api/v1", "org.key");
   client.request = async (method: string, path: string, body?: unknown) => {
     calls.push({ method, path, body });
@@ -43,15 +44,15 @@ function world(approve: boolean) {
     snapshot: { features: [feature], states: new Map(), metrics: [{ id: 3, name: "Checkout", aggregation: "occurrence", direction: "up", definition: { event: "checkout_completed" } }],
       experiments: [{ id: 5, feature: 1, name: "CTA", hypothesis: "h", status: "running", metrics: [], started_at: "x", experiment_rollout: null }], results: new Map(), warehouseEnabled: true, trackedEvents: new Set() },
     requireSelection: () => ({ project: { id: 1, name: "P" }, environment: { api_key: "ENV", name: "Development" } }),
-    requireClient: () => client, refresh: async () => {}, scanWorkspaceEvents: async () => {},
+    requireClient: () => client, refresh: async () => {}, scanWorkspaceEvents: async () => {}, workspaceFiles: async () => files,
   };
   const key = (m: string, p: string, b?: unknown) => `${m} ${p} ${JSON.stringify(b ?? null)}`;
   const approvals = {
-    approveRequest: async (o: { request: { method: string; path: string; body?: unknown } }) => { const k = key(o.request.method, o.request.path, o.request.body); asked.push(k); if (approve) approved.push(k); return approve; },
+    approveRequest: async (o: { request: { method: string; path: string; body?: unknown }; warning?: string; approveLabel?: string }) => { shown.push({ warning: o.warning, approveLabel: o.approveLabel }); const k = key(o.request.method, o.request.path, o.request.body); asked.push(k); if (approve) approved.push(k); return approve; },
     approveEdit: async () => { asked.push("edit"); return approve; },
   };
   const ops = new Operations(store, approvals);
-  return { tools: new ToolBox(store, ops, approvals), calls, approved, asked, key };
+  return { tools: new ToolBox(store, ops, approvals), calls, approved, asked, key, shown };
 }
 
 const writes = (calls: { method: string; path: string; body?: unknown }[]) => calls.filter((c) => c.method !== "GET" && !/\/(results|exposures)\/refresh\/$/.test(c.path));
@@ -83,4 +84,16 @@ test("read-only tools never write; recompute only asks Flagsmith to refresh resu
   await w.tools.run("experiment_report", { experiment_id: 5 }).catch(() => undefined);
   assert.deepEqual(writes(w.calls), []);
   assert.deepEqual(w.asked, []);
+});
+
+test("launch gate: starting an experiment whose code would measure nothing says so in the approval", async () => {
+  const broken = `const flagsmith = new Flagsmith({ environmentKey: k, apiUrl: "http://flags.internal/api/v1/" });\nconst f = await flagsmith.getExperimentFlag("checkout_cta", id);\nflagsmith.trackEvent("checkout_completed", { identifier: id });\nflagsmith.close();`;
+  const w = world(false, [{ path: "server.mjs", text: broken }]);
+  await w.tools.run("start_experiment", { experiment_id: 5, reason: "r" }).catch(() => undefined);
+  assert.match(w.shown[0].warning ?? "", /Starting now would measure this experiment wrongly: server\.mjs:1 PETRI007/);
+  assert.equal(w.shown[0].approveLabel, "Start anyway");
+  const ok = world(false, [{ path: "server.mjs", text: broken.replace("apiUrl", "enableEvents: true, eventProcessorConfig: { eventsApiUrl: 'http://flags.internal/api/' }, apiUrl") }]);
+  await ok.tools.run("start_experiment", { experiment_id: 5, reason: "r" }).catch(() => undefined);
+  assert.equal(ok.shown[0].warning, undefined);
+  assert.equal(ok.shown[0].approveLabel, "Start experiment");
 });

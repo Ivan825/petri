@@ -4,7 +4,7 @@
 import * as vscode from "vscode";
 import { featureOf, type Experiment, type ExpectedDirection, type Feature, type Metric, type PlannedRequest } from "./api";
 import type { Actor, Approvals } from "./approval";
-import { phantomVariants, recommend, srmCheck, summarise, describeDecision, fmtLift, pct } from "./insights";
+import { launchBlockers, phantomVariants, recommend, srmCheck, summarise, describeDecision, fmtLift, pct } from "./insights";
 import type { Store } from "./store";
 
 export class Declined extends Error {
@@ -109,8 +109,14 @@ export class Operations {
 
   async start(actor: Actor, id: number, why?: string) {
     const e = this.experiment(id);
-    const warning = this.store.snapshot.warehouseEnabled === false ? "This environment has no warehouse connection, so no events will be recorded." : undefined;
-    const started = await this.write<Experiment>(actor, `Start experiment “${e.name}” — real users will see variants`, this.client.plan.start(this.env.api_key, id), { why, warning, approveLabel: "Start experiment" });
+    // Launch gate: run the rules as if it were already running, before anyone is enrolled.
+    const files = (await this.store.workspaceFiles?.().catch(() => [])) ?? [];
+    const blockers = launchBlockers(files, this.store.snapshot, id);
+    const warnings = [
+      this.store.snapshot.warehouseEnabled === false ? "This environment has no warehouse connection, so no events will be recorded." : "",
+      blockers.length ? `Starting now would measure this experiment wrongly: ${blockers.slice(0, 4).map((b) => `${b.file}:${b.line + 1} ${b.code} (${b.message.split(". ")[0]})`).join("; ")}${blockers.length > 4 ? `; and ${blockers.length - 4} more` : ""}. Fix these first; they're in the Problems panel.` : "",
+    ].filter(Boolean);
+    const started = await this.write<Experiment>(actor, `Start experiment “${e.name}” — real users will see variants`, this.client.plan.start(this.env.api_key, id), { why, warning: warnings.join(" ") || undefined, approveLabel: blockers.length ? "Start anyway" : "Start experiment" });
     // Record what it serves from now on (petri.lock.json), so later changes are caught (PETRI013).
     await this.store.refresh();
     await this.store.writeLock?.([id]).catch(() => undefined);

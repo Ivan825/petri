@@ -2,7 +2,7 @@
 // Pure logic, no vscode import, so it is unit-tested directly.
 
 import type { Experiment, Feature, FeatureState, Metric, ResultsPayload, Inference } from "./api.ts";
-import { closest, type FileFacts, type Ref } from "./scanner.ts";
+import { closest, scan, fileFacts, type FileFacts, type Ref } from "./scanner.ts";
 
 export interface Snapshot {
   features: Feature[];
@@ -363,3 +363,30 @@ export function recommend(summaries: MetricSummary[], srm: number | null, phanto
 
 export const pct = (x: number) => `${Math.round(x * 100)}%`;
 export const fmtLift = (x: number) => `${x >= 0 ? "+" : "−"}${Math.abs(x * 100).toFixed(1)}%`;
+
+/** Codes that mean an experiment would record wrong or no data. */
+const LAUNCH_BLOCKERS = new Set(["PETRI002", "PETRI003", "PETRI004", "PETRI005", "PETRI006", "PETRI007", "PETRI009", "PETRI011", "PETRI012"]);
+
+/**
+ * Before an experiment starts: the measurement problems it would run with.
+ * Runs the rules as if the experiment were already running, over every file
+ * that reads its flag or initialises the SDK, and keeps the ones that would
+ * make it record wrong or no data.
+ */
+export function launchBlockers(files: { path: string; text: string }[], snap: Snapshot, experimentId: number): (Finding & { file: string })[] {
+  const e = snap.experiments.find((x) => x.id === experimentId);
+  const feature = e && snap.features.find((f) => f.id === (typeof e.feature === "number" ? e.feature : e.feature.id));
+  if (!e || !feature) return [];
+  const asRunning: Snapshot = { ...snap, experiments: snap.experiments.map((x) => (x.id === e.id ? { ...x, status: "running" } : x)) };
+  const out: (Finding & { file: string })[] = [];
+  for (const f of files) {
+    const refs = scan(f.text);
+    const facts = fileFacts(f.text);
+    const relevant = refs.some((r) => r.name === feature.name) || facts.initLine !== null || refs.some((r) => r.kind === "event");
+    if (!relevant) continue;
+    for (const finding of analyse(refs, facts, asRunning)) {
+      if (LAUNCH_BLOCKERS.has(finding.code) && (finding.severity === "error" || finding.code === "PETRI003" || finding.code === "PETRI005")) out.push({ ...finding, file: f.path });
+    }
+  }
+  return out;
+}

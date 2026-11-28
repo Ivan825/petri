@@ -22,6 +22,9 @@ follow [Semantic Versioning](https://semver.org/).
   Flagsmith client. A decline means nothing is written, an approval means
   exactly the shown request is sent, and an unclassified new tool fails the
   build.
+- **Launch gate**: before an experiment starts, Petri runs the rules as if it
+  were running. If the code would record wrong or no data, the approval names
+  each file and line and the button reads "Start anyway".
 - **Treatment lock (`PETRI013`)**: `petri.lock.json` records each running
   experiment's variants, split, metrics and a fingerprint of every code path
   serving it (written on start, released on completion; also `petri-check lock`

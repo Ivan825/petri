@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { analyse, recommend, summarise, phantomVariants, srmCheck, chiSquareSurvival, expectedLoss, normalCdf, CODES, type Snapshot } from "../src/insights.ts";
+import { analyse, recommend, summarise, phantomVariants, srmCheck, chiSquareSurvival, expectedLoss, normalCdf, launchBlockers, CODES, type Snapshot } from "../src/insights.ts";
 import { scan, fileFacts } from "../src/scanner.ts";
 import type { Experiment, Feature, Metric, ResultsPayload } from "../src/api.ts";
 
@@ -137,4 +137,13 @@ test("expected loss: normal approximation of Flagsmith's lift posterior", () => 
   const s = summarise(results(0.97), experiment, metrics);
   assert.ok(s[0].arms.find((a) => a.key === "free_shipping")!.expectedLoss! >= 0);
   assert.match(recommend(s, 0.4, []).reasons.join(" "), /Expected loss if it's actually worse/);
+});
+
+test("launch blockers: rules run as if the experiment were already running", () => {
+  const created = { ...experiment, status: "created", started_at: null } as Experiment;
+  const s0 = snap({ experiments: [created], selfHosted: true, trackedEvents: new Set(["checkout_completed"]) });
+  const code = `const fs = new Flagsmith({ environmentKey: k, enableEvents: true });\nconst v = await fs.getIdentityFlags(id).getValue("checkout_cta");\nfs.trackEvent("Checkout_Completed");\nfs.close();`;
+  const codes = launchBlockers([{ path: "a.mjs", text: code }], s0, 5).map((f) => f.code).sort();
+  assert.deepEqual(codes, ["PETRI002", "PETRI005", "PETRI012"]);
+  assert.deepEqual(launchBlockers([{ path: "other.mjs", text: "export const x = 1;" }], s0, 5), []);
 });

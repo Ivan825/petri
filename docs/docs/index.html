@@ -402,19 +402,13 @@ the one exception is asking flagsmith to recompute results, which changes nothin
 | `propose_code_edit` | approval (diff) | new contents for one file |
 | `enable_event_storage` | approval | store events in the flagsmith database for this environment |
 
+## launch gate
+
+before petri starts an experiment, from the tree, the results panel or the copilot, it runs the diagnostics over the workspace **as if the experiment were already running**: events going to cloud, events disabled, case-mismatched events, reads that skip the exposure, missing identities, keyless variants, no event storage. if any would make it record wrong or no data, the approval says so, names each file and line, and the button reads **start anyway**. a measurement bug is caught before a single user is enrolled, not a week later.
+
 ## approvals are code, and tested
 
-the approval isn't an instruction in the prompt. every flagsmith write goes through one function that shows the exact request and sends it only if you approve. every file edit goes through a diff you accept. [`extension/test/policy.test.ts`](../extension/test/policy.test.ts) runs **every copilot tool** against a recording flagsmith client:
-- when you decline, no tool sends anything that changes flagsmith.
-- when you approve, every write sent is exactly the request you saw.
-- the read-only tools never write. recompute only asks flagsmith to refresh results.
-- a new tool fails the test until it is classified.
-
-remove the approval check from the code and the test fails.
-
-## the decision rule
-
-the copilot doesn't judge results by feel. `e"><h3>Experiment Copilot</h3><p>The Experiment Copilot: idea to running experiment to cleanup, with every change approved.</p></a></div></div>
+the approval isn't an instruction in the prompt. every flagsmith write goes through one function that shows the exact request and sends it only if you approve. every file edit goes through a"><h3>Experiment Copilot</h3><p>The Experiment Copilot: idea to running experiment to cleanup, with every change approved.</p></a></div></div>
     <div class="doc-group"><p class="label">Automate</p><div class="doc-cards"><a class="doc-card" href="../docs/cli/" data-search="cli and ci petri-check in the terminal and in ci: modes, flags, output formats and the github action. # cli and ci
 
 `petri-check` runs petri's diagnostics without an editor: in a terminal, in ci, or for an agent. it is the same rule engine as the extension, bundled into one file with no dependencies.
@@ -599,7 +593,7 @@ with credentials (`flagsmith.env`, `flagsmith_api_key_&lt;host&gt;`, or `flagsmi
   explain one with `npx -y petri-check@latest mcp` → `petri_rule`, or https://github.com/ivan825/petri/blob/main/docs/diagnostics.md.
 - `petri011` (no event storage) is a flagsmith write: ⛔ ask, then
   `echo '{&quot;warehouse_type&quot;:&quot;postgres&quot;,&quot;name&quot;:&quot;flagsmith database&quot;,&quot;config&quot;:{&quot;source&quot;:&quot;flagsmith_database&quot;}}' | flagsmith api api/v1/environments/&lt;env&gt;/warehouse-connections/ -x post --input - --jq .id`
-- re-run step 1 until there are no **e** lines. code fixes stay as local, reviewable changes (commit on a "><h3>Agent Skill</h3><p>An Agent Skill that does the whole job through the Flagsmith CLI, behind approval gates.</p></a></div></div>
+- re-run step 1 until there are no **e** lines. if the experiment hasn't started yet, don't start it (and "><h3>Agent Skill</h3><p>An Agent Skill that does the whole job through the Flagsmith CLI, behind approval gates.</p></a></div></div>
     <div class="doc-group"><p class="label">Reference</p><div class="doc-cards"><a class="doc-card" href="../docs/experiment/" data-search="the petri coffee experiment the experiment we ran with petri: pre-registration, traffic, results and the ground-truth check. # the petri coffee experiment
 
 an end-to-end a/b/n test on **self-hosted flagsmith**, set up, watched and finished from the editor with petri. this page is the write-up: what we decided before the data came in, how the traffic was produced, what flagsmith measured, and what we shipped.
@@ -763,6 +757,9 @@ follow [semantic versioning](https://semver.org/).
   flagsmith client. a decline means nothing is written, an approval means
   exactly the shown request is sent, and an unclassified new tool fails the
   build.
+- **launch gate**: before an experiment starts, petri runs the rules as if it
+  were running. if the code would record wrong or no data, the approval names
+  each file and line and the button reads &quot;start anyway&quot;.
 - **treatment lock (`petri013`)**: `petri.lock.json` records each running
   experiment's variants, split, metrics and a fingerprint of every code path
   serving it (written on start, released on completion; also `petri-check lock`
@@ -815,13 +812,7 @@ follow [semantic versioning](https://semver.org/).
   ([flagsmith#9128](https://github.com/flagsmith/flagsmith/issues/9128)), so
   the decision rule's srm check never fired. when flagsmith reports none,
   petri now runs its own chi-square test of exposures against the
-  configured split (100 exposures minimum). the tree view marks it
-  &quot;(petri)&quot;, and the copilot's report says which test it used.
-
-## 0.1.0 (2026-11-28)
-
-the first version: published on
-[github releases](https://github.com/ivan825/petri/releases/tag/v0.1."><h3>Changelog</h3><p>Every release and what changed.</p></a></div></div>
+  configured split (100 exposures minimum"><h3>Changelog</h3><p>Every release and what changed.</p></a></div></div>
     <p class="docs-empty" id="docsEmpty" hidden>No docs match. Try <a class="text-link" href="../docs/faq/">the FAQ</a>.</p>
   </div>
 </section>

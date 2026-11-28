@@ -100,6 +100,10 @@ Flagsmith client. A decline means nothing is written, an approval means
 exactly the shown request is sent, and an unclassified new tool fails the
 build.</p>
 </li>
+<li><p><strong>Launch gate</strong>: before an experiment starts, Petri runs the rules as if it
+were running. If the code would record wrong or no data, the approval names
+each file and line and the button reads &quot;Start anyway&quot;.</p>
+</li>
 <li><p><strong>Treatment lock (<code>PETRI013</code>)</strong>: <code>petri.lock.json</code> records each running
 experiment&#39;s variants, split, metrics and a fingerprint of every code path
 serving it (written on start, released on completion; also <code>petri-check lock</code>

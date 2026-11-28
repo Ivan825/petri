@@ -163,9 +163,7 @@ export class Store implements vscode.Disposable {
   async writeLock(ids?: number[]): Promise<number> {
     const uri = this.lockUri();
     if (!uri) return 0;
-    const cfg = vscode.workspace.getConfiguration("petri");
-    const uris = await vscode.workspace.findFiles(cfg.get<string>("include")!, cfg.get<string>("exclude"), 3000);
-    const files = await Promise.all(uris.map(async (u) => ({ path: vscode.workspace.asRelativePath(u, false), text: new TextDecoder().decode(await vscode.workspace.fs.readFile(u)) })));
+    const files = await this.workspaceFiles();
     await this.readLock();
     const keep = (this.lock?.experiments ?? []).filter((x) => ids ? !ids.includes(x.id) : false);
     const fresh = this.snapshot.experiments
@@ -176,6 +174,13 @@ export class Store implements vscode.Disposable {
     await this.readLock();
     this.changed.fire();
     return fresh.length;
+  }
+
+  /** Every source file Petri watches, with paths relative to the workspace. */
+  async workspaceFiles(): Promise<{ path: string; text: string }[]> {
+    const cfg = vscode.workspace.getConfiguration("petri");
+    const uris = await vscode.workspace.findFiles(cfg.get<string>("include")!, cfg.get<string>("exclude"), 3000);
+    return Promise.all(uris.map(async (u) => ({ path: vscode.workspace.asRelativePath(u, false), text: new TextDecoder().decode(await vscode.workspace.fs.readFile(u)) })));
   }
 
   /** A finished experiment no longer constrains its code: drop it from the lock. */
