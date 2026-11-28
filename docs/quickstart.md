@@ -9,7 +9,7 @@ curl -fsSL -o petri.vsix https://github.com/Ivan825/petri/releases/latest/downlo
 code --install-extension petri.vsix
 ```
 
-In Cursor, VSCodium or Windsurf, search **Petri** in Extensions instead (Open VSX). To build from source: `git clone https://github.com/Ivan825/petri && cd petri/extension && npm ci && npm run package`. To hack on it, open `extension/` in VS Code and press F5.
+Cursor, VSCodium and Windsurf take the same file (**Install from VSIX…**). To build from source: `git clone https://github.com/Ivan825/petri && cd petri/extension && npm ci && npm run package`. To hack on it, open `extension/` in VS Code and press F5.
 
 For the steps below, also clone the repo for the demo shop: `git clone https://github.com/Ivan825/petri && cd petri`.
 

@@ -88,7 +88,7 @@ curl -fsSL -o petri.vsix https://github.com/Ivan825/petri/releases/latest/downlo
 
 Or download [`petri.vsix`](https://github.com/Ivan825/petri/releases/latest) and use **Extensions → ⋯ → Install from VSIX…**.
 
-**Cursor, VSCodium, Windsurf, Gitpod**: search **Petri** in Extensions ([Open VSX](https://open-vsx.org/extension/ivan825/petri)).
+**Cursor, VSCodium, Windsurf**: the same `petri.vsix` works. Use **Extensions → ⋯ → Install from VSIX…**, or `cursor --install-extension petri.vsix`.
 
 **CLI / CI**: `npx petri-check .`, or the [GitHub Action](#use-it-in-ci).
 
