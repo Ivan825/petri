@@ -75,7 +75,7 @@
     <p class="crumbs"><a href="../../docs/">docs</a> / reference</p>
     <h1 class="doc-title">The Petri Coffee experiment</h1>
     <p class="doc-summary">The experiment we ran with Petri: pre-registration, traffic, results and the ground-truth check.</p>
-    <details class="toc-mobile"><summary>On this page</summary><ul><li class="d2"><a href="#pre-registration">Pre-registration</a></li><li class="d2"><a href="#how-the-traffic-is-produced">How the traffic is produced</a></li><li class="d2"><a href="#problems-petri-caught-while-setting-it-up">Problems Petri caught while setting it up</a></li><li class="d2"><a href="#interim-look-not-a-decision">Interim look (not a decision)</a></li><li class="d2"><a href="#final-results">Final results</a></li><li class="d2"><a href="#decision">Decision</a></li><li class="d2"><a href="#reproduce">Reproduce</a></li></ul></details>
+    <details class="toc-mobile"><summary>On this page</summary><ul><li class="d2"><a href="#pre-registration">Pre-registration</a></li><li class="d2"><a href="#how-the-traffic-is-produced">How the traffic is produced</a></li><li class="d2"><a href="#problems-petri-caught-while-setting-it-up">Problems Petri caught while setting it up</a></li><li class="d2"><a href="#interim-look-not-a-decision">Interim look (not a decision)</a></li><li class="d2"><a href="#interim-results-at-submission-before-the-pre-registered-stop">Interim results (at submission, before the pre-registered stop)</a></li><li class="d2"><a href="#decision-not-yet-taken">Decision (not yet taken)</a></li><li class="d2"><a href="#reproduce">Reproduce</a></li></ul></details>
     <div class="doc" id="doc-body">
 <p>An end-to-end A/B/n test on <strong>self-hosted Flagsmith</strong>, set up, watched and finished from the editor with Petri. This page is the write-up: what we decided before the data came in, how the traffic was produced, what Flagsmith measured, and what we shipped.</p>
 <h2 id="pre-registration"><a class="anchor" href="#pre-registration" aria-hidden="true">#</a>Pre-registration</h2>
@@ -174,10 +174,52 @@
 </tr>
 </tbody></table></div>
 <p>Note the +111% point estimate against a true +39%. That&#39;s what calling a winner after half an hour looks like, and why the rule waits for 95%.</p>
-<h2 id="final-results"><a class="anchor" href="#final-results" aria-hidden="true">#</a>Final results</h2>
-<p><em>To be filled in at the freeze (Nov 29, ~13:00 IST) by running <code>node demo-app/report.mjs --recompute</code>.</em></p>
-<h2 id="decision"><a class="anchor" href="#decision" aria-hidden="true">#</a>Decision</h2>
-<p><em>To be filled in at the freeze: the verdict, the rollout done from Petri, and the losing code path removed (link to the commit).</em></p>
+<h2 id="interim-results-at-submission-before-the-pre-registered-stop"><a class="anchor" href="#interim-results-at-submission-before-the-pre-registered-stop" aria-hidden="true">#</a>Interim results (at submission, before the pre-registered stop)</h2>
+<p>We submitted before the stop we pre-registered (29 Nov, 13:00 IST), so these are <strong>interim</strong> numbers: the last results Flagsmith computed, on 28 Nov (snapshot at 17:23 IST), from 2,028 shoppers. The experiment keeps running to its stop.</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Arm</th>
+<th align="right">Shoppers</th>
+<th align="right">Checkout conversion</th>
+<th align="right">Lift vs control</th>
+<th align="right">95% interval</th>
+<th align="right">Chance to beat control</th>
+<th align="right">Revenue per shopper</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>control</td>
+<td align="right">648</td>
+<td align="right">8.0%</td>
+<td align="right">—</td>
+<td align="right">—</td>
+<td align="right">—</td>
+<td align="right">₹50.8</td>
+</tr>
+<tr>
+<td>free_shipping</td>
+<td align="right">671</td>
+<td align="right">12.1%</td>
+<td align="right"><strong>+50.4%</strong></td>
+<td align="right">+0.6% … +100.3%</td>
+<td align="right"><strong>98%</strong></td>
+<td align="right">₹81.8 (+61%)</td>
+</tr>
+<tr>
+<td>arrives_tomorrow</td>
+<td align="right">709</td>
+<td align="right">9.3%</td>
+<td align="right">+16.0%</td>
+<td align="right">−24.3% … +56.3%</td>
+<td align="right">78%</td>
+<td align="right">₹63.3 (+25%)</td>
+</tr>
+</tbody></table></div>
+<p>Traffic split p = 0.244 (Petri&#39;s χ², since Flagsmith reports none while running): healthy. Expected loss if free shipping is actually worse: 0.23% of checkout conversion.</p>
+<p><strong>Against the ground truth.</strong> The true lifts are +38.9% for free shipping and +8.9% for arrives tomorrow. Both lie inside their intervals, and the leading arm is the one that&#39;s truly best. The point estimate for free shipping (+50%) is still above the truth, as you&#39;d expect from an interim look; at the 30-minute look it was +111%.</p>
+<h2 id="decision-not-yet-taken"><a class="anchor" href="#decision-not-yet-taken" aria-hidden="true">#</a>Decision (not yet taken)</h2>
+<p>Petri&#39;s verdict is <code>SHIP free_shipping</code>, marked <strong>provisional</strong> because the pre-registered stop hasn&#39;t been reached: <code>wait: the planned stop isn&#39;t reached, so this SHIP is provisional; don&#39;t complete yet.</code> The peek-safe sequential test agrees it&#39;s too early (p = 0.110). Flagsmith&#39;s dashboard already says &quot;Winner Probability Confirmed&quot;. So we haven&#39;t completed the experiment: deciding before the stop is the peeking this whole project argues against. The ship-and-clean-up flow is shown in the <a href="https://github.com/Ivan825/petri/blob/main/docs/SUBMISSION.md" rel="noopener">demo video</a> on a development environment.</p>
 <h2 id="reproduce"><a class="anchor" href="#reproduce" aria-hidden="true">#</a>Reproduce</h2>
 <div class="code-block"><div class="code-label">sh<button class="copy" type="button">copy</button></div><pre><code>docker compose -f selfhost/docker-compose.yml up -d          # Flagsmith with experimentation
 cd demo-app &amp;&amp; npm ci
@@ -192,7 +234,7 @@ FLAGSMITH_API_KEY=&lt;org key&gt; FLAGSMITH_ENVIRONMENT_KEY=&lt;env key&gt; node
       <a class="next" href="../../docs/gitops/"><span>next →</span>Experiments as pull requests</a>
     </nav>
   </article>
-  <aside class="docs-toc"><nav class="sticky" aria-label="On this page"><p>On this page</p><ul><li class="d2"><a href="#pre-registration">Pre-registration</a></li><li class="d2"><a href="#how-the-traffic-is-produced">How the traffic is produced</a></li><li class="d2"><a href="#problems-petri-caught-while-setting-it-up">Problems Petri caught while setting it up</a></li><li class="d2"><a href="#interim-look-not-a-decision">Interim look (not a decision)</a></li><li class="d2"><a href="#final-results">Final results</a></li><li class="d2"><a href="#decision">Decision</a></li><li class="d2"><a href="#reproduce">Reproduce</a></li></ul></nav></aside>
+  <aside class="docs-toc"><nav class="sticky" aria-label="On this page"><p>On this page</p><ul><li class="d2"><a href="#pre-registration">Pre-registration</a></li><li class="d2"><a href="#how-the-traffic-is-produced">How the traffic is produced</a></li><li class="d2"><a href="#problems-petri-caught-while-setting-it-up">Problems Petri caught while setting it up</a></li><li class="d2"><a href="#interim-look-not-a-decision">Interim look (not a decision)</a></li><li class="d2"><a href="#interim-results-at-submission-before-the-pre-registered-stop">Interim results (at submission, before the pre-registered stop)</a></li><li class="d2"><a href="#decision-not-yet-taken">Decision (not yet taken)</a></li><li class="d2"><a href="#reproduce">Reproduce</a></li></ul></nav></aside>
 </div>
 </main>
 

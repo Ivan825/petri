@@ -77,7 +77,7 @@
   <div class="wrap">
     <p class="label"><b>04</b> · Results so far</p>
     <h2>Both true effects inside Flagsmith's intervals.</h2>
-    <span class="interim">● interim · 28 Nov 2026, 17:23 IST · 2,028 shoppers · final numbers after the 29 Nov freeze</span>
+    <span class="interim">● interim · 28 Nov 2026, 17:23 IST · 2,028 shoppers · submitted before the pre-registered stop</span>
     <div class="table-wrap">
       <table>
         <thead><tr><th>Arm</th><th class="num">Shoppers</th><th class="num">True rate</th><th class="num">Measured</th><th class="num">True lift</th><th>Measured lift (95%)</th><th class="num">Chance to win</th><th class="num">Expected loss</th><th>Truth inside?</th></tr></thead>
@@ -98,12 +98,12 @@
 
 <section class="section" id="next">
   <div class="wrap">
-    <p class="label"><b>05</b> · At the freeze</p>
-    <h2>What happens on 29 Nov at 13:00 IST.</h2>
+    <p class="label"><b>05</b> · The decision</p>
+    <h2>Not taken yet, on purpose.</h2>
     <ol class="timeline">
-      <li><b>Stop the traffic</b><span>The simulator stops; the last events are flushed and land.</span></li>
-      <li><b>Recompute and apply the rule once</b><span>Final results from Flagsmith, the verdict from Petri's rule, and the ground-truth check, written into the write-up.</span></li>
-      <li><b>Complete from the editor</b><span>Roll out the winner through an approved request, then remove the losing code paths in one approved diff, and link the commit.</span></li>
+      <li><b>Submitted before the stop</b><span>We submitted before the pre-registered stop (29 Nov, 13:00 IST), so every number here is interim and the experiment keeps running.</span></li>
+      <li><b>Petri says: provisional</b><span>The verdict is SHIP free_shipping, but Petri marks it provisional until the stop, and the peek-safe sequential test says not yet (p = 0.110). Flagsmith's banner already says "confirmed".</span></li>
+      <li><b>Ground truth, so far</b><span>Both true lifts (+38.9%, +8.9%) lie inside Petri's intervals, and the leader is the truly best arm. Completing early would be the peeking we measured: 36.5% false ships.</span></li>
     </ol>
   </div>
 </section>

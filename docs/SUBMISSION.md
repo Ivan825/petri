@@ -46,7 +46,8 @@ See [docs/experiment.md](experiment.md) for the full write-up and screenshots.
 - **Pre-registered stop, enforced by the tool:** `demo-app/petri.lock.json` records the 13:00 IST stop. Until then, Petri reports `SHIP free_shipping … wait: the planned stop isn't reached, so this SHIP is provisional`, while Flagsmith's dashboard already says "Winner Probability Confirmed".
 - **Pre-registered rule:** ship at ≥95% chance to beat control on the primary metric, with no guardrail >80% likely hurt, no SRM (p < 0.001) and no phantom arms. One look at the freeze, no peeking decisions. Power calculation: ~1,200 per arm for 9% → 12.5%.
 - **Traffic:** simulated shoppers that are real HTTP visitors through the real SDK path on self-hosted Flagsmith (assignment, exposure, events). Only the buy decision is random, with known true rates, so we can check whether the pipeline recovered the truth.
-- **Results:** _filled at the freeze from `demo-app/report.mjs`._
+- **Results (interim, submitted before the pre-registered 13:00 stop):** 2,028 shoppers. `free_shipping` +50.4% on checkout conversion (95% interval +0.6% to +100.3%, 98% to beat control, expected loss 0.23%), revenue per shopper +61%; `arrives_tomorrow` +16.0% (−24.3% to +56.3%, 78%). Split healthy (p = 0.244). Both true lifts (+38.9%, +8.9%) lie inside their intervals, and the leader is the truly best arm.
+- **Decision:** not taken yet, on purpose. Petri's verdict is SHIP `free_shipping`, marked provisional until the pre-registered stop, and the sequential test says not yet (p = 0.110). Completing it early would be the peeking we measured above. [Full write-up](experiment.md#interim-results-at-submission-before-the-pre-registered-stop).
 
 ## Track 2: CLI, API or MCP? What job, how much time saved, where does a human approve?
 

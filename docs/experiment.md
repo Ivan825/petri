@@ -48,13 +48,23 @@ Fourteen minutes after the start, with 519 shoppers (an initial burst, then the 
 
 Note the +111% point estimate against a true +39%. That's what calling a winner after half an hour looks like, and why the rule waits for 95%.
 
-## Final results
+## Interim results (at submission, before the pre-registered stop)
 
-_To be filled in at the freeze (Nov 29, ~13:00 IST) by running `node demo-app/report.mjs --recompute`._
+We submitted before the stop we pre-registered (29 Nov, 13:00 IST), so these are **interim** numbers: the last results Flagsmith computed, on 28 Nov (snapshot at 17:23 IST), from 2,028 shoppers. The experiment keeps running to its stop.
 
-## Decision
+| Arm | Shoppers | Checkout conversion | Lift vs control | 95% interval | Chance to beat control | Revenue per shopper |
+|---|---:|---:|---:|---:|---:|---:|
+| control | 648 | 8.0% | — | — | — | ₹50.8 |
+| free_shipping | 671 | 12.1% | **+50.4%** | +0.6% … +100.3% | **98%** | ₹81.8 (+61%) |
+| arrives_tomorrow | 709 | 9.3% | +16.0% | −24.3% … +56.3% | 78% | ₹63.3 (+25%) |
 
-_To be filled in at the freeze: the verdict, the rollout done from Petri, and the losing code path removed (link to the commit)._
+Traffic split p = 0.244 (Petri's χ², since Flagsmith reports none while running): healthy. Expected loss if free shipping is actually worse: 0.23% of checkout conversion.
+
+**Against the ground truth.** The true lifts are +38.9% for free shipping and +8.9% for arrives tomorrow. Both lie inside their intervals, and the leading arm is the one that's truly best. The point estimate for free shipping (+50%) is still above the truth, as you'd expect from an interim look; at the 30-minute look it was +111%.
+
+## Decision (not yet taken)
+
+Petri's verdict is `SHIP free_shipping`, marked **provisional** because the pre-registered stop hasn't been reached: `wait: the planned stop isn't reached, so this SHIP is provisional; don't complete yet.` The peek-safe sequential test agrees it's too early (p = 0.110). Flagsmith's dashboard already says "Winner Probability Confirmed". So we haven't completed the experiment: deciding before the stop is the peeking this whole project argues against. The ship-and-clean-up flow is shown in the [demo video](SUBMISSION.md) on a development environment.
 
 ## Reproduce
 
