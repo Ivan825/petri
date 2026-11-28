@@ -44,6 +44,7 @@ const TOOLS = [
 // gets it right first time and then proves it. (Agents given only a vendor prompt
 // often wire experiments that run and measure nothing.)
 const CHECKLIST = [
+  "Use a Flagsmith SDK with the experiment API: `@flagsmith/nodejs` ≥ 9.1.0 on the server, `@flagsmith/flagsmith` ≥ 12.1.0 in the browser; the legacy `flagsmith` / `flagsmith-nodejs` packages have none (PETRI016).",
   "Initialise the server SDK with `enableEvents: true` and close it (or flushEvents()) on shutdown (PETRI007, PETRI008).",
   "On self-hosted Flagsmith, also set `eventProcessorConfig.eventsApiUrl` to your server's `/api/` URL, or every event goes to Flagsmith Cloud (PETRI012).",
   "Read the flag with `getExperimentFlag(flag, identity)` exactly where the variant is rendered, never `getValue`/`hasFeature`, which record no exposure (PETRI005).",
