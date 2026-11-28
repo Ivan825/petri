@@ -33,7 +33,7 @@ A VS Code extension for <b>self-hosted Flagsmith</b>. It turns a selection into 
 
 | 12 | 56 s · 4 approvals | 0 | 3 ways in |
 |:---:|:---:|:---:|:---:|
-| experiment bugs caught **as you type**, each with a fix | from a one-line idea to a **running experiment**, every write approved | Flagsmith writes without your approval | [VS Code](#install) · [Open VSX](https://open-vsx.org/extension/ivan825/petri) · [`npx petri-check`](https://www.npmjs.com/package/petri-check) / [Action](#use-it-in-ci) |
+| experiment bugs caught **as you type**, each with a fix | from a one-line idea to a **running experiment**, every write approved | changes to flags, experiments or code without your approval | [VS Code](#install) · [Open VSX](https://open-vsx.org/extension/ivan825/petri) · [`npx petri-check`](https://www.npmjs.com/package/petri-check) / [Action](#use-it-in-ci) |
 
 ---
 
