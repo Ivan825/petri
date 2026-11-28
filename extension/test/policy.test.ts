@@ -28,11 +28,11 @@ const WRITES: Record<string, Record<string, unknown>> = {
   propose_code_edit: { path: "server.mjs", new_content: "// edited", summary: "s" },
 };
 
-function world(approve: boolean, files: { path: string; text: string }[] = []) {
+function world(approve: boolean, files: { path: string; text: string }[] = [], opts: { envName?: string; lock?: unknown } = {}) {
   const calls: { method: string; path: string; body?: unknown }[] = [];
   const approved: string[] = [];
   const asked: string[] = [];
-  const shown: { warning?: string; approveLabel?: string }[] = [];
+  const shown: { warning?: string; approveLabel?: string; title?: string }[] = [];
   const client = new FlagsmithClient("http://flags.test/api/v1", "org.key");
   client.request = async (method: string, path: string, body?: unknown) => {
     calls.push({ method, path, body });
@@ -43,12 +43,13 @@ function world(approve: boolean, files: { path: string; text: string }[] = []) {
   const store = {
     snapshot: { features: [feature], states: new Map(), metrics: [{ id: 3, name: "Checkout", aggregation: "occurrence", direction: "up", definition: { event: "checkout_completed" } }],
       experiments: [{ id: 5, feature: 1, name: "CTA", hypothesis: "h", status: "running", metrics: [], started_at: "x", experiment_rollout: null }], results: new Map(), warehouseEnabled: true, trackedEvents: new Set() },
-    requireSelection: () => ({ project: { id: 1, name: "P" }, environment: { api_key: "ENV", name: "Development" } }),
+    requireSelection: () => ({ project: { id: 1, name: "P" }, environment: { api_key: "ENV", name: opts.envName ?? "Development" } }),
+    lock: opts.lock ?? null,
     requireClient: () => client, refresh: async () => {}, scanWorkspaceEvents: async () => {}, workspaceFiles: async () => files,
   };
   const key = (m: string, p: string, b?: unknown) => `${m} ${p} ${JSON.stringify(b ?? null)}`;
   const approvals = {
-    approveRequest: async (o: { request: { method: string; path: string; body?: unknown }; warning?: string; approveLabel?: string }) => { shown.push({ warning: o.warning, approveLabel: o.approveLabel }); const k = key(o.request.method, o.request.path, o.request.body); asked.push(k); if (approve) approved.push(k); return approve; },
+    approveRequest: async (o: { request: { method: string; path: string; body?: unknown }; warning?: string; approveLabel?: string; title: string }) => { shown.push({ warning: o.warning, approveLabel: o.approveLabel, title: o.title }); const k = key(o.request.method, o.request.path, o.request.body); asked.push(k); if (approve) approved.push(k); return approve; },
     approveEdit: async () => { asked.push("edit"); return approve; },
   };
   const ops = new Operations(store, approvals);
@@ -96,4 +97,19 @@ test("launch gate: starting an experiment whose code would measure nothing says 
   await ok.tools.run("start_experiment", { experiment_id: 5, reason: "r" }).catch(() => undefined);
   assert.equal(ok.shown[0].warning, undefined);
   assert.equal(ok.shown[0].approveLabel, "Start experiment");
+});
+
+test("production guard: every write to a production environment says so", async () => {
+  const w = world(false, [], { envName: "Production" });
+  await w.tools.run("pause_experiment", { experiment_id: 5, reason: "r" }).catch(() => undefined);
+  assert.match(w.shown[0].title ?? "", /^\[PRODUCTION\] Pause experiment/);
+  assert.match(w.shown[0].warning ?? "", /changes the Production environment: real users are affected/);
+});
+
+test("completing before the pre-registered stop is labelled early, never silent", async () => {
+  const lock = { version: 1, experiments: [{ id: 5, name: "CTA", flag: "checkout_cta", code: [], variants: {}, split: {}, metrics: [], plannedStop: { at: new Date(Date.now() + 6 * 3_600_000).toISOString() } }] };
+  const w = world(false, [], { lock });
+  await w.tools.run("complete_experiment", { experiment_id: 5, decision: "variant", variant_key: "free_shipping", reason: "r" }).catch(() => undefined);
+  assert.equal(w.shown[0].approveLabel, "Complete early");
+  assert.match(w.shown[0].warning ?? "", /Deciding before the pre-registered stop \(pre-registered: stops .*left\)/);
 });

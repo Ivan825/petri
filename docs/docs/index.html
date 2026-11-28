@@ -805,6 +805,11 @@ follow [semantic versioning](https://semver.org/).
 
 ### added
 
+- **production guard**: every flagsmith write to an environment named like
+  production is titled `[production]` and warns that real users are affected.
+- **early decisions are labelled**: completing before the pre-registered stop
+  shows a warning and a **complete early** button, and the decision memory
+  records that it was decided early.
 - **verified edits**: after an approved copilot edit (such as removing the
   losing code), petri runs the project's tests (`petri.verifycommand` or
   `npm test`) and restores the file if they fail.
@@ -867,14 +872,7 @@ extension only; the `petri-check` cli is unchanged at 0.1.3.
   gated completion with the flagsmith cli → `flagsmith evaluate` check →
   gated cleanup.
 - **`petri-check experiments`** (one line per experiment with the verdict,
-  interval, chance to win, expected loss, srm and the `rollout_variant` id)
-  and **`--format brief`** (one short line per finding), for agents.
-- **mcp server**: `npx petri-check mcp` gives any coding agent three
-  read-only tools: `petri_check`, `petri_experiments` (results, srm, expected
-  loss and petri's verdict) and `petri_rule`. no tool changes flagsmith or
-  code.
-
-### fi"><h3>Changelog</h3><p>Every release and what changed.</p></a></div></div>
+  interval, chance to win, expected los"><h3>Changelog</h3><p>Every release and what changed.</p></a></div></div>
     <p class="docs-empty" id="docsEmpty" hidden>No docs match. Try <a class="text-link" href="../docs/faq/">the FAQ</a>.</p>
   </div>
 </section>

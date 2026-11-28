@@ -25,6 +25,7 @@
         <li>Declining stops that step. The copilot is told not to retry, and asks what to change instead.</li>
         <li>Completing against the decision rule, or with no results yet, shows a warning in the approval.</li>
         <li>The one call that runs without approval asks Flagsmith to recompute results. It changes nothing users see.</li>
+        <li><b>Production guard:</b> writes to a production environment are titled <code>[PRODUCTION]</code> and say real users are affected. Completing before a pre-registered stop reads <b>Complete early</b>, and is recorded that way.</li>
         <li><b>Verified edits:</b> after an approved code edit, Petri runs the project's own tests. If they fail, it restores the file and tells the copilot why.</li>
         <li><b>Launch gate:</b> starting an experiment first runs the rules as if it were already running. If the code would record wrong or no data, the approval names each file and line, and the button reads "Start anyway".</li>
         <li>This is code, not a prompt, and it's tested: <a href="https://github.com/Ivan825/petri/blob/main/extension/test/policy.test.ts">policy.test.ts</a> runs every copilot tool against a recording Flagsmith client. A decline sends nothing, an approval sends exactly the request shown, and a new tool fails the build until it's classified.</li>

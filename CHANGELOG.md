@@ -8,6 +8,11 @@ follow [Semantic Versioning](https://semver.org/).
 
 ### Added
 
+- **Production guard**: every Flagsmith write to an environment named like
+  production is titled `[PRODUCTION]` and warns that real users are affected.
+- **Early decisions are labelled**: completing before the pre-registered stop
+  shows a warning and a **Complete early** button, and the decision memory
+  records that it was decided early.
 - **Verified edits**: after an approved copilot edit (such as removing the
   losing code), Petri runs the project's tests (`petri.verifyCommand` or
   `npm test`) and restores the file if they fail.

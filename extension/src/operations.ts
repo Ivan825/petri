@@ -20,6 +20,11 @@ export class Operations {
   private get client() { return this.store.requireClient(); }
 
   private async write<T>(actor: Actor, title: string, request: PlannedRequest, extra: { why?: string; warning?: string; approveLabel?: string } = {}): Promise<T> {
+    // Production guard: say so in the title and the warning, every time.
+    if (/prod/i.test(this.env.name)) {
+      title = `[${this.env.name.toUpperCase()}] ${title}`;
+      extra = { ...extra, warning: [`This changes the ${this.env.name} environment: real users are affected.`, extra.warning].filter(Boolean).join(" ") };
+    }
     const ok = await this.approvals.approveRequest({ actor, title, request, ...extra });
     if (!ok) throw new Declined(title);
     const result = await this.client.send<T>(request);
@@ -192,14 +197,19 @@ export class Operations {
       (decision === "control" && (recommendation.verdict === "keep_control" || recommendation.verdict === "keep_running"))
     );
     const outcome = decision === "variant" ? `serve “${variantKey}” to everyone` : decision === "control" ? "keep serving control" : "turn the flag off";
+    // Pre-registered stop: deciding before it is allowed, but never silently.
+    const results = this.store.snapshot.results.get(id);
+    const n = results ? (summarise(results, e, this.store.snapshot.metrics)[0]?.arms.reduce((s, a) => s + a.n, 0) ?? 0) : 0;
+    const stop = stopProgress(this.store.lock?.experiments.find((x) => x.id === id), n);
+    const early = stop && !stop.reached ? `Deciding before the pre-registered stop (${stop.text}). Results that look decisive early are often noise; this will be recorded as an early decision.` : undefined;
     // Capture the evidence now: after completion the results describe a finished experiment.
-    const record = feature ? decisionRecord(e, feature, this.store.snapshot.metrics, this.store.snapshot.results.get(id) ?? null, decision, variantKey) : null;
+    const record = feature ? { ...decisionRecord(e, feature, this.store.snapshot.metrics, this.store.snapshot.results.get(id) ?? null, decision, variantKey), ...(early ? { early: stop!.text } : {}) } : null;
     const done = await this.write<Experiment>(actor, `Complete “${e.name}” and ${outcome}`, this.client.plan.complete(this.env.api_key, id, decision, variantId), {
       why,
-      warning: disagrees
+      warning: [disagrees
         ? `This goes against Petri's decision rule (${recommendation!.verdict}${recommendation!.variantKey ? ` ${recommendation!.variantKey}` : ""}): ${recommendation!.reasons.join(" ")}`
-        : !recommendation && decision === "variant" ? "This experiment has no results yet, so no data supports shipping a variant." : undefined,
-      approveLabel: decision === "variant" ? `Ship ${variantKey}` : "Complete",
+        : !recommendation && decision === "variant" ? "This experiment has no results yet, so no data supports shipping a variant." : "", early ?? ""].filter(Boolean).join(" ") || undefined,
+      approveLabel: early ? "Complete early" : decision === "variant" ? `Ship ${variantKey}` : "Complete",
     });
     await this.store.unlock?.(id).catch(() => undefined);
     if (record) await this.store.recordDecision?.(record).catch(() => undefined);

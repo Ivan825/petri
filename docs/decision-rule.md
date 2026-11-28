@@ -53,4 +53,4 @@ Deciding early on a good-looking number is how experiments lie. Flagsmith's dash
 npx petri-check lock . --stop-at 2026-11-29T13:00+05:30 --stop-n 3600   # or: Petri: Pre-register When to Decide
 ```
 
-From then on the CodeLens shows progress (`⏱ pre-registered: 2,028 / 3,600 users, stops 29 Nov 13:00 (17 h left)`), and the copilot and `petri-check experiments` mark a SHIP before the stop as **provisional**: *"wait: the planned stop isn't reached… don't complete yet."* It's display only. The rule's thresholds don't change, and you can still complete.
+From then on the CodeLens shows progress (`⏱ pre-registered: 2,028 / 3,600 users, stops 29 Nov 13:00 (17 h left)`), and the copilot and `petri-check experiments` mark a SHIP before the stop as **provisional**: *"wait: the planned stop isn't reached… don't complete yet."* The rule's thresholds don't change. Completing before the stop is still possible, but never silent: the approval says you're deciding early and the button reads **Complete early**. The decision memory then carries *"decided before its pre-registered stop"* for good.

@@ -83,6 +83,11 @@ follow <a href="https://semver.org/" rel="noopener">Semantic Versioning</a>.</p>
 <h2 id="unreleased"><a class="anchor" href="#unreleased" aria-hidden="true">#</a>Unreleased</h2>
 <h3 id="added"><a class="anchor" href="#added" aria-hidden="true">#</a>Added</h3>
 <ul>
+<li><strong>Production guard</strong>: every Flagsmith write to an environment named like
+production is titled <code>[PRODUCTION]</code> and warns that real users are affected.</li>
+<li><strong>Early decisions are labelled</strong>: completing before the pre-registered stop
+shows a warning and a <strong>Complete early</strong> button, and the decision memory
+records that it was decided early.</li>
 <li><strong>Verified edits</strong>: after an approved copilot edit (such as removing the
 losing code), Petri runs the project&#39;s tests (<code>petri.verifyCommand</code> or
 <code>npm test</code>) and restores the file if they fail.</li>

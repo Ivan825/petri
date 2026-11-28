@@ -59,6 +59,8 @@ export interface Decision {
   chanceToWin: number | null;
   expectedLoss: number | null;
   n: number;
+  /** Set when it was decided before its pre-registered stop. */
+  early?: string;
 }
 
 // ---- code regions
@@ -271,7 +273,7 @@ export function describeEvidence(d: Decision): string {
   const stats = d.lift !== null && d.decision === "variant"
     ? `: ${fmtLift(d.lift)} ${d.metric.toLowerCase()} [${fmtLift(d.ciLow ?? 0)} … ${fmtLift(d.ciHigh ?? 0)}], ${Math.round((d.chanceToWin ?? 0) * 100)}% to beat control, ${d.n.toLocaleString("en-IN")} users`
     : d.n ? ` after ${d.n.toLocaleString("en-IN")} users` : "";
-  return `Decided by experiment “${d.name}” on ${day}, ${verb}${stats}`;
+  return `Decided by experiment “${d.name}” on ${day}, ${verb}${stats}${d.early ? " (decided before its pre-registered stop)" : ""}`;
 }
 
 /** Lines whose string literals are a decided value: the code that experiment decided. */
