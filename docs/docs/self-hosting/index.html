@@ -1,0 +1,161 @@
+<!doctype html>
+<html lang="en" data-root="../../">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Self-hosting Flagsmith for experiments · Petri</title>
+<meta name="description" content="Run Flagsmith with experimentation, store events, and point the SDK's events at your server.">
+<meta property="og:title" content="Self-hosting Flagsmith for experiments · Petri">
+<meta property="og:description" content="Run Flagsmith with experimentation, store events, and point the SDK's events at your server.">
+<meta property="og:image" content="https://ivan825.github.io/petri/media/results.jpg">
+<meta name="theme-color" content="#09090b">
+<link rel="icon" href="../../playground/logo-dark.svg">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700&family=Geist+Mono:wght@400;500;600;700&display=swap">
+<link rel="stylesheet" href="../../site.css?v=7">
+<script>(function () { var t = localStorage.getItem("petri-theme"); if (t === "dark" || t === "light") document.documentElement.dataset.theme = t; })();</script>
+</head>
+<body>
+
+<!-- site:nav -->
+<header class="nav">
+  <div class="wrap">
+    <a class="brand" href="../../" aria-label="Petri home">
+      <img class="logo-for-dark" src="../../playground/logo-dark.svg" alt="Petri" width="80" height="26">
+      <img class="logo-for-light" src="../../playground/logo-light.svg" alt="Petri" width="80" height="26">
+    </a>
+    <nav class="links" aria-label="Sections">
+      <a href="../../how-it-works/">How it works</a>
+      <a href="../../playground/">Playground</a>
+      <a href="../../experiment/">Experiment</a>
+      <a href="../../install/">Install</a>
+      <a href="../../trust/">Trust</a>
+      <a href="../../docs/" aria-current="page">Docs</a>
+    </nav>
+    <div class="actions">
+      <button class="theme" type="button" id="theme" aria-label="Colour theme"><span aria-hidden="true">◐</span> <span id="themeLabel">Auto</span></button>
+      <a class="btn secondary small gh" href="https://github.com/Ivan825/petri">GitHub</a>
+      <a class="btn primary small" href="../../install/">Install</a>
+      <button class="menu" type="button" id="menu" aria-label="Menu" aria-expanded="false" aria-controls="mobileNav">☰</button>
+    </div>
+  </div>
+  <nav class="mobile-nav" id="mobileNav" aria-label="Sections" hidden>
+    <a href="../../how-it-works/">How it works</a><a href="../../playground/">Playground</a><a href="../../experiment/">Experiment</a><a href="../../install/">Install</a><a href="../../trust/">Trust</a><a href="../../docs/" aria-current="page">Docs</a>
+    <a href="https://github.com/Ivan825/petri">GitHub</a>
+  </nav>
+</header>
+<!-- /site:nav -->
+
+<main id="top">
+<div class="wrap docs-layout">
+  <aside class="docs-side"><div class="sticky"><nav aria-label="Docs" class="docs-nav">
+  <a class="docs-home" href="../../docs/">~/docs</a>
+  <p class="docs-group">Get started</p>
+  <ul><li><a href="../../docs/quickstart/">Quick start</a></li><li><a href="../../docs/configuration/">Configuration</a></li><li><a href="../../docs/self-hosting/" aria-current="page" class="active">Self-hosting Flagsmith for experiments</a></li></ul>
+  <p class="docs-group">Use Petri</p>
+  <ul><li><a href="../../docs/diagnostics/">Diagnostics</a></li><li><a href="../../docs/decision-rule/">The decision rule</a></li><li><a href="../../docs/copilot/">Experiment Copilot</a></li></ul>
+  <p class="docs-group">Automate</p>
+  <ul><li><a href="../../docs/cli/">CLI and CI</a></li><li><a href="../../docs/mcp/">MCP server</a></li><li><a href="../../docs/agent-skill/">Agent Skill</a></li></ul>
+  <p class="docs-group">Reference</p>
+  <ul><li><a href="../../docs/experiment/">The Petri Coffee experiment</a></li><li><a href="../../docs/faq/">FAQ and troubleshooting</a></li><li><a href="../../docs/changelog/">Changelog</a></li></ul>
+</nav></div></aside>
+  <article class="docs-main">
+    <details class="docs-mobile"><summary>All docs</summary><nav aria-label="Docs" class="docs-nav">
+  <a class="docs-home" href="../../docs/">~/docs</a>
+  <p class="docs-group">Get started</p>
+  <ul><li><a href="../../docs/quickstart/">Quick start</a></li><li><a href="../../docs/configuration/">Configuration</a></li><li><a href="../../docs/self-hosting/" aria-current="page" class="active">Self-hosting Flagsmith for experiments</a></li></ul>
+  <p class="docs-group">Use Petri</p>
+  <ul><li><a href="../../docs/diagnostics/">Diagnostics</a></li><li><a href="../../docs/decision-rule/">The decision rule</a></li><li><a href="../../docs/copilot/">Experiment Copilot</a></li></ul>
+  <p class="docs-group">Automate</p>
+  <ul><li><a href="../../docs/cli/">CLI and CI</a></li><li><a href="../../docs/mcp/">MCP server</a></li><li><a href="../../docs/agent-skill/">Agent Skill</a></li></ul>
+  <p class="docs-group">Reference</p>
+  <ul><li><a href="../../docs/experiment/">The Petri Coffee experiment</a></li><li><a href="../../docs/faq/">FAQ and troubleshooting</a></li><li><a href="../../docs/changelog/">Changelog</a></li></ul>
+</nav></details>
+    <p class="crumbs"><a href="../../docs/">docs</a> / get started</p>
+    <h1 class="doc-title">Self-hosting Flagsmith for experiments</h1>
+    <p class="doc-summary">Run Flagsmith with experimentation, store events, and point the SDK's events at your server.</p>
+    <details class="toc-mobile"><summary>On this page</summary><ul><li class="d2"><a href="#zero-clicks">Zero clicks</a></li><li class="d2"><a href="#1-run-flagsmith-with-experimentation-enabled">1. Run Flagsmith with experimentation enabled</a></li><li class="d2"><a href="#2-store-events-for-the-environment">2. Store events for the environment</a></li><li class="d2"><a href="#3-point-the-sdks-events-at-your-server">3. Point the SDK's events at your server</a></li><li class="d2"><a href="#connecting-petri">Connecting Petri</a></li></ul></details>
+    <div class="doc" id="doc-body">
+<p>Petri is built for self-hosted Flagsmith first. Experiments need three things a default self-hosted install doesn&#39;t give you out of the box, and Petri checks for each one.</p>
+<h2 id="zero-clicks"><a class="anchor" href="#zero-clicks" aria-hidden="true">#</a>Zero clicks</h2>
+<div class="code-block"><div class="code-label">sh<button class="copy" type="button">copy</button></div><pre><code>docker compose -f selfhost/docker-compose.yml up -d
+node selfhost/bootstrap.mjs</code></pre></div>
+<p><a href="https://github.com/Ivan825/petri/blob/main/selfhost/bootstrap.mjs" rel="noopener"><code>bootstrap.mjs</code></a> waits for the API, then creates everything this page otherwise walks you through: the admin account (random password, saved to <code>.petri/admin.json</code>), an organisation, the <em>Petri Coffee</em> project with Development and Production, an organisation API key, and event storage for both environments (step 2). It writes the Flagsmith CLI&#39;s <code>flagsmith.json</code> and a gitignored <code>flagsmith.env</code> holding <code>FLAGSMITH_API_KEY_localhost_8000</code>, so Petri, <code>petri-check</code> and the <code>flagsmith</code> CLI all connect with no prompt. Re-running it is safe. GitHub Codespaces runs the same two commands for you (<a href="https://github.com/Ivan825/petri/blob/main/.devcontainer" rel="noopener"><code>.devcontainer/</code></a>).</p>
+<h2 id="1-run-flagsmith-with-experimentation-enabled"><a class="anchor" href="#1-run-flagsmith-with-experimentation-enabled" aria-hidden="true">#</a>1. Run Flagsmith with experimentation enabled</h2>
+<p>From VS Code: <strong>Petri: Start Self-Hosted Flagsmith (Docker)</strong>. It writes <a href="https://github.com/Ivan825/petri/blob/main/selfhost/docker-compose.yml" rel="noopener"><code>selfhost/docker-compose.yml</code></a> to the extension&#39;s storage, runs <code>docker compose up -d</code> in a terminal, waits for <code>/health/liveness/</code>, and points Petri at <code>http://localhost:8000/api/v1</code>.</p>
+<p>Or run it yourself:</p>
+<div class="code-block"><div class="code-label">sh<button class="copy" type="button">copy</button></div><pre><code>docker compose -f selfhost/docker-compose.yml up -d
+open http://localhost:8000   # create the first admin user</code></pre></div>
+<p>The file is Flagsmith&#39;s own Compose file trimmed to what experiments need:</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Service</th>
+<th>Why</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><code>postgres</code></td>
+<td>Flags, and with <code>USE_POSTGRES_FOR_ANALYTICS</code> the SDK events too</td>
+</tr>
+<tr>
+<td><code>migrate-db</code></td>
+<td>Runs migrations once before the others start</td>
+</tr>
+<tr>
+<td><code>flagsmith</code></td>
+<td>API + dashboard on :8000, with <code>EXPERIMENTATION_ENABLED: &#39;true&#39;</code></td>
+</tr>
+<tr>
+<td><code>task-processor</code></td>
+<td>Computes exposures and results in the background (<code>TASK_RUN_METHOD: TASK_PROCESSOR</code>)</td>
+</tr>
+</tbody></table></div>
+<p>Change <code>DJANGO_SECRET_KEY</code> and <code>WAREHOUSE_CREDENTIALS_SECRET</code> before exposing it anywhere.</p>
+<h2 id="2-store-events-for-the-environment"><a class="anchor" href="#2-store-events-for-the-environment" aria-hidden="true">#</a>2. Store events for the environment</h2>
+<p>An environment needs a warehouse connection, or the events endpoint rejects exposures and <code>trackEvent</code> with a 404, and experiments never get results. Petri flags this as <a href="../../docs/diagnostics/#petri011-no-event-storage"><code>PETRI011</code></a>. Its quick fix (or <strong>Petri: Store Experiment Events in Flagsmith</strong>) creates the built-in Postgres connection after you approve the request.</p>
+<h2 id="3-point-the-sdks-events-at-your-server"><a class="anchor" href="#3-point-the-sdks-events-at-your-server" aria-hidden="true">#</a>3. Point the SDK&#39;s events at your server</h2>
+<p>Setting <code>apiUrl</code> isn&#39;t enough. Server SDKs send events through a separate event processor whose URL defaults to Flagsmith Cloud. Petri flags this as <a href="../../docs/diagnostics/#petri012-self-hosted-events-sent-to-cloud"><code>PETRI012</code></a>.</p>
+<div class="code-block"><div class="code-label">js<button class="copy" type="button">copy</button></div><pre><code>const flagsmith = new Flagsmith({
+  environmentKey: process.env.FLAGSMITH_ENVIRONMENT_KEY,
+  apiUrl: &quot;http://localhost:8000/api/v1/&quot;,
+  enableEvents: true,
+  eventProcessorConfig: { eventsApiUrl: &quot;http://localhost:8000/api/&quot; },
+});</code></pre></div>
+<h2 id="connecting-petri"><a class="anchor" href="#connecting-petri" aria-hidden="true">#</a>Connecting Petri</h2>
+<ul>
+<li><strong>Petri: Connect to Flagsmith</strong>: the API URL (<code>http://localhost:8000</code>) and an organisation API key (Organisation Settings → API Keys) or a user token. The credential goes into VS Code&#39;s SecretStorage.</li>
+<li><strong>Flagsmith CLI users:</strong> a repo bound with <code>flagsmith init</code> has a <code>flagsmith.json</code> with <code>apiUrl</code>, <code>project</code> and <code>environment</code>. Petri reads it and picks that environment automatically. If the CLI&#39;s credential variable is set (<code>FLAGSMITH_API_KEY_localhost_8000</code> for self-hosted, <code>FLAGSMITH_API_KEY</code> for Cloud), Petri connects with no prompts.</li>
+</ul>
+<p>Flagsmith Cloud works the same way with <code>https://api.flagsmith.com</code>. Petri&#39;s self-hosted checks (<code>PETRI012</code>) switch off automatically.</p>
+
+    </div>
+    <div class="doc-source"><span>docs/self-hosting.md</span><a href="https://github.com/Ivan825/petri/blob/main/docs/self-hosting.md">View or edit on GitHub →</a></div>
+    <nav class="prevnext" aria-label="Previous and next">
+      <a href="../../docs/configuration/"><span>← previous</span>Configuration</a>
+      <a class="next" href="../../docs/diagnostics/"><span>next →</span>Diagnostics</a>
+    </nav>
+  </article>
+  <aside class="docs-toc"><nav class="sticky" aria-label="On this page"><p>On this page</p><ul><li class="d2"><a href="#zero-clicks">Zero clicks</a></li><li class="d2"><a href="#1-run-flagsmith-with-experimentation-enabled">1. Run Flagsmith with experimentation enabled</a></li><li class="d2"><a href="#2-store-events-for-the-environment">2. Store events for the environment</a></li><li class="d2"><a href="#3-point-the-sdks-events-at-your-server">3. Point the SDK's events at your server</a></li><li class="d2"><a href="#connecting-petri">Connecting Petri</a></li></ul></nav></aside>
+</div>
+</main>
+
+<!-- site:footer -->
+<footer>
+  <div class="wrap foot-grid">
+    <div class="foot-brand">
+      <img class="logo-for-dark" src="../../playground/logo-dark.svg" alt="Petri" width="62" height="20">
+      <img class="logo-for-light" src="../../playground/logo-light.svg" alt="Petri" width="62" height="20">
+      <p>Run Flagsmith experiments where the code lives. MIT · built for Toggle Wars (WeMakeDevs × Flagsmith).</p>
+    </div>
+    <div><h4>Product</h4><a href="../../how-it-works/">How it works</a><a href="../../playground/">Playground</a><a href="../../experiment/">Experiment</a><a href="../../trust/">Trust</a></div>
+    <div><h4>Docs</h4><a href="../../docs/quickstart/">Quick start</a><a href="../../docs/diagnostics/">Diagnostics</a><a href="../../docs/cli/">CLI and CI</a><a href="../../docs/mcp/">MCP server</a></div>
+    <div><h4>Get it</h4><a href="../../install/">Install</a><a href="https://github.com/Ivan825/petri/releases">Releases</a><a href="https://open-vsx.org/extension/ivan825/petri">Open VSX</a><a href="https://www.npmjs.com/package/petri-check">npm</a><a href="https://github.com/Ivan825/petri">GitHub</a></div>
+  </div>
+</footer>
+<!-- /site:footer -->
+
+<script src="../../site.js?v=5"></script>
+</body>
+</html>

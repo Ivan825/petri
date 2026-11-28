@@ -1,0 +1,153 @@
+<!-- {"title": "How it works", "nav": "how", "description": "How Petri catches broken experiment wiring as you type, shows results next to the code, decides with one rule, runs the lifecycle and cleans up, with every change approved."} -->
+<section class="page-hero">
+  <div class="wrap">
+    <p class="label"><b>~/how-it-works</b></p>
+    <h1 class="page-title">Catch it. Read it. <span class="accent">Ship it.</span></h1>
+    <p class="lead">Petri follows an experiment through its whole life inside the editor: it checks the code that feeds it, shows the results where the flag is read, decides with one fixed rule, runs the lifecycle, and deletes the losing code. It works through Flagsmith's Admin and Experiments APIs, on your own server or on Cloud.</p>
+    <div class="cta">
+      <a class="btn primary" href="{{root}}playground/">Try the checks in your browser</a>
+      <a class="btn secondary" href="{{root}}install/">Install</a>
+      <a class="btn secondary" href="{{root}}docs/quickstart/">Quick start</a>
+    </div>
+    <ol class="steps-strip" aria-label="The five stages">
+      <li><a href="#catch"><b>01</b> Catch</a></li>
+      <li><a href="#show"><b>02</b> Show</a></li>
+      <li><a href="#decide"><b>03</b> Decide</a></li>
+      <li><a href="#act"><b>04</b> Act</a></li>
+      <li><a href="#delegate"><b>05</b> Delegate</a></li>
+      <li><a href="#architecture"><b>06</b> Under the hood</a></li>
+    </ol>
+  </div>
+</section>
+
+<section class="section" id="catch">
+  <div class="wrap split">
+    <div>
+      <p class="label"><b>01</b> · Catch</p>
+      <h2>12 ways an experiment silently fails, flagged as you type.</h2>
+      <p class="lead">Flags keep working when an experiment's measurement is broken, so nothing errors and nobody looks. Petri reads the code (flag reads, exposures, <code class="code-inline">trackEvent</code> calls, SDK setup) and the live Flagsmith project (flags, variants, metrics, results, event storage), and reports each mismatch in the Problems panel, on the line that causes it.</p>
+      <ul class="ticks">
+        <li>Each finding has a code, <code class="code-inline">PETRI001</code>–<code class="code-inline">PETRI012</code>, and a page in the docs.</li>
+        <li>Where a fix is mechanical there is a quick fix: rename the event, switch to <code class="code-inline">getExperimentFlag()</code>, set variant keys, turn on event storage.</li>
+        <li>Fixes that change Flagsmith go through the same approval as everything else.</li>
+        <li>The same rules run headless: <code class="code-inline">npx petri-check .</code>, the GitHub Action and the MCP server.</li>
+      </ul>
+    </div>
+    <figure class="shot tall"><div class="crop" style="--w:200%;--x:-17%;--y:-3%"><img src="{{root}}media/petri012.jpg" alt="PETRI012 shown on the line that creates the Flagsmith client: events would go to Flagsmith Cloud" loading="lazy"></div><figcaption><b>PETRI012</b> on the line that creates the client: a self-hosted SDK would send every event to Flagsmith Cloud.</figcaption></figure>
+  </div>
+  <div class="wrap body">
+    <!-- generated:rules -->
+    <p class="note-line">Offline, without a Flagsmith key, <code class="code-inline">PETRI007</code>, <code class="code-inline">PETRI008</code> and <code class="code-inline">PETRI012</code> still run: they need only the code. <a class="text-link" href="{{root}}docs/diagnostics/">Every rule, with examples and fixes →</a></p>
+  </div>
+</section>
+
+<section class="section" id="show">
+  <div class="wrap">
+    <p class="label"><b>02</b> · Show</p>
+    <h2>Results above the line that reads the flag.</h2>
+    <p class="lead">You shouldn't need a dashboard to know whether the code you're editing is in a running experiment, or who's winning.</p>
+    <div class="body cards">
+      <div class="card"><div class="n">CodeLens</div><h3>Above every read</h3><p>The experiment's status, the leading arm, its lift on the primary metric and its chance to win, refreshed every 60 seconds.</p></div>
+      <div class="card"><div class="n">Hover</div><h3>The live split</h3><p>Every variant with its value and the experiment's split (not the environment default), the hypothesis, and per-arm results with 95% intervals.</p></div>
+      <div class="card"><div class="n">Results panel</div><h3>Every arm, every metric</h3><p>Lift with a plot of each 95% credible interval, chance to win, expected loss and Petri's verdict.</p></div>
+    </div>
+    <div class="gallery">
+      <figure class="shot"><div class="crop" style="--w:185%;--x:-66%;--y:-17%"><img src="{{root}}media/hover.jpg" alt="Hover over a flag read showing the live experiment split and hypothesis" loading="lazy"></div><figcaption><b>Hover:</b> the live split, the hypothesis and per-arm results.</figcaption></figure>
+      <figure class="shot"><div class="crop" style="--w:240%;--x:-138%;--y:-4.7%"><img src="{{root}}media/results.jpg" alt="Results panel with credible intervals next to the code that reads the flag" loading="lazy"></div><figcaption><b>Results panel:</b> next to the code, with Petri's verdict.</figcaption></figure>
+    </div>
+  </div>
+</section>
+
+<section class="section" id="decide">
+  <div class="wrap">
+    <p class="label"><b>03</b> · Decide</p>
+    <h2>One rule, the same everywhere.</h2>
+    <p class="lead">The results panel, the CodeLens, the copilot, the CLI, the MCP server and the Agent Skill all call the same function. The copilot reports its verdict; it doesn't judge results by feel.</p>
+    <div class="body table-wrap">
+      <table>
+        <thead><tr><th>Verdict</th><th>When</th></tr></thead>
+        <tbody>
+          <tr><td><span class="pill bad">Investigate</span></td><td>A phantom arm in the results, or a sample-ratio mismatch (p &lt; 0.001). Nothing else is decided on broken data.</td></tr>
+          <tr><td><span class="pill warn">Keep running</span></td><td>No inference yet (Flagsmith needs 50 identities and 5 conversions per arm), or the best variant is between 5% and 95% likely to win.</td></tr>
+          <tr><td><span class="pill warn">Keep control</span></td><td>A guardrail is more than 80% likely hurt, or the best variant is at most 5% likely to win.</td></tr>
+          <tr><td><span class="pill good">Ship &lt;variant&gt;</span></td><td>At least 95% chance to beat control on the primary metric, with every check above passed.</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <div class="body cards">
+      <div class="card"><div class="n">SRM</div><h3>A split check that works</h3><p>Flagsmith returns no sample-ratio p-value while an experiment runs (<a class="text-link" href="https://github.com/Flagsmith/flagsmith/issues/9128">#9128</a>). Petri runs its own chi-square against the configured split, so the guard still fires.</p></div>
+      <div class="card"><div class="n">Bonferroni</div><h3>Many arms, stated</h3><p>With two or more variants, a ship verdict also says whether it clears the corrected bar (97.5% for two), so a borderline win among many arms reads as weaker evidence.</p></div>
+      <div class="card"><div class="n">Expected loss</div><h3>The size of the downside</h3><p>"98% to win" with how much conversion you'd give up on average if it's actually worse: 0.23% for the Petri Coffee winner.</p></div>
+    </div>
+    <p class="note-line"><a class="text-link" href="{{root}}docs/decision-rule/">The rule in full, with the formulas →</a></p>
+  </div>
+</section>
+
+<section class="section" id="act">
+  <div class="wrap">
+    <p class="label"><b>04</b> · Act</p>
+    <h2>Start, pause, complete, clean up, from the editor.</h2>
+    <p class="lead">The lifecycle lives in the sidebar, the results panel and the command palette. Every step is a Flagsmith request you see before it's sent.</p>
+    <ol class="timeline">
+      <li><b>Start</b><span>Puts the configured split live. CodeLens and hovers switch to the experiment's numbers.</span></li>
+      <li><b>Pause</b><span>Holds the experiment; the results so far are kept, and you can start it again.</span></li>
+      <li><b>Complete &amp; roll out</b><span>Ship a variant, keep control or turn the flag off. Petri marks the option the rule recommends, and warns in the approval if you go against it or there are no results yet.</span></li>
+      <li><b>Remove the losing code</b><span>Once it's finished, every read of the flag is dead code (<code class="code-inline">PETRI010</code>). The copilot finds every read and proposes one diff that keeps only the winner and leaves the <code class="code-inline">trackEvent</code> calls in place.</span></li>
+    </ol>
+  </div>
+</section>
+
+<section class="section" id="delegate">
+  <div class="wrap split">
+    <div>
+      <p class="label"><b>05</b> · Delegate</p>
+      <h2>An agent that finishes the job, and asks first.</h2>
+      <p class="lead">The Experiment Copilot (Claude, through the official Anthropic SDK) takes an experiment from a selected line of code to cleanup. In the recorded run it went from a one-line idea to a running experiment in 56 seconds, with 4 approvals, and fixed the self-hosted events bug on the way.</p>
+      <div class="flow">
+        <span>idea</span><span>plan</span><span>flag + metrics</span><span>wire the code</span><span>start</span><span>watch</span><span>judge</span><span>complete</span><span>remove dead code</span>
+      </div>
+      <p class="note-line">It has no write access of its own: its tools go through the same approvals as Petri's buttons. <a class="text-link" href="{{root}}trust/">How approvals work →</a> · <a class="text-link" href="{{root}}docs/copilot/">The copilot's tools →</a></p>
+    </div>
+    <figure class="shot tall"><div class="crop" style="--w:200%;--x:-56%;--y:-23%"><img src="{{root}}media/approval-request.jpg" alt="Approval modal showing the exact POST request the copilot wants to send" loading="lazy"></div><figcaption><b>Every write:</b> the exact request, approved by you.</figcaption></figure>
+  </div>
+</section>
+
+<section class="section" id="architecture">
+  <div class="wrap">
+    <p class="label"><b>06</b> · Under the hood</p>
+    <h2>Small pieces, one rule engine.</h2>
+    <p class="lead">The diagnostics and the decision rule are pure functions with no editor dependency, so the extension, the CLI, the GitHub Action, the MCP server, the Agent Skill and this site's playground all run the same code.</p>
+    <div class="arch body">
+      <div class="arch-col">
+        <p class="arch-h">Inputs</p>
+        <div class="node"><b>Scanner</b><span>flag reads, exposures, trackEvent, SDK setup</span></div>
+        <div class="node"><b>Store</b><span>flags, experiments, metrics, results (Admin + Experiments API)</span></div>
+      </div>
+      <div class="arch-arrow" aria-hidden="true">→</div>
+      <div class="arch-col">
+        <p class="arch-h">Core</p>
+        <div class="node accent"><b>Insights</b><span>12 diagnostics · decision rule · SRM · expected loss</span></div>
+        <div class="node"><b>Operations</b><span>every write built as a request first</span></div>
+        <div class="node warn"><b>Approval</b><span>exact request or diff · .petri/audit.jsonl</span></div>
+      </div>
+      <div class="arch-arrow" aria-hidden="true">→</div>
+      <div class="arch-col">
+        <p class="arch-h">Surfaces</p>
+        <div class="node"><b>VS Code</b><span>Problems · CodeLens · hover · results panel · tree · copilot</span></div>
+        <div class="node"><b>Headless</b><span>petri-check · GitHub Action · MCP server · Agent Skill</span></div>
+        <div class="node"><b>Browser</b><span>the playground on this site</span></div>
+      </div>
+    </div>
+    <p class="note-line">Source: <a class="text-link" href="https://github.com/Ivan825/petri/blob/main/extension/src/insights.ts">insights.ts</a> (rules and decision) · <a class="text-link" href="https://github.com/Ivan825/petri/blob/main/extension/src/api.ts">api.ts</a> (Flagsmith client) · <a class="text-link" href="https://github.com/Ivan825/petri/tree/main/extension/src/copilot">copilot/</a> · <a class="text-link" href="https://github.com/Ivan825/petri/tree/main/extension/test">39 tests</a></p>
+  </div>
+</section>
+
+<section class="closing">
+  <div class="wrap">
+    <h2>See it on your own code.</h2>
+    <div class="cta">
+      <a class="btn primary" href="{{root}}playground/">Open the playground</a>
+      <a class="btn secondary" href="{{root}}install/">Install Petri</a>
+    </div>
+  </div>
+</section>

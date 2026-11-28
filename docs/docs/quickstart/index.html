@@ -1,0 +1,176 @@
+<!doctype html>
+<html lang="en" data-root="../../">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Quick start · Petri</title>
+<meta name="description" content="From nothing to a running experiment with results next to the code, on the demo shop.">
+<meta property="og:title" content="Quick start · Petri">
+<meta property="og:description" content="From nothing to a running experiment with results next to the code, on the demo shop.">
+<meta property="og:image" content="https://ivan825.github.io/petri/media/results.jpg">
+<meta name="theme-color" content="#09090b">
+<link rel="icon" href="../../playground/logo-dark.svg">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700&family=Geist+Mono:wght@400;500;600;700&display=swap">
+<link rel="stylesheet" href="../../site.css?v=7">
+<script>(function () { var t = localStorage.getItem("petri-theme"); if (t === "dark" || t === "light") document.documentElement.dataset.theme = t; })();</script>
+</head>
+<body>
+
+<!-- site:nav -->
+<header class="nav">
+  <div class="wrap">
+    <a class="brand" href="../../" aria-label="Petri home">
+      <img class="logo-for-dark" src="../../playground/logo-dark.svg" alt="Petri" width="80" height="26">
+      <img class="logo-for-light" src="../../playground/logo-light.svg" alt="Petri" width="80" height="26">
+    </a>
+    <nav class="links" aria-label="Sections">
+      <a href="../../how-it-works/">How it works</a>
+      <a href="../../playground/">Playground</a>
+      <a href="../../experiment/">Experiment</a>
+      <a href="../../install/">Install</a>
+      <a href="../../trust/">Trust</a>
+      <a href="../../docs/" aria-current="page">Docs</a>
+    </nav>
+    <div class="actions">
+      <button class="theme" type="button" id="theme" aria-label="Colour theme"><span aria-hidden="true">◐</span> <span id="themeLabel">Auto</span></button>
+      <a class="btn secondary small gh" href="https://github.com/Ivan825/petri">GitHub</a>
+      <a class="btn primary small" href="../../install/">Install</a>
+      <button class="menu" type="button" id="menu" aria-label="Menu" aria-expanded="false" aria-controls="mobileNav">☰</button>
+    </div>
+  </div>
+  <nav class="mobile-nav" id="mobileNav" aria-label="Sections" hidden>
+    <a href="../../how-it-works/">How it works</a><a href="../../playground/">Playground</a><a href="../../experiment/">Experiment</a><a href="../../install/">Install</a><a href="../../trust/">Trust</a><a href="../../docs/" aria-current="page">Docs</a>
+    <a href="https://github.com/Ivan825/petri">GitHub</a>
+  </nav>
+</header>
+<!-- /site:nav -->
+
+<main id="top">
+<div class="wrap docs-layout">
+  <aside class="docs-side"><div class="sticky"><nav aria-label="Docs" class="docs-nav">
+  <a class="docs-home" href="../../docs/">~/docs</a>
+  <p class="docs-group">Get started</p>
+  <ul><li><a href="../../docs/quickstart/" aria-current="page" class="active">Quick start</a></li><li><a href="../../docs/configuration/">Configuration</a></li><li><a href="../../docs/self-hosting/">Self-hosting Flagsmith for experiments</a></li></ul>
+  <p class="docs-group">Use Petri</p>
+  <ul><li><a href="../../docs/diagnostics/">Diagnostics</a></li><li><a href="../../docs/decision-rule/">The decision rule</a></li><li><a href="../../docs/copilot/">Experiment Copilot</a></li></ul>
+  <p class="docs-group">Automate</p>
+  <ul><li><a href="../../docs/cli/">CLI and CI</a></li><li><a href="../../docs/mcp/">MCP server</a></li><li><a href="../../docs/agent-skill/">Agent Skill</a></li></ul>
+  <p class="docs-group">Reference</p>
+  <ul><li><a href="../../docs/experiment/">The Petri Coffee experiment</a></li><li><a href="../../docs/faq/">FAQ and troubleshooting</a></li><li><a href="../../docs/changelog/">Changelog</a></li></ul>
+</nav></div></aside>
+  <article class="docs-main">
+    <details class="docs-mobile"><summary>All docs</summary><nav aria-label="Docs" class="docs-nav">
+  <a class="docs-home" href="../../docs/">~/docs</a>
+  <p class="docs-group">Get started</p>
+  <ul><li><a href="../../docs/quickstart/" aria-current="page" class="active">Quick start</a></li><li><a href="../../docs/configuration/">Configuration</a></li><li><a href="../../docs/self-hosting/">Self-hosting Flagsmith for experiments</a></li></ul>
+  <p class="docs-group">Use Petri</p>
+  <ul><li><a href="../../docs/diagnostics/">Diagnostics</a></li><li><a href="../../docs/decision-rule/">The decision rule</a></li><li><a href="../../docs/copilot/">Experiment Copilot</a></li></ul>
+  <p class="docs-group">Automate</p>
+  <ul><li><a href="../../docs/cli/">CLI and CI</a></li><li><a href="../../docs/mcp/">MCP server</a></li><li><a href="../../docs/agent-skill/">Agent Skill</a></li></ul>
+  <p class="docs-group">Reference</p>
+  <ul><li><a href="../../docs/experiment/">The Petri Coffee experiment</a></li><li><a href="../../docs/faq/">FAQ and troubleshooting</a></li><li><a href="../../docs/changelog/">Changelog</a></li></ul>
+</nav></details>
+    <p class="crumbs"><a href="../../docs/">docs</a> / get started</p>
+    <h1 class="doc-title">Quick start</h1>
+    <p class="doc-summary">From nothing to a running experiment with results next to the code, on the demo shop.</p>
+    <details class="toc-mobile"><summary>On this page</summary><ul><li class="d2"><a href="#1-install-petri">1. Install Petri</a></li><li class="d2"><a href="#2-start-flagsmith-with-experimentation">2. Start Flagsmith with experimentation</a></li><li class="d2"><a href="#3-run-the-demo-shop">3. Run the demo shop</a></li><li class="d2"><a href="#4-create-the-experiment-with-the-copilot">4. Create the experiment with the copilot</a></li><li class="d2"><a href="#5-send-shoppers">5. Send shoppers</a></li><li class="d2"><a href="#6-read-the-results-where-the-code-is">6. Read the results where the code is</a></li><li class="d2"><a href="#7-finish-it">7. Finish it</a></li><li class="d2"><a href="#troubleshooting">Troubleshooting</a></li></ul></details>
+    <div class="doc" id="doc-body">
+<p>About ten minutes from nothing to a running experiment with results in your editor. You need <strong>VS Code 1.90+</strong>, <strong>Node 22</strong> and <strong>Docker</strong>.</p>
+<h2 id="1-install-petri"><a class="anchor" href="#1-install-petri" aria-hidden="true">#</a>1. Install Petri</h2>
+<div class="code-block"><div class="code-label">sh<button class="copy" type="button">copy</button></div><pre><code>curl -fsSL -o petri.vsix https://github.com/Ivan825/petri/releases/latest/download/petri.vsix
+code --install-extension petri.vsix</code></pre></div>
+<p>In Cursor, VSCodium or Windsurf, search <strong>Petri</strong> in Extensions (<a href="https://open-vsx.org/extension/ivan825/petri" rel="noopener">Open VSX</a>). To build from source: <code>git clone https://github.com/Ivan825/petri &amp;&amp; cd petri/extension &amp;&amp; npm ci &amp;&amp; npm run package</code>. To hack on it, open <code>extension/</code> in VS Code and press F5.</p>
+<p>No editor needed to try the checks: <code>npx petri-check .</code> in any repo that uses the Flagsmith SDK runs the code-only rules in a few seconds.</p>
+<p>For the steps below, also clone the repo for the demo shop: <code>git clone https://github.com/Ivan825/petri &amp;&amp; cd petri</code>.</p>
+<h2 id="2-start-flagsmith-with-experimentation"><a class="anchor" href="#2-start-flagsmith-with-experimentation" aria-hidden="true">#</a>2. Start Flagsmith with experimentation</h2>
+<p>Fastest: <code>docker compose -f selfhost/docker-compose.yml up -d &amp;&amp; node selfhost/bootstrap.mjs</code> from the repo root, then open the repo in VS Code. Petri connects by itself and you can skip to step 3, using <code>node --env-file=../flagsmith.env server.mjs</code> there. (Or open the repo in <a href="https://codespaces.new/Ivan825/petri" rel="noopener">GitHub Codespaces</a>, which does all of this for you.) By hand:</p>
+<p>Command palette → <strong>Petri: Start Self-Hosted Flagsmith (Docker)</strong>. When it reports Flagsmith is up:</p>
+<ol>
+<li>Open <a href="http://localhost:8000" rel="noopener">http://localhost:8000</a> and create the admin account, an organisation and a project (e.g. <em>Petri Coffee</em>).</li>
+<li>Organisation Settings → <strong>API Keys</strong> → create a key.</li>
+<li>Back in VS Code: <strong>Petri: Connect to Flagsmith</strong> → <code>http://localhost:8000</code> → paste the key → pick the <em>Development</em> environment.</li>
+</ol>
+<p>The Petri sidebar now lists the environment&#39;s flags and experiments. More detail in <a href="../../docs/self-hosting/">self-hosting.md</a>.</p>
+<h2 id="3-run-the-demo-shop"><a class="anchor" href="#3-run-the-demo-shop" aria-hidden="true">#</a>3. Run the demo shop</h2>
+<div class="code-block"><div class="code-label">sh<button class="copy" type="button">copy</button></div><pre><code>cd demo-app
+npm ci
+FLAGSMITH_ENVIRONMENT_KEY=&lt;the environment's client-side key&gt; node server.mjs
+# → Petri Coffee on http://localhost:3000</code></pre></div>
+<p>Open <code>demo-app/</code> in VS Code. <code>server.mjs</code> reads the flag <code>checkout_cta</code> with <code>getExperimentFlag</code> and tracks <code>checkout_completed</code> and <code>order_value</code>. Until the flag exists, Petri marks the read with <code>PETRI001</code>.</p>
+<h2 id="4-create-the-experiment-with-the-copilot"><a class="anchor" href="#4-create-the-experiment-with-the-copilot" aria-hidden="true">#</a>4. Create the experiment with the copilot</h2>
+<ol>
+<li><strong>Petri: Set Anthropic API Key</strong>.</li>
+<li>Select the <code>buyButtonLabel</code> function → right-click → <strong>Turn Selection into Experiment…</strong> → <em>&quot;mention a delivery promise on the button&quot;</em>.</li>
+<li>The copilot posts its plan, then asks for approval at each step: the flag and variants, the two metrics, the experiment, and starting it. Each dialog shows the exact request.</li>
+</ol>
+<p>Prefer clicking? Create the flag (multivariate, with variant keys), the metrics and the experiment in the Flagsmith dashboard, then start it from the Petri tree (▶).</p>
+<h2 id="5-send-shoppers"><a class="anchor" href="#5-send-shoppers" aria-hidden="true">#</a>5. Send shoppers</h2>
+<div class="code-block"><div class="code-label">sh<button class="copy" type="button">copy</button></div><pre><code>node simulate.mjs --shoppers 300            # one burst
+node simulate.mjs --per-minute 6 --hours 24 # steady traffic</code></pre></div>
+<p>Each simulated shopper is a real HTTP visitor with its own cookie identity, so assignment, <code>$flag_exposure</code> and the conversion events all go through the real SDK. Only the decision to buy is random.</p>
+<h2 id="6-read-the-results-where-the-code-is"><a class="anchor" href="#6-read-the-results-where-the-code-is" aria-hidden="true">#</a>6. Read the results where the code is</h2>
+<ul>
+<li>The <strong>CodeLens</strong> above <code>getExperimentFlag(&quot;checkout_cta&quot;, …)</code> shows the leading arm, its lift and its chance to win.</li>
+<li><strong>Hover</strong> the flag name for the split and per-arm results.</li>
+<li>Click the experiment in the sidebar for the <strong>results panel</strong>: credible intervals for every arm and metric, and Petri&#39;s verdict.</li>
+<li>Ask the copilot <em>&quot;How is the running experiment doing? Should we ship?&quot;</em></li>
+</ul>
+<h2 id="7-finish-it"><a class="anchor" href="#7-finish-it" aria-hidden="true">#</a>7. Finish it</h2>
+<p>When the verdict says <strong>ship</strong>, click <strong>Complete &amp; roll out…</strong>, pick the winner and approve. Petri then offers to <strong>remove the losing code path</strong>: the copilot proposes a diff that keeps only the winning label, removes the flag read and the now-unused branch, and leaves the <code>trackEvent</code> calls in place.</p>
+<h2 id="troubleshooting"><a class="anchor" href="#troubleshooting" aria-hidden="true">#</a>Troubleshooting</h2>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Symptom</th>
+<th>Likely cause</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Results stay at 0</td>
+<td>Check the Problems panel: <code>PETRI012</code> (events going to Cloud), <code>PETRI011</code> (no event storage) or <code>PETRI007</code> (events disabled)</td>
+</tr>
+<tr>
+<td>&quot;collecting&quot; forever</td>
+<td>Flagsmith needs ≥ 50 identities and ≥ 5 conversions per arm before it reports inference</td>
+</tr>
+<tr>
+<td>Status bar shows an error</td>
+<td>Hover it. Usually a wrong API URL or a revoked key; run <strong>Petri: Connect to Flagsmith</strong> again</td>
+</tr>
+<tr>
+<td>Copilot says the key was rejected</td>
+<td>Run <strong>Petri: Set Anthropic API Key</strong> again</td>
+</tr>
+</tbody></table></div>
+
+    </div>
+    <div class="doc-source"><span>docs/quickstart.md</span><a href="https://github.com/Ivan825/petri/blob/main/docs/quickstart.md">View or edit on GitHub →</a></div>
+    <nav class="prevnext" aria-label="Previous and next">
+      <span></span>
+      <a class="next" href="../../docs/configuration/"><span>next →</span>Configuration</a>
+    </nav>
+  </article>
+  <aside class="docs-toc"><nav class="sticky" aria-label="On this page"><p>On this page</p><ul><li class="d2"><a href="#1-install-petri">1. Install Petri</a></li><li class="d2"><a href="#2-start-flagsmith-with-experimentation">2. Start Flagsmith with experimentation</a></li><li class="d2"><a href="#3-run-the-demo-shop">3. Run the demo shop</a></li><li class="d2"><a href="#4-create-the-experiment-with-the-copilot">4. Create the experiment with the copilot</a></li><li class="d2"><a href="#5-send-shoppers">5. Send shoppers</a></li><li class="d2"><a href="#6-read-the-results-where-the-code-is">6. Read the results where the code is</a></li><li class="d2"><a href="#7-finish-it">7. Finish it</a></li><li class="d2"><a href="#troubleshooting">Troubleshooting</a></li></ul></nav></aside>
+</div>
+</main>
+
+<!-- site:footer -->
+<footer>
+  <div class="wrap foot-grid">
+    <div class="foot-brand">
+      <img class="logo-for-dark" src="../../playground/logo-dark.svg" alt="Petri" width="62" height="20">
+      <img class="logo-for-light" src="../../playground/logo-light.svg" alt="Petri" width="62" height="20">
+      <p>Run Flagsmith experiments where the code lives. MIT · built for Toggle Wars (WeMakeDevs × Flagsmith).</p>
+    </div>
+    <div><h4>Product</h4><a href="../../how-it-works/">How it works</a><a href="../../playground/">Playground</a><a href="../../experiment/">Experiment</a><a href="../../trust/">Trust</a></div>
+    <div><h4>Docs</h4><a href="../../docs/quickstart/">Quick start</a><a href="../../docs/diagnostics/">Diagnostics</a><a href="../../docs/cli/">CLI and CI</a><a href="../../docs/mcp/">MCP server</a></div>
+    <div><h4>Get it</h4><a href="../../install/">Install</a><a href="https://github.com/Ivan825/petri/releases">Releases</a><a href="https://open-vsx.org/extension/ivan825/petri">Open VSX</a><a href="https://www.npmjs.com/package/petri-check">npm</a><a href="https://github.com/Ivan825/petri">GitHub</a></div>
+  </div>
+</footer>
+<!-- /site:footer -->
+
+<script src="../../site.js?v=5"></script>
+</body>
+</html>

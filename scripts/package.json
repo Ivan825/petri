@@ -1,0 +1,8 @@
+{
+  "name": "petri-site",
+  "private": true,
+  "description": "Builds the GitHub Pages site in docs/ from the repo's Markdown: node scripts/site.mjs",
+  "type": "module",
+  "scripts": { "build": "node site.mjs" },
+  "devDependencies": { "marked": "^15.0.0" }
+}

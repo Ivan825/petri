@@ -1,0 +1,236 @@
+<!doctype html>
+<html lang="en" data-root="../../">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Changelog · Petri</title>
+<meta name="description" content="Every release and what changed.">
+<meta property="og:title" content="Changelog · Petri">
+<meta property="og:description" content="Every release and what changed.">
+<meta property="og:image" content="https://ivan825.github.io/petri/media/results.jpg">
+<meta name="theme-color" content="#09090b">
+<link rel="icon" href="../../playground/logo-dark.svg">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700&family=Geist+Mono:wght@400;500;600;700&display=swap">
+<link rel="stylesheet" href="../../site.css?v=7">
+<script>(function () { var t = localStorage.getItem("petri-theme"); if (t === "dark" || t === "light") document.documentElement.dataset.theme = t; })();</script>
+</head>
+<body>
+
+<!-- site:nav -->
+<header class="nav">
+  <div class="wrap">
+    <a class="brand" href="../../" aria-label="Petri home">
+      <img class="logo-for-dark" src="../../playground/logo-dark.svg" alt="Petri" width="80" height="26">
+      <img class="logo-for-light" src="../../playground/logo-light.svg" alt="Petri" width="80" height="26">
+    </a>
+    <nav class="links" aria-label="Sections">
+      <a href="../../how-it-works/">How it works</a>
+      <a href="../../playground/">Playground</a>
+      <a href="../../experiment/">Experiment</a>
+      <a href="../../install/">Install</a>
+      <a href="../../trust/">Trust</a>
+      <a href="../../docs/" aria-current="page">Docs</a>
+    </nav>
+    <div class="actions">
+      <button class="theme" type="button" id="theme" aria-label="Colour theme"><span aria-hidden="true">◐</span> <span id="themeLabel">Auto</span></button>
+      <a class="btn secondary small gh" href="https://github.com/Ivan825/petri">GitHub</a>
+      <a class="btn primary small" href="../../install/">Install</a>
+      <button class="menu" type="button" id="menu" aria-label="Menu" aria-expanded="false" aria-controls="mobileNav">☰</button>
+    </div>
+  </div>
+  <nav class="mobile-nav" id="mobileNav" aria-label="Sections" hidden>
+    <a href="../../how-it-works/">How it works</a><a href="../../playground/">Playground</a><a href="../../experiment/">Experiment</a><a href="../../install/">Install</a><a href="../../trust/">Trust</a><a href="../../docs/" aria-current="page">Docs</a>
+    <a href="https://github.com/Ivan825/petri">GitHub</a>
+  </nav>
+</header>
+<!-- /site:nav -->
+
+<main id="top">
+<div class="wrap docs-layout">
+  <aside class="docs-side"><div class="sticky"><nav aria-label="Docs" class="docs-nav">
+  <a class="docs-home" href="../../docs/">~/docs</a>
+  <p class="docs-group">Get started</p>
+  <ul><li><a href="../../docs/quickstart/">Quick start</a></li><li><a href="../../docs/configuration/">Configuration</a></li><li><a href="../../docs/self-hosting/">Self-hosting Flagsmith for experiments</a></li></ul>
+  <p class="docs-group">Use Petri</p>
+  <ul><li><a href="../../docs/diagnostics/">Diagnostics</a></li><li><a href="../../docs/decision-rule/">The decision rule</a></li><li><a href="../../docs/copilot/">Experiment Copilot</a></li></ul>
+  <p class="docs-group">Automate</p>
+  <ul><li><a href="../../docs/cli/">CLI and CI</a></li><li><a href="../../docs/mcp/">MCP server</a></li><li><a href="../../docs/agent-skill/">Agent Skill</a></li></ul>
+  <p class="docs-group">Reference</p>
+  <ul><li><a href="../../docs/experiment/">The Petri Coffee experiment</a></li><li><a href="../../docs/faq/">FAQ and troubleshooting</a></li><li><a href="../../docs/changelog/" aria-current="page" class="active">Changelog</a></li></ul>
+</nav></div></aside>
+  <article class="docs-main">
+    <details class="docs-mobile"><summary>All docs</summary><nav aria-label="Docs" class="docs-nav">
+  <a class="docs-home" href="../../docs/">~/docs</a>
+  <p class="docs-group">Get started</p>
+  <ul><li><a href="../../docs/quickstart/">Quick start</a></li><li><a href="../../docs/configuration/">Configuration</a></li><li><a href="../../docs/self-hosting/">Self-hosting Flagsmith for experiments</a></li></ul>
+  <p class="docs-group">Use Petri</p>
+  <ul><li><a href="../../docs/diagnostics/">Diagnostics</a></li><li><a href="../../docs/decision-rule/">The decision rule</a></li><li><a href="../../docs/copilot/">Experiment Copilot</a></li></ul>
+  <p class="docs-group">Automate</p>
+  <ul><li><a href="../../docs/cli/">CLI and CI</a></li><li><a href="../../docs/mcp/">MCP server</a></li><li><a href="../../docs/agent-skill/">Agent Skill</a></li></ul>
+  <p class="docs-group">Reference</p>
+  <ul><li><a href="../../docs/experiment/">The Petri Coffee experiment</a></li><li><a href="../../docs/faq/">FAQ and troubleshooting</a></li><li><a href="../../docs/changelog/" aria-current="page" class="active">Changelog</a></li></ul>
+</nav></details>
+    <p class="crumbs"><a href="../../docs/">docs</a> / reference</p>
+    <h1 class="doc-title">Changelog</h1>
+    <p class="doc-summary">Every release and what changed.</p>
+    <details class="toc-mobile"><summary>On this page</summary><ul><li class="d2"><a href="#unreleased">Unreleased</a></li><li class="d3"><a href="#added">Added</a></li><li class="d3"><a href="#fixed">Fixed</a></li><li class="d2"><a href="#012-2026-11-28">0.1.2 (2026-11-28)</a></li><li class="d3"><a href="#added-1">Added</a></li><li class="d2"><a href="#011-2026-11-28">0.1.1 (2026-11-28)</a></li><li class="d3"><a href="#fixed-1">Fixed</a></li><li class="d2"><a href="#010-2026-11-28">0.1.0 (2026-11-28)</a></li><li class="d3"><a href="#added-2">Added</a></li><li class="d3"><a href="#known-issues">Known issues</a></li></ul></details>
+    <div class="doc" id="doc-body">
+<p>Notable changes to Petri. The format follows
+<a href="https://keepachangelog.com/en/1.1.0/" rel="noopener">Keep a Changelog</a>, and versions
+follow <a href="https://semver.org/" rel="noopener">Semantic Versioning</a>.</p>
+<h2 id="unreleased"><a class="anchor" href="#unreleased" aria-hidden="true">#</a>Unreleased</h2>
+<h3 id="added"><a class="anchor" href="#added" aria-hidden="true">#</a>Added</h3>
+<ul>
+<li><p><strong>Multiple variants.</strong> A ship verdict with two or more variants now says
+whether the result also clears a Bonferroni-corrected bar (97.5% for two).
+The rule itself is unchanged, as pre-registered.</p>
+</li>
+<li><p><strong>Expected loss</strong> per arm in the results panel, the copilot&#39;s report and
+ship verdicts: how much worse than control an arm is on average in the
+cases where it is worse, so &quot;98% to win&quot; comes with the size of the
+downside.</p>
+</li>
+<li><p><strong><code>petri-check</code> reads <code>flagsmith.env</code></strong>, so after <code>selfhost/bootstrap.mjs</code>
+the CLI runs all 12 rules with no flags or variables.</p>
+</li>
+<li><p><strong>Approval policy test</strong>: every copilot tool runs against a recording
+Flagsmith client. A decline means nothing is written, an approval means
+exactly the shown request is sent, and an unclassified new tool fails the
+build.</p>
+</li>
+<li><p><strong>Agent Skill</strong> <code>skills/flagsmith-experiment-check</code>: wiring check → verdict →
+gated completion with the Flagsmith CLI → <code>flagsmith evaluate</code> check →
+gated cleanup.</p>
+</li>
+<li><p><strong><code>petri-check experiments</code></strong> (one line per experiment with the verdict,
+interval, chance to win, expected loss, SRM and the <code>rollout_variant</code> id)
+and <strong><code>--format brief</code></strong> (one short line per finding), for agents.</p>
+</li>
+<li><p><strong>MCP server</strong>: <code>npx petri-check mcp</code> gives any coding agent three
+read-only tools: <code>petri_check</code>, <code>petri_experiments</code> (results, SRM, expected
+loss and Petri&#39;s verdict) and <code>petri_rule</code>. No tool changes Flagsmith or
+code.</p>
+</li>
+</ul>
+<h3 id="fixed"><a class="anchor" href="#fixed" aria-hidden="true">#</a>Fixed</h3>
+<ul>
+<li><code>petri-check</code> no longer crashes with a stack trace when Flagsmith is
+unreachable: it names the URL and exits 2.</li>
+</ul>
+<h2 id="012-2026-11-28"><a class="anchor" href="#012-2026-11-28" aria-hidden="true">#</a>0.1.2 (2026-11-28)</h2>
+<h3 id="added-1"><a class="anchor" href="#added-1" aria-hidden="true">#</a>Added</h3>
+<ul>
+<li><strong>Zero-click self-hosting.</strong> <code>selfhost/bootstrap.mjs</code> turns a fresh Flagsmith
+into a ready one: admin account, organisation, project with Development and
+Production, organisation API key and event storage. It writes
+<code>flagsmith.json</code> and <code>flagsmith.env</code>, and Petri connects without a prompt.</li>
+<li><strong>GitHub Codespaces.</strong> <code>.devcontainer/</code> starts Flagsmith with
+experimentation, runs the bootstrap, builds and installs Petri, and installs
+the demo shop.</li>
+<li><strong>Online playground</strong> at <a href="https://ivan825.github.io/petri/">https://ivan825.github.io/petri/</a>: all 12 diagnostics
+and the decision rule run in the browser on pasted code, against a built-in
+copy of the Petri Coffee project whose problems you can toggle.</li>
+</ul>
+<h2 id="011-2026-11-28"><a class="anchor" href="#011-2026-11-28" aria-hidden="true">#</a>0.1.1 (2026-11-28)</h2>
+<h3 id="fixed-1"><a class="anchor" href="#fixed-1" aria-hidden="true">#</a>Fixed</h3>
+<ul>
+<li><strong>The SRM guard now works on running experiments.</strong> Flagsmith returns a
+<code>null</code> sample-ratio-mismatch p-value while an experiment runs
+(<a href="https://github.com/Flagsmith/flagsmith/issues/9128" rel="noopener">Flagsmith#9128</a>), so
+the decision rule&#39;s SRM check never fired. When Flagsmith reports none,
+Petri now runs its own chi-square test of exposures against the
+configured split (100 exposures minimum). The tree view marks it
+&quot;(Petri)&quot;, and the copilot&#39;s report says which test it used.</li>
+</ul>
+<h2 id="010-2026-11-28"><a class="anchor" href="#010-2026-11-28" aria-hidden="true">#</a>0.1.0 (2026-11-28)</h2>
+<p>The first version: published on
+<a href="https://github.com/Ivan825/petri/releases/tag/v0.1.0" rel="noopener">GitHub Releases</a>
+(<code>petri.vsix</code>), <a href="https://open-vsx.org/extension/ivan825/petri" rel="noopener">Open VSX</a>,
+and as the <a href="https://www.npmjs.com/package/petri-check" rel="noopener"><code>petri-check</code></a> CLI on
+npm.</p>
+<h3 id="added-2"><a class="anchor" href="#added-2" aria-hidden="true">#</a>Added</h3>
+<ul>
+<li><strong>Connection.</strong> Connect to self-hosted Flagsmith or Flagsmith Cloud with
+an organisation API key or a user token, stored in VS Code&#39;s
+SecretStorage; pick a project and environment. Flag and experiment data
+refreshes every 60 seconds (<code>petri.autoRefreshSeconds</code>).</li>
+<li><strong>Experiments API client</strong> for the Admin API and the native Experiments
+API: experiments, experiment metrics, start, pause and complete, results
+and exposures recompute, and warehouse connections.</li>
+<li><strong>Scanner</strong> for flag reads, exposures and <code>trackEvent</code> calls in
+JavaScript, TypeScript, Python, Go and other languages, by SDK method
+name (<code>getExperimentFlag</code>, <code>getValue</code>, <code>hasFeature</code>, <code>isFeatureEnabled</code>,
+<code>trackEvent</code> and their snake_case and PascalCase forms).</li>
+<li><strong>Diagnostics PETRI001 to PETRI012</strong> in the Problems panel, each aimed at
+a way an experiment silently loses or skews its data, with quick fixes
+where a safe one exists. See <a href="../../docs/diagnostics/">docs/diagnostics.md</a>.
+They include PETRI012, for self-hosted users whose SDK still sends
+events to Flagsmith Cloud because <code>eventsApiUrl</code> is not set, and
+PETRI009, for &quot;phantom arms&quot; created by exposures sent with the served
+value instead of the variant key.</li>
+<li><strong>In-editor views.</strong> A sidebar tree of experiments and flags, CodeLens
+above each flag read with the experiment&#39;s status, lift and chance to
+win, hovers with the split and per-arm results, and a results panel with
+a plot of each arm&#39;s 95% credible interval.</li>
+<li><strong>Decision rule.</strong> One deterministic rule shared by the UI and the
+copilot: ship only at 95% or more chance to win on the primary metric,
+with no guardrail likely hurt (more than 80% chance), no sample ratio
+mismatch (p &lt; 0.001) and no phantom arms.</li>
+<li><strong>Lifecycle.</strong> Start, pause and complete an experiment (ship a variant,
+keep control or turn the flag off) from the tree, the results panel or
+the command palette. Completing against the decision rule shows a
+warning in the approval.</li>
+<li><strong>Approvals and audit log.</strong> Every write to Flagsmith shows the exact
+HTTP request, and every code edit shows a diff, in a modal; nothing is
+sent or applied without approval. Each decision is appended to
+<code>.petri/audit.jsonl</code>.</li>
+<li><strong>Experiment Copilot</strong>, an agent on the Anthropic API (official
+<code>@anthropic-ai/sdk</code>, model set by <code>petri.model</code>, default
+<code>claude-opus-5-5</code>) that can turn a selection into an experiment, judge
+results by the decision rule, complete the experiment and propose
+removing the losing code path, with every write going through the same
+approvals. See <a href="../../docs/copilot/">docs/copilot.md</a>.</li>
+<li><strong>Self-hosting.</strong> <code>Petri: Start Self-Hosted Flagsmith (Docker)</code> starts
+Flagsmith with experimentation enabled using Docker Compose.</li>
+<li><strong>Petri Coffee</strong>, a one-page demo shop whose buy button is an experiment,
+and a simulator that sends shoppers through the real HTTP app.</li>
+</ul>
+<h3 id="known-issues"><a class="anchor" href="#known-issues" aria-hidden="true">#</a>Known issues</h3>
+<ul>
+<li>Setting a key on a multivariate option with
+<code>PATCH /api/v1/projects/{p}/features/{f}/mv-options/{id}/</code> without
+<code>feature</code> in the body returns 500 (<code>KeyError: &#39;feature&#39;</code>) in Flagsmith.
+Petri sends <code>PUT</code> with the full option instead.</li>
+</ul>
+
+    </div>
+    <div class="doc-source"><span>CHANGELOG.md</span><a href="https://github.com/Ivan825/petri/blob/main/CHANGELOG.md">View or edit on GitHub →</a></div>
+    <nav class="prevnext" aria-label="Previous and next">
+      <a href="../../docs/faq/"><span>← previous</span>FAQ and troubleshooting</a>
+      
+    </nav>
+  </article>
+  <aside class="docs-toc"><nav class="sticky" aria-label="On this page"><p>On this page</p><ul><li class="d2"><a href="#unreleased">Unreleased</a></li><li class="d3"><a href="#added">Added</a></li><li class="d3"><a href="#fixed">Fixed</a></li><li class="d2"><a href="#012-2026-11-28">0.1.2 (2026-11-28)</a></li><li class="d3"><a href="#added-1">Added</a></li><li class="d2"><a href="#011-2026-11-28">0.1.1 (2026-11-28)</a></li><li class="d3"><a href="#fixed-1">Fixed</a></li><li class="d2"><a href="#010-2026-11-28">0.1.0 (2026-11-28)</a></li><li class="d3"><a href="#added-2">Added</a></li><li class="d3"><a href="#known-issues">Known issues</a></li></ul></nav></aside>
+</div>
+</main>
+
+<!-- site:footer -->
+<footer>
+  <div class="wrap foot-grid">
+    <div class="foot-brand">
+      <img class="logo-for-dark" src="../../playground/logo-dark.svg" alt="Petri" width="62" height="20">
+      <img class="logo-for-light" src="../../playground/logo-light.svg" alt="Petri" width="62" height="20">
+      <p>Run Flagsmith experiments where the code lives. MIT · built for Toggle Wars (WeMakeDevs × Flagsmith).</p>
+    </div>
+    <div><h4>Product</h4><a href="../../how-it-works/">How it works</a><a href="../../playground/">Playground</a><a href="../../experiment/">Experiment</a><a href="../../trust/">Trust</a></div>
+    <div><h4>Docs</h4><a href="../../docs/quickstart/">Quick start</a><a href="../../docs/diagnostics/">Diagnostics</a><a href="../../docs/cli/">CLI and CI</a><a href="../../docs/mcp/">MCP server</a></div>
+    <div><h4>Get it</h4><a href="../../install/">Install</a><a href="https://github.com/Ivan825/petri/releases">Releases</a><a href="https://open-vsx.org/extension/ivan825/petri">Open VSX</a><a href="https://www.npmjs.com/package/petri-check">npm</a><a href="https://github.com/Ivan825/petri">GitHub</a></div>
+  </div>
+</footer>
+<!-- /site:footer -->
+
+<script src="../../site.js?v=5"></script>
+</body>
+</html>

@@ -1,0 +1,190 @@
+<!doctype html>
+<html lang="en" data-root="../">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Install · Petri</title>
+<meta name="description" content="Every way to run Petri: VS Code, Cursor and VSCodium via Open VSX, npx petri-check, the GitHub Action, the MCP server, the Agent Skill, GitHub Codespaces, and a zero-click self-hosted Flagsmith.">
+<meta property="og:title" content="Install · Petri">
+<meta property="og:description" content="Every way to run Petri: VS Code, Cursor and VSCodium via Open VSX, npx petri-check, the GitHub Action, the MCP server, the Agent Skill, GitHub Codespaces, and a zero-click self-hosted Flagsmith.">
+<meta property="og:image" content="https://ivan825.github.io/petri/media/results.jpg">
+<meta name="theme-color" content="#09090b">
+<link rel="icon" href="../playground/logo-dark.svg">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700&family=Geist+Mono:wght@400;500;600;700&display=swap">
+<link rel="stylesheet" href="../site.css?v=7">
+<script>(function () { var t = localStorage.getItem("petri-theme"); if (t === "dark" || t === "light") document.documentElement.dataset.theme = t; })();</script>
+</head>
+<body>
+
+<!-- site:nav -->
+<header class="nav">
+  <div class="wrap">
+    <a class="brand" href="../" aria-label="Petri home">
+      <img class="logo-for-dark" src="../playground/logo-dark.svg" alt="Petri" width="80" height="26">
+      <img class="logo-for-light" src="../playground/logo-light.svg" alt="Petri" width="80" height="26">
+    </a>
+    <nav class="links" aria-label="Sections">
+      <a href="../how-it-works/">How it works</a>
+      <a href="../playground/">Playground</a>
+      <a href="../experiment/">Experiment</a>
+      <a href="../install/" aria-current="page">Install</a>
+      <a href="../trust/">Trust</a>
+      <a href="../docs/">Docs</a>
+    </nav>
+    <div class="actions">
+      <button class="theme" type="button" id="theme" aria-label="Colour theme"><span aria-hidden="true">◐</span> <span id="themeLabel">Auto</span></button>
+      <a class="btn secondary small gh" href="https://github.com/Ivan825/petri">GitHub</a>
+      <a class="btn primary small" href="../install/">Install</a>
+      <button class="menu" type="button" id="menu" aria-label="Menu" aria-expanded="false" aria-controls="mobileNav">☰</button>
+    </div>
+  </div>
+  <nav class="mobile-nav" id="mobileNav" aria-label="Sections" hidden>
+    <a href="../how-it-works/">How it works</a><a href="../playground/">Playground</a><a href="../experiment/">Experiment</a><a href="../install/" aria-current="page">Install</a><a href="../trust/">Trust</a><a href="../docs/">Docs</a>
+    <a href="https://github.com/Ivan825/petri">GitHub</a>
+  </nav>
+</header>
+<!-- /site:nav -->
+
+<main id="top">
+<section class="page-hero">
+  <div class="wrap">
+    <p class="label"><b>~/install</b></p>
+    <h1 class="page-title">Pick your way in.</h1>
+    <p class="lead">Petri connects to any Flagsmith, self-hosted or Cloud. A repo bound with the Flagsmith CLI, or set up by <code class="code-inline">bootstrap.mjs</code>, connects without a prompt. Nothing to install at all? <a class="text-link" href="../playground/">Try the checks in your browser</a>.</p>
+    <ol class="steps-strip" aria-label="Routes">
+      <li><a href="#editor"><b>01</b> Editor</a></li>
+      <li><a href="#terminal"><b>02</b> Terminal and CI</a></li>
+      <li><a href="#agents"><b>03</b> Agents</a></li>
+      <li><a href="#flagsmith"><b>04</b> Flagsmith</a></li>
+      <li><a href="#connect"><b>05</b> Connect</a></li>
+    </ol>
+  </div>
+</section>
+
+<section class="section first" id="editor">
+  <div class="wrap">
+    <p class="label"><b>01</b> · In the editor</p>
+    <h2>The extension: catch, show, decide, act, delegate.</h2>
+    <div class="body install-grid">
+      <div class="install-card">
+        <div class="top"><h3>VS Code</h3><p>One line, from the latest GitHub release.</p></div>
+        <div class="code-block"><div class="code-label">terminal <button class="copy" type="button" data-copy="curl -fsSL -o petri.vsix https://github.com/Ivan825/petri/releases/latest/download/petri.vsix && code --install-extension petri.vsix">copy</button></div><pre><span class="p">$ </span>curl -fsSL -o petri.vsix https://github.com/Ivan825/petri/releases/latest/download/petri.vsix \
+  && code --install-extension petri.vsix</pre></div>
+        <div class="foot"><p class="small">Or download <a class="text-link" href="https://github.com/Ivan825/petri/releases/latest">petri.vsix</a> and use Extensions → ⋯ → Install from VSIX…</p></div>
+      </div>
+      <div class="install-card">
+        <div class="top"><h3>Cursor, VSCodium, Windsurf, Gitpod</h3><p>Search <b>Petri</b> in Extensions. It's on Open VSX. The same <code class="code-inline">petri.vsix</code> also works through Install from VSIX.</p></div>
+        <div class="foot" style="margin-top:16px"><a class="btn secondary" href="https://open-vsx.org/extension/ivan825/petri">Open VSX listing</a></div>
+      </div>
+      <div class="install-card">
+        <div class="top"><h3>From source</h3><p>Node 20+. Builds the extension, the CLI bundle and this site's playground engine.</p></div>
+        <div class="code-block"><div class="code-label">terminal <button class="copy" type="button" data-copy="git clone https://github.com/Ivan825/petri && cd petri/extension && npm ci && npm run package">copy</button></div><pre><span class="p">$ </span>git clone https://github.com/Ivan825/petri
+<span class="p">$ </span>cd petri/extension && npm ci && npm run package
+<span class="c"># hack on it: open extension/ in VS Code and press F5</span></pre></div>
+      </div>
+      <div class="install-card">
+        <div class="top"><h3>The copilot</h3><p>Optional. Everything else works without it.</p></div>
+        <div class="code-block"><div class="code-label">command palette</div><pre>Petri: Set Anthropic API Key</pre></div>
+        <div class="foot"><p class="small">Or set <code class="code-inline">ANTHROPIC_API_KEY</code>. The key is kept in VS Code's SecretStorage.</p></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="section" id="terminal">
+  <div class="wrap">
+    <p class="label"><b>02</b> · Terminal and CI</p>
+    <h2>The same rules, headless.</h2>
+    <div class="body install-grid">
+      <div class="install-card">
+        <div class="top"><h3>npx</h3><p>No install. Without a key, the code-only rules; with one, all 12 against live data.</p></div>
+        <div class="code-block"><div class="code-label">terminal <button class="copy" type="button" data-copy="npx petri-check .">copy</button></div><pre><span class="p">$ </span>npx petri-check .
+<span class="p">$ </span>FLAGSMITH_API_KEY=… npx petri-check . --environment &lt;env key&gt;
+<span class="p">$ </span>npx petri-check experiments .   <span class="c"># every experiment's verdict, one line each</span></pre></div>
+      </div>
+      <div class="install-card">
+        <div class="top"><h3>GitHub Action</h3><p>Fail a pull request that would break an experiment. <a class="text-link" href="https://github.com/Ivan825/petri/pull/1">See it block one</a>.</p></div>
+        <div class="code-block"><div class="code-label">.github/workflows/petri.yml <button class="copy" type="button" data-copy="- uses: Ivan825/petri@v0.1.2&#10;  with:&#10;    path: .&#10;    self_hosted: &quot;true&quot;">copy</button></div><pre>- uses: Ivan825/petri@v0.1.2
+  with:
+    path: .
+    self_hosted: "true"</pre></div>
+      </div>
+    </div>
+    <p class="note-line"><a class="text-link" href="../docs/cli/">Every flag, output format and Action input →</a></p>
+  </div>
+</section>
+
+<section class="section" id="agents">
+  <div class="wrap">
+    <p class="label"><b>03</b> · Coding agents</p>
+    <h2>Give your agent Petri's checks, not its keys.</h2>
+    <div class="body install-grid">
+      <div class="install-card">
+        <div class="top"><h3>MCP server</h3><p>For Claude Code, Cursor, Codex or Copilot. Three read-only tools: check a repo, read experiments with Petri's verdict, explain a rule.</p></div>
+        <div class="code-block"><div class="code-label">terminal <button class="copy" type="button" data-copy="claude mcp add petri -- npx -y petri-check mcp">copy</button></div><pre><span class="p">$ </span>claude mcp add petri -- npx -y petri-check mcp</pre></div>
+        <div class="foot"><a class="text-link" href="../docs/mcp/">MCP server docs →</a></div>
+      </div>
+      <div class="install-card">
+        <div class="top"><h3>Agent Skill</h3><p><code class="code-inline">flagsmith-experiment-check</code>: check the wiring, read the verdict, then complete and clean up through the Flagsmith CLI behind approval gates.</p></div>
+        <div class="code-block"><div class="code-label">repo root <button class="copy" type="button" data-copy="mkdir -p ~/.claude/skills && cp -r skills/flagsmith-experiment-check ~/.claude/skills/">copy</button></div><pre><span class="p">$ </span>mkdir -p ~/.claude/skills
+<span class="p">$ </span>cp -r skills/flagsmith-experiment-check ~/.claude/skills/</pre></div>
+        <div class="foot"><a class="text-link" href="../docs/agent-skill/">Agent Skill docs →</a></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="section" id="flagsmith">
+  <div class="wrap">
+    <p class="label"><b>04</b> · Flagsmith</p>
+    <h2>No Flagsmith yet? Two commands, zero clicks.</h2>
+    <div class="body install-grid">
+      <div class="install-card">
+        <div class="top"><h3>Self-hosted, zero clicks</h3><p>Starts Flagsmith with experimentation, then creates the admin account, the project with Development and Production, an organisation API key and event storage. Writes <code class="code-inline">flagsmith.json</code> and a gitignored <code class="code-inline">flagsmith.env</code>.</p></div>
+        <div class="code-block"><div class="code-label">repo root <button class="copy" type="button" data-copy="docker compose -f selfhost/docker-compose.yml up -d && node selfhost/bootstrap.mjs">copy</button></div><pre><span class="p">$ </span>docker compose -f selfhost/docker-compose.yml up -d
+<span class="p">$ </span>node selfhost/bootstrap.mjs</pre></div>
+      </div>
+      <div class="install-card">
+        <div class="top"><h3>GitHub Codespaces</h3><p>All of it in the cloud: Flagsmith, the bootstrap, Petri built and installed, the demo shop's dependencies ready.</p></div>
+        <div class="foot" style="margin-top:16px"><a class="btn primary" href="https://codespaces.new/Ivan825/petri">Open in Codespaces</a></div>
+      </div>
+    </div>
+    <p class="note-line"><a class="text-link" href="../docs/self-hosting/">Self-hosting in detail: event storage and the events URL →</a></p>
+  </div>
+</section>
+
+<section class="section" id="connect">
+  <div class="wrap">
+    <p class="label"><b>05</b> · Connect and check</p>
+    <h2>What success looks like.</h2>
+    <ol class="timeline">
+      <li><b>Connect</b><span><b>Petri: Connect to Flagsmith</b> → your API URL → an organisation API key → an environment. Skipped automatically when <code class="code-inline">flagsmith.json</code> plus a key in the environment or <code class="code-inline">flagsmith.env</code> are present.</span></li>
+      <li><b>Open a file that reads a flag</b><span>Diagnostics appear in the Problems panel; a read in a running experiment gets a CodeLens like <code class="code-inline">Delivery promise on the buy button · running · free_shipping +50.4% on Checkout conversion · 98% to win · n=2028</code>.</span></li>
+      <li><b>Try the copilot</b><span>Select a function → right-click → <b>Turn Selection into Experiment…</b>, and approve each step.</span></li>
+    </ol>
+    <p class="note-line"><a class="text-link" href="../docs/quickstart/">The full quick start with the demo shop →</a> · <a class="text-link" href="../docs/configuration/">Configuration →</a></p>
+  </div>
+</section>
+
+</main>
+
+<!-- site:footer -->
+<footer>
+  <div class="wrap foot-grid">
+    <div class="foot-brand">
+      <img class="logo-for-dark" src="../playground/logo-dark.svg" alt="Petri" width="62" height="20">
+      <img class="logo-for-light" src="../playground/logo-light.svg" alt="Petri" width="62" height="20">
+      <p>Run Flagsmith experiments where the code lives. MIT · built for Toggle Wars (WeMakeDevs × Flagsmith).</p>
+    </div>
+    <div><h4>Product</h4><a href="../how-it-works/">How it works</a><a href="../playground/">Playground</a><a href="../experiment/">Experiment</a><a href="../trust/">Trust</a></div>
+    <div><h4>Docs</h4><a href="../docs/quickstart/">Quick start</a><a href="../docs/diagnostics/">Diagnostics</a><a href="../docs/cli/">CLI and CI</a><a href="../docs/mcp/">MCP server</a></div>
+    <div><h4>Get it</h4><a href="../install/">Install</a><a href="https://github.com/Ivan825/petri/releases">Releases</a><a href="https://open-vsx.org/extension/ivan825/petri">Open VSX</a><a href="https://www.npmjs.com/package/petri-check">npm</a><a href="https://github.com/Ivan825/petri">GitHub</a></div>
+  </div>
+</footer>
+<!-- /site:footer -->
+
+<script src="../site.js?v=5"></script>
+</body>
+</html>

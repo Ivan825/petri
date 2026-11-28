@@ -1,0 +1,247 @@
+<!doctype html>
+<html lang="en" data-root="../../">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Experiment Copilot · Petri</title>
+<meta name="description" content="The Experiment Copilot: idea to running experiment to cleanup, with every change approved.">
+<meta property="og:title" content="Experiment Copilot · Petri">
+<meta property="og:description" content="The Experiment Copilot: idea to running experiment to cleanup, with every change approved.">
+<meta property="og:image" content="https://ivan825.github.io/petri/media/results.jpg">
+<meta name="theme-color" content="#09090b">
+<link rel="icon" href="../../playground/logo-dark.svg">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700&family=Geist+Mono:wght@400;500;600;700&display=swap">
+<link rel="stylesheet" href="../../site.css?v=7">
+<script>(function () { var t = localStorage.getItem("petri-theme"); if (t === "dark" || t === "light") document.documentElement.dataset.theme = t; })();</script>
+</head>
+<body>
+
+<!-- site:nav -->
+<header class="nav">
+  <div class="wrap">
+    <a class="brand" href="../../" aria-label="Petri home">
+      <img class="logo-for-dark" src="../../playground/logo-dark.svg" alt="Petri" width="80" height="26">
+      <img class="logo-for-light" src="../../playground/logo-light.svg" alt="Petri" width="80" height="26">
+    </a>
+    <nav class="links" aria-label="Sections">
+      <a href="../../how-it-works/">How it works</a>
+      <a href="../../playground/">Playground</a>
+      <a href="../../experiment/">Experiment</a>
+      <a href="../../install/">Install</a>
+      <a href="../../trust/">Trust</a>
+      <a href="../../docs/" aria-current="page">Docs</a>
+    </nav>
+    <div class="actions">
+      <button class="theme" type="button" id="theme" aria-label="Colour theme"><span aria-hidden="true">◐</span> <span id="themeLabel">Auto</span></button>
+      <a class="btn secondary small gh" href="https://github.com/Ivan825/petri">GitHub</a>
+      <a class="btn primary small" href="../../install/">Install</a>
+      <button class="menu" type="button" id="menu" aria-label="Menu" aria-expanded="false" aria-controls="mobileNav">☰</button>
+    </div>
+  </div>
+  <nav class="mobile-nav" id="mobileNav" aria-label="Sections" hidden>
+    <a href="../../how-it-works/">How it works</a><a href="../../playground/">Playground</a><a href="../../experiment/">Experiment</a><a href="../../install/">Install</a><a href="../../trust/">Trust</a><a href="../../docs/" aria-current="page">Docs</a>
+    <a href="https://github.com/Ivan825/petri">GitHub</a>
+  </nav>
+</header>
+<!-- /site:nav -->
+
+<main id="top">
+<div class="wrap docs-layout">
+  <aside class="docs-side"><div class="sticky"><nav aria-label="Docs" class="docs-nav">
+  <a class="docs-home" href="../../docs/">~/docs</a>
+  <p class="docs-group">Get started</p>
+  <ul><li><a href="../../docs/quickstart/">Quick start</a></li><li><a href="../../docs/configuration/">Configuration</a></li><li><a href="../../docs/self-hosting/">Self-hosting Flagsmith for experiments</a></li></ul>
+  <p class="docs-group">Use Petri</p>
+  <ul><li><a href="../../docs/diagnostics/">Diagnostics</a></li><li><a href="../../docs/decision-rule/">The decision rule</a></li><li><a href="../../docs/copilot/" aria-current="page" class="active">Experiment Copilot</a></li></ul>
+  <p class="docs-group">Automate</p>
+  <ul><li><a href="../../docs/cli/">CLI and CI</a></li><li><a href="../../docs/mcp/">MCP server</a></li><li><a href="../../docs/agent-skill/">Agent Skill</a></li></ul>
+  <p class="docs-group">Reference</p>
+  <ul><li><a href="../../docs/experiment/">The Petri Coffee experiment</a></li><li><a href="../../docs/faq/">FAQ and troubleshooting</a></li><li><a href="../../docs/changelog/">Changelog</a></li></ul>
+</nav></div></aside>
+  <article class="docs-main">
+    <details class="docs-mobile"><summary>All docs</summary><nav aria-label="Docs" class="docs-nav">
+  <a class="docs-home" href="../../docs/">~/docs</a>
+  <p class="docs-group">Get started</p>
+  <ul><li><a href="../../docs/quickstart/">Quick start</a></li><li><a href="../../docs/configuration/">Configuration</a></li><li><a href="../../docs/self-hosting/">Self-hosting Flagsmith for experiments</a></li></ul>
+  <p class="docs-group">Use Petri</p>
+  <ul><li><a href="../../docs/diagnostics/">Diagnostics</a></li><li><a href="../../docs/decision-rule/">The decision rule</a></li><li><a href="../../docs/copilot/" aria-current="page" class="active">Experiment Copilot</a></li></ul>
+  <p class="docs-group">Automate</p>
+  <ul><li><a href="../../docs/cli/">CLI and CI</a></li><li><a href="../../docs/mcp/">MCP server</a></li><li><a href="../../docs/agent-skill/">Agent Skill</a></li></ul>
+  <p class="docs-group">Reference</p>
+  <ul><li><a href="../../docs/experiment/">The Petri Coffee experiment</a></li><li><a href="../../docs/faq/">FAQ and troubleshooting</a></li><li><a href="../../docs/changelog/">Changelog</a></li></ul>
+</nav></details>
+    <p class="crumbs"><a href="../../docs/">docs</a> / use petri</p>
+    <h1 class="doc-title">Experiment Copilot</h1>
+    <p class="doc-summary">The Experiment Copilot: idea to running experiment to cleanup, with every change approved.</p>
+    <details class="toc-mobile"><summary>On this page</summary><ul><li class="d2"><a href="#you-approve-every-change">You approve every change</a></li><li class="d2"><a href="#ways-to-start-it">Ways to start it</a></li><li class="d2"><a href="#tools">Tools</a></li><li class="d2"><a href="#approvals-are-code-and-tested">Approvals are code, and tested</a></li><li class="d2"><a href="#the-decision-rule">The decision rule</a></li><li class="d2"><a href="#model-and-key">Model and key</a></li><li class="d2"><a href="#what-it-sends">What it sends</a></li></ul></details>
+    <div class="doc" id="doc-body">
+<p>The copilot is an agent inside the Petri sidebar that takes an experiment from idea to cleanup:</p>
+<div class="code-block"><div class="code-label">text<button class="copy" type="button">copy</button></div><pre><code>idea / selection
+  → plan (hypothesis, flag + variants, primary metric, guardrail, split)
+  → create flag → create metrics → wire the code (diff) → create experiment → start
+  → watch (diagnostics, sample-ratio mismatch, phantom arms)
+  → judge with the decision rule → complete (ship / keep control / disable)
+  → remove the losing code path (diff)</code></pre></div>
+<p>Other agents for Flagsmith stop at &quot;experiment created&quot;. The copilot keeps going through the parts that usually get skipped: checking that measurement works, refusing to call a winner on noise, and deleting the dead branch afterwards.</p>
+<h2 id="you-approve-every-change"><a class="anchor" href="#you-approve-every-change" aria-hidden="true">#</a>You approve every change</h2>
+<p>The copilot has <strong>no write access of its own</strong>. Its tools call the same <code>Operations</code> layer as Petri&#39;s buttons, and every write opens the same modal:</p>
+<ul>
+<li><strong>Flagsmith changes</strong> show the exact HTTP request (method, path, JSON body) before anything is sent.</li>
+<li><strong>Code changes</strong> open a side-by-side diff. <em>Apply change</em> is a normal editor edit, so Undo works.</li>
+<li>Declining stops that step. The agent is told not to retry, and asks you what to change instead.</li>
+<li>Every decision, yours or the copilot&#39;s, approved or not, is appended to <code>.petri/audit.jsonl</code> in the workspace.</li>
+</ul>
+<p>The one exception is asking Flagsmith to recompute results, which changes nothing users see.</p>
+<h2 id="ways-to-start-it"><a class="anchor" href="#ways-to-start-it" aria-hidden="true">#</a>Ways to start it</h2>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Where</th>
+<th>What it asks</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Select code → right-click → <strong>Turn Selection into Experiment…</strong></td>
+<td>Wire this code into a new experiment, optionally with your idea (&quot;mention free shipping on the button&quot;)</td>
+</tr>
+<tr>
+<td>Sidebar suggestions</td>
+<td><em>Is any running experiment measuring correctly?</em> · <em>How is the running experiment doing? Should we ship?</em> · <em>Ship the winner and remove the losing code</em></td>
+</tr>
+<tr>
+<td><code>PETRI005</code> quick fix</td>
+<td>Switch a <code>getValue()</code> read to <code>getExperimentFlag()</code> for your SDK</td>
+</tr>
+<tr>
+<td><code>PETRI010</code> quick fix / <strong>Remove Losing Code Path…</strong></td>
+<td>Remove the dead branch of a finished experiment everywhere the flag is read</td>
+</tr>
+<tr>
+<td>The chat box</td>
+<td>Anything else</td>
+</tr>
+</tbody></table></div>
+<h2 id="tools"><a class="anchor" href="#tools" aria-hidden="true">#</a>Tools</h2>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Tool</th>
+<th>Writes?</th>
+<th>What it does</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><code>workspace_context</code></td>
+<td>—</td>
+<td>Environment, flags, variants, experiments, metrics, tracked events, the open file and selection, and Petri&#39;s diagnostics for it</td>
+</tr>
+<tr>
+<td><code>read_file</code></td>
+<td>—</td>
+<td>A workspace file with line numbers</td>
+</tr>
+<tr>
+<td><code>find_references</code></td>
+<td>—</td>
+<td>Every read of a flag or <code>trackEvent</code> of an event</td>
+</tr>
+<tr>
+<td><code>experiment_report</code></td>
+<td>—</td>
+<td>Per-metric lift, 95% credible interval and chance to win, SRM, phantom arms and <strong>Petri&#39;s decision</strong> (optionally recomputed)</td>
+</tr>
+<tr>
+<td><code>create_flag</code></td>
+<td>approval</td>
+<td>A multivariate flag with snake_case variant keys</td>
+</tr>
+<tr>
+<td><code>create_metric</code></td>
+<td>approval</td>
+<td>A metric over an SDK event (occurrence, count, sum or mean); reuses an existing one</td>
+</tr>
+<tr>
+<td><code>create_experiment</code></td>
+<td>approval</td>
+<td>An experiment with a primary metric and guardrails</td>
+</tr>
+<tr>
+<td><code>start_experiment</code> / <code>pause_experiment</code></td>
+<td>approval</td>
+<td>Lifecycle</td>
+</tr>
+<tr>
+<td><code>complete_experiment</code></td>
+<td>approval</td>
+<td>Ship a variant, keep control or disable; warns if it contradicts the decision rule</td>
+</tr>
+<tr>
+<td><code>propose_code_edit</code></td>
+<td>approval (diff)</td>
+<td>New contents for one file</td>
+</tr>
+<tr>
+<td><code>enable_event_storage</code></td>
+<td>approval</td>
+<td>Store events in the Flagsmith database for this environment</td>
+</tr>
+</tbody></table></div>
+<h2 id="approvals-are-code-and-tested"><a class="anchor" href="#approvals-are-code-and-tested" aria-hidden="true">#</a>Approvals are code, and tested</h2>
+<p>The approval isn&#39;t an instruction in the prompt. Every Flagsmith write goes through one function that shows the exact request and sends it only if you approve. Every file edit goes through a diff you accept. <a href="https://github.com/Ivan825/petri/blob/main/extension/test/policy.test.ts" rel="noopener"><code>extension/test/policy.test.ts</code></a> runs <strong>every copilot tool</strong> against a recording Flagsmith client:</p>
+<ul>
+<li>When you decline, no tool sends anything that changes Flagsmith.</li>
+<li>When you approve, every write sent is exactly the request you saw.</li>
+<li>The read-only tools never write. Recompute only asks Flagsmith to refresh results.</li>
+<li>A new tool fails the test until it is classified.</li>
+</ul>
+<p>Remove the approval check from the code and the test fails.</p>
+<h2 id="the-decision-rule"><a class="anchor" href="#the-decision-rule" aria-hidden="true">#</a>The decision rule</h2>
+<p>The copilot doesn&#39;t judge results by feel. <code>experiment_report</code> returns the verdict of the same deterministic rule the UI shows (<code>recommend</code> in <code>extension/src/insights.ts</code>):</p>
+<ol>
+<li><strong>Investigate</strong> if there&#39;s a phantom arm or a sample-ratio mismatch (p &lt; 0.001). The data can&#39;t be trusted yet.</li>
+<li><strong>Keep running</strong> until Flagsmith reports inference (at least 50 identities and 5 conversions per arm).</li>
+<li><strong>Keep control</strong> if any guardrail is more than 80% likely hurt, or the best variant is at most 5% likely to win.</li>
+<li><strong>Ship</strong> the best variant only at <strong>≥ 95%</strong> chance to win on the primary metric. With several variants, the reasons also say whether the result clears a Bonferroni-corrected bar (97.5% for two variants), so a borderline win among many arms is labelled as weaker evidence. A ship verdict also states the <strong>expected loss</strong>: how much conversion you give up on average if the winner is actually worse.</li>
+<li>Otherwise <strong>keep running</strong>, and say what data would settle it.</li>
+</ol>
+<p>Lift, credible intervals and chance to win come from Flagsmith&#39;s Experiments API. Petri adds only three things of its own: the sample-ratio chi-square when Flagsmith reports none (Flagsmith#9128), the multiple-variant note, and expected loss (from a normal approximation of Flagsmith&#39;s interval for the lift).</p>
+<h2 id="model-and-key"><a class="anchor" href="#model-and-key" aria-hidden="true">#</a>Model and key</h2>
+<ul>
+<li>Uses the official <code>@anthropic-ai/sdk</code> with streaming, prompt caching and a server-side refusal fallback. The model is <code>petri.model</code> (default <code>claude-opus-5-5</code>).</li>
+<li>Run <strong>Petri: Set Anthropic API Key</strong>. The key goes into VS Code&#39;s SecretStorage. <code>ANTHROPIC_API_KEY</code> in the environment also works.</li>
+<li>Only the copilot talks to the Anthropic API. CodeLens, hovers, diagnostics and the results panel work without a key and send nothing outside your Flagsmith.</li>
+</ul>
+<h2 id="what-it-sends"><a class="anchor" href="#what-it-sends" aria-hidden="true">#</a>What it sends</h2>
+<p>Per request: the system prompt, the tool definitions, your messages and the tool results it asked for (Flagsmith metadata, experiment results and the files it read). It reads files only through <code>read_file</code>, and only the ones it names in its tool calls, which you see as cards in the chat.</p>
+
+    </div>
+    <div class="doc-source"><span>docs/copilot.md</span><a href="https://github.com/Ivan825/petri/blob/main/docs/copilot.md">View or edit on GitHub →</a></div>
+    <nav class="prevnext" aria-label="Previous and next">
+      <a href="../../docs/decision-rule/"><span>← previous</span>The decision rule</a>
+      <a class="next" href="../../docs/cli/"><span>next →</span>CLI and CI</a>
+    </nav>
+  </article>
+  <aside class="docs-toc"><nav class="sticky" aria-label="On this page"><p>On this page</p><ul><li class="d2"><a href="#you-approve-every-change">You approve every change</a></li><li class="d2"><a href="#ways-to-start-it">Ways to start it</a></li><li class="d2"><a href="#tools">Tools</a></li><li class="d2"><a href="#approvals-are-code-and-tested">Approvals are code, and tested</a></li><li class="d2"><a href="#the-decision-rule">The decision rule</a></li><li class="d2"><a href="#model-and-key">Model and key</a></li><li class="d2"><a href="#what-it-sends">What it sends</a></li></ul></nav></aside>
+</div>
+</main>
+
+<!-- site:footer -->
+<footer>
+  <div class="wrap foot-grid">
+    <div class="foot-brand">
+      <img class="logo-for-dark" src="../../playground/logo-dark.svg" alt="Petri" width="62" height="20">
+      <img class="logo-for-light" src="../../playground/logo-light.svg" alt="Petri" width="62" height="20">
+      <p>Run Flagsmith experiments where the code lives. MIT · built for Toggle Wars (WeMakeDevs × Flagsmith).</p>
+    </div>
+    <div><h4>Product</h4><a href="../../how-it-works/">How it works</a><a href="../../playground/">Playground</a><a href="../../experiment/">Experiment</a><a href="../../trust/">Trust</a></div>
+    <div><h4>Docs</h4><a href="../../docs/quickstart/">Quick start</a><a href="../../docs/diagnostics/">Diagnostics</a><a href="../../docs/cli/">CLI and CI</a><a href="../../docs/mcp/">MCP server</a></div>
+    <div><h4>Get it</h4><a href="../../install/">Install</a><a href="https://github.com/Ivan825/petri/releases">Releases</a><a href="https://open-vsx.org/extension/ivan825/petri">Open VSX</a><a href="https://www.npmjs.com/package/petri-check">npm</a><a href="https://github.com/Ivan825/petri">GitHub</a></div>
+  </div>
+</footer>
+<!-- /site:footer -->
+
+<script src="../../site.js?v=5"></script>
+</body>
+</html>

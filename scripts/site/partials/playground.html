@@ -1,0 +1,30 @@
+      <div class="body pg">
+        <div class="panel" aria-label="Code">
+          <div class="panel-head">Your code <span class="count" id="where"></span></div>
+          <div class="presets" role="group" aria-label="Examples" id="presets"></div>
+          <div class="editor" id="editor">
+            <div class="gutter" id="gutter" aria-hidden="true"></div>
+            <textarea id="code" spellcheck="false" autocapitalize="off" autocomplete="off" aria-label="Flagsmith SDK code"></textarea>
+          </div>
+        </div>
+        <div>
+          <div class="panel" aria-label="Findings">
+            <div class="panel-head">What Petri finds <span class="count" id="count"></span></div>
+            <ul class="findings" id="findings"></ul>
+          </div>
+          <div class="panel" aria-label="Flagsmith project">
+            <div class="panel-head">The Flagsmith project it checks against</div>
+            <div class="world" id="world"></div>
+          </div>
+        </div>
+        <div class="panel results-panel" aria-label="Results and verdict">
+            <div class="panel-head">Results and the decision rule</div>
+            <div class="arms-wrap"><table class="arms" id="arms"></table></div>
+            <div class="verdicts">
+              <div class="verdict flagsmith"><b>Flagsmith's dashboard says</b><span id="banner"></span></div>
+              <div class="verdict petri" id="petriVerdict"><b>Petri's rule says</b><span id="verdict"></span></div>
+            </div>
+            <ul class="reasons" id="reasons"></ul>
+            <p class="hint-line">Try "Traffic split went wrong": Flagsmith still says confirmed, and Petri refuses to ship.</p>
+        </div>
+      </div>

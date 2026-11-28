@@ -1,6 +1,6 @@
 import * as vscode from "vscode";
 import { featureOf, type Experiment } from "../api";
-import { describeDecision, fmtLift, pct, phantomVariants, recommend, summarise, type MetricSummary } from "../insights";
+import { describeDecision, fmtLift, pct, phantomVariants, recommend, srmCheck, summarise, type MetricSummary } from "../insights";
 import type { Store } from "../store";
 
 /** One webview per experiment: honest results, and the actions that act on them. */
@@ -34,7 +34,8 @@ export class ResultsPanel {
     const computation = this.store.computations.get(e.id);
     const summaries = results ? summarise(results, e, snap.metrics) : [];
     const phantoms = results && feature ? phantomVariants(results, feature) : [];
-    const rec = results ? recommend(summaries, results.srm_p_value, phantoms) : null;
+    const srm = results && feature ? srmCheck(results, e, feature) : { p: results?.srm_p_value ?? null, source: "flagsmith" as const };
+    const rec = results ? recommend(summaries, srm.p, phantoms) : null;
     const exposed = summaries[0]?.arms.reduce((n, a) => n + a.n, 0) ?? 0;
 
     const actions: string[] = [];
@@ -60,7 +61,7 @@ export class ResultsPanel {
       ${verdict}
       <section class="facts">
         <div><b>${exposed}</b><span>identities exposed</span></div>
-        <div><b>${results?.srm_p_value == null ? "n/a" : results.srm_p_value < 0.001 ? "mismatch" : "ok"}</b><span>${results?.srm_p_value == null ? "traffic split check runs once Flagsmith has enough traffic" : `traffic split check, p = ${results.srm_p_value.toFixed(3)}`}</span></div>
+        <div><b>${srm.p === null ? "n/a" : srm.p < 0.001 ? "mismatch" : "ok"}</b><span>${srm.p === null ? "traffic split check needs 100 exposures" : `traffic split check, p = ${srm.p.toFixed(3)}${srm.source === "petri" ? " (Petri's chi-square; Flagsmith reports none while running)" : ""}`}</span></div>
         <div><b>${computation?.as_of ? timeAgo(computation.as_of) : "never"}</b><span>results computed</span></div>
       </section>
       ${phantoms.length ? `<section class="alert">⚠ Phantom arm${phantoms.length > 1 ? "s" : ""} ${phantoms.map((p) => `<code>${esc(p)}</code>`).join(", ")}: exposures were sent with a value that isn't a variant key. Those identities are split off and skew the comparison.</section>` : ""}

@@ -1,0 +1,216 @@
+<!doctype html>
+<html lang="en" data-root="../../">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>The Petri Coffee experiment · Petri</title>
+<meta name="description" content="The experiment we ran with Petri: pre-registration, traffic, results and the ground-truth check.">
+<meta property="og:title" content="The Petri Coffee experiment · Petri">
+<meta property="og:description" content="The experiment we ran with Petri: pre-registration, traffic, results and the ground-truth check.">
+<meta property="og:image" content="https://ivan825.github.io/petri/media/results.jpg">
+<meta name="theme-color" content="#09090b">
+<link rel="icon" href="../../playground/logo-dark.svg">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700&family=Geist+Mono:wght@400;500;600;700&display=swap">
+<link rel="stylesheet" href="../../site.css?v=7">
+<script>(function () { var t = localStorage.getItem("petri-theme"); if (t === "dark" || t === "light") document.documentElement.dataset.theme = t; })();</script>
+</head>
+<body>
+
+<!-- site:nav -->
+<header class="nav">
+  <div class="wrap">
+    <a class="brand" href="../../" aria-label="Petri home">
+      <img class="logo-for-dark" src="../../playground/logo-dark.svg" alt="Petri" width="80" height="26">
+      <img class="logo-for-light" src="../../playground/logo-light.svg" alt="Petri" width="80" height="26">
+    </a>
+    <nav class="links" aria-label="Sections">
+      <a href="../../how-it-works/">How it works</a>
+      <a href="../../playground/">Playground</a>
+      <a href="../../experiment/">Experiment</a>
+      <a href="../../install/">Install</a>
+      <a href="../../trust/">Trust</a>
+      <a href="../../docs/" aria-current="page">Docs</a>
+    </nav>
+    <div class="actions">
+      <button class="theme" type="button" id="theme" aria-label="Colour theme"><span aria-hidden="true">◐</span> <span id="themeLabel">Auto</span></button>
+      <a class="btn secondary small gh" href="https://github.com/Ivan825/petri">GitHub</a>
+      <a class="btn primary small" href="../../install/">Install</a>
+      <button class="menu" type="button" id="menu" aria-label="Menu" aria-expanded="false" aria-controls="mobileNav">☰</button>
+    </div>
+  </div>
+  <nav class="mobile-nav" id="mobileNav" aria-label="Sections" hidden>
+    <a href="../../how-it-works/">How it works</a><a href="../../playground/">Playground</a><a href="../../experiment/">Experiment</a><a href="../../install/">Install</a><a href="../../trust/">Trust</a><a href="../../docs/" aria-current="page">Docs</a>
+    <a href="https://github.com/Ivan825/petri">GitHub</a>
+  </nav>
+</header>
+<!-- /site:nav -->
+
+<main id="top">
+<div class="wrap docs-layout">
+  <aside class="docs-side"><div class="sticky"><nav aria-label="Docs" class="docs-nav">
+  <a class="docs-home" href="../../docs/">~/docs</a>
+  <p class="docs-group">Get started</p>
+  <ul><li><a href="../../docs/quickstart/">Quick start</a></li><li><a href="../../docs/configuration/">Configuration</a></li><li><a href="../../docs/self-hosting/">Self-hosting Flagsmith for experiments</a></li></ul>
+  <p class="docs-group">Use Petri</p>
+  <ul><li><a href="../../docs/diagnostics/">Diagnostics</a></li><li><a href="../../docs/decision-rule/">The decision rule</a></li><li><a href="../../docs/copilot/">Experiment Copilot</a></li></ul>
+  <p class="docs-group">Automate</p>
+  <ul><li><a href="../../docs/cli/">CLI and CI</a></li><li><a href="../../docs/mcp/">MCP server</a></li><li><a href="../../docs/agent-skill/">Agent Skill</a></li></ul>
+  <p class="docs-group">Reference</p>
+  <ul><li><a href="../../docs/experiment/" aria-current="page" class="active">The Petri Coffee experiment</a></li><li><a href="../../docs/faq/">FAQ and troubleshooting</a></li><li><a href="../../docs/changelog/">Changelog</a></li></ul>
+</nav></div></aside>
+  <article class="docs-main">
+    <details class="docs-mobile"><summary>All docs</summary><nav aria-label="Docs" class="docs-nav">
+  <a class="docs-home" href="../../docs/">~/docs</a>
+  <p class="docs-group">Get started</p>
+  <ul><li><a href="../../docs/quickstart/">Quick start</a></li><li><a href="../../docs/configuration/">Configuration</a></li><li><a href="../../docs/self-hosting/">Self-hosting Flagsmith for experiments</a></li></ul>
+  <p class="docs-group">Use Petri</p>
+  <ul><li><a href="../../docs/diagnostics/">Diagnostics</a></li><li><a href="../../docs/decision-rule/">The decision rule</a></li><li><a href="../../docs/copilot/">Experiment Copilot</a></li></ul>
+  <p class="docs-group">Automate</p>
+  <ul><li><a href="../../docs/cli/">CLI and CI</a></li><li><a href="../../docs/mcp/">MCP server</a></li><li><a href="../../docs/agent-skill/">Agent Skill</a></li></ul>
+  <p class="docs-group">Reference</p>
+  <ul><li><a href="../../docs/experiment/" aria-current="page" class="active">The Petri Coffee experiment</a></li><li><a href="../../docs/faq/">FAQ and troubleshooting</a></li><li><a href="../../docs/changelog/">Changelog</a></li></ul>
+</nav></details>
+    <p class="crumbs"><a href="../../docs/">docs</a> / reference</p>
+    <h1 class="doc-title">The Petri Coffee experiment</h1>
+    <p class="doc-summary">The experiment we ran with Petri: pre-registration, traffic, results and the ground-truth check.</p>
+    <details class="toc-mobile"><summary>On this page</summary><ul><li class="d2"><a href="#pre-registration">Pre-registration</a></li><li class="d2"><a href="#how-the-traffic-is-produced">How the traffic is produced</a></li><li class="d2"><a href="#problems-petri-caught-while-setting-it-up">Problems Petri caught while setting it up</a></li><li class="d2"><a href="#interim-look-not-a-decision">Interim look (not a decision)</a></li><li class="d2"><a href="#final-results">Final results</a></li><li class="d2"><a href="#decision">Decision</a></li><li class="d2"><a href="#reproduce">Reproduce</a></li></ul></details>
+    <div class="doc" id="doc-body">
+<p>An end-to-end A/B/n test on <strong>self-hosted Flagsmith</strong>, set up, watched and finished from the editor with Petri. This page is the write-up: what we decided before the data came in, how the traffic was produced, what Flagsmith measured, and what we shipped.</p>
+<h2 id="pre-registration"><a class="anchor" href="#pre-registration" aria-hidden="true">#</a>Pre-registration</h2>
+<p>Decided before the experiment started (Nov 28 2026, 12:47 IST). The decision rule was committed in <code>extension/src/insights.ts</code> in the first commit (12:45 IST), before the first shopper arrived.</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th></th>
+<th></th>
+</tr>
+</thead>
+<tbody><tr>
+<td><strong>Hypothesis</strong></td>
+<td>Shoppers hesitate at checkout because they don&#39;t know what delivery costs or how long it takes. Stating a delivery promise on the buy button will raise checkout conversion without lowering order value.</td>
+</tr>
+<tr>
+<td><strong>Flag</strong></td>
+<td><code>checkout_cta</code> (multivariate), read with <code>getExperimentFlag(&quot;checkout_cta&quot;, shopperId)</code> in <a href="https://github.com/Ivan825/petri/blob/main/demo-app/server.mjs" rel="noopener"><code>demo-app/server.mjs</code></a></td>
+</tr>
+<tr>
+<td><strong>Arms</strong></td>
+<td><code>control</code> &quot;Buy now&quot; · <code>free_shipping</code> &quot;Buy now · free shipping&quot; · <code>arrives_tomorrow</code> &quot;Buy now · arrives tomorrow&quot;, split 33/33/33, 100% of shoppers enrolled</td>
+</tr>
+<tr>
+<td><strong>Unit</strong></td>
+<td>The shopper: a cookie identity, so a returning shopper always sees the same arm</td>
+</tr>
+<tr>
+<td><strong>Primary metric</strong></td>
+<td><em>Checkout conversion</em>: occurrence of <code>checkout_completed</code> per identity. Expected to <strong>increase</strong>.</td>
+</tr>
+<tr>
+<td><strong>Guardrail</strong></td>
+<td><em>Revenue per shopper</em>: mean of <code>order_value</code> (₹499 × quantity) per identity. Must <strong>not decrease</strong>.</td>
+</tr>
+<tr>
+<td><strong>Decision rule</strong></td>
+<td>Ship the best arm only at <strong>≥ 95% chance to beat control</strong> on the primary metric, with no guardrail more than 80% likely hurt, no sample-ratio mismatch (p &lt; 0.001) and no phantom arms. Otherwise keep running; keep control if the best arm is ≤ 5% likely to win.</td>
+</tr>
+<tr>
+<td><strong>Stopping</strong></td>
+<td>Run until Nov 29 ~13:00 IST (about 24 hours), then apply the rule once. No early stopping on a peek.</td>
+</tr>
+</tbody></table></div>
+<p><strong>Sample size.</strong> At an assumed 9% baseline, detecting a lift to 12.5% (+39%) with 80% power at α = 0.05 needs about <strong>1,200 shoppers per arm</strong>. At 6 shoppers a minute for 24 hours we expect about 3,000 per arm, enough for an effect of that size but not for a small one like +9%. We say so in advance: if <code>arrives_tomorrow</code> lands in &quot;keep running&quot;, that&#39;s the expected outcome for a small effect, not a failure.</p>
+<h2 id="how-the-traffic-is-produced"><a class="anchor" href="#how-the-traffic-is-produced" aria-hidden="true">#</a>How the traffic is produced</h2>
+<p>Shoppers are <strong>simulated, but go through the real stack</strong>. <a href="https://github.com/Ivan825/petri/blob/main/demo-app/simulate.mjs" rel="noopener"><code>demo-app/simulate.mjs</code></a> sends Poisson arrivals at 6 per minute to the running shop. Each shopper:</p>
+<ol>
+<li><code>GET /</code> without a cookie: the server mints an identity and calls <code>getExperimentFlag(&quot;checkout_cta&quot;, id)</code>. Flagsmith assigns the arm and the SDK sends <code>$flag_exposure</code>.</li>
+<li>Reads the button label from the HTML it was served.</li>
+<li>Buys with a probability that depends only on that label, then <code>POST /checkout</code> with a quantity of 1–3. The server sends <code>checkout_completed</code> and <code>order_value</code> through <code>trackEvent</code>.</li>
+</ol>
+<p>Only step 3&#39;s coin flip is synthetic. Assignment, exposure logging, event delivery to the self-hosted events endpoint, and Flagsmith&#39;s aggregation and inference are all real.</p>
+<p><strong>Because the traffic is simulated, we know the ground truth</strong>, which a real experiment never gives you. The true buy rates in <code>simulate.mjs</code> are control 9.0%, <code>free_shipping</code> 12.5% (+38.9%) and <code>arrives_tomorrow</code> 9.8% (+8.9%). Neither Flagsmith nor Petri sees these numbers. At the end we check whether the pipeline recovered them.</p>
+<h2 id="problems-petri-caught-while-setting-it-up"><a class="anchor" href="#problems-petri-caught-while-setting-it-up" aria-hidden="true">#</a>Problems Petri caught while setting it up</h2>
+<ul>
+<li><strong><code>PETRI012</code>: events going to Flagsmith Cloud.</strong> The obvious way to point the Node SDK at a self-hosted server is to set <code>apiUrl</code>. Flags then work, but the SDK&#39;s event processor still sends exposures and events to <code>events.api.flagsmith.com</code>, so the experiment would run for a day with zero data and no error. Petri flags the <code>new Flagsmith({...})</code> call; the shop sets <code>eventProcessorConfig.eventsApiUrl</code>.</li>
+<li><strong>Setting variant keys through the API returned 500.</strong> <code>PATCH …/mv-options/{id}/</code> without <code>feature</code> in the body raises <code>KeyError: &#39;feature&#39;</code> in Flagsmith. Petri sends a full <code>PUT</code> instead.</li>
+</ul>
+<h2 id="interim-look-not-a-decision"><a class="anchor" href="#interim-look-not-a-decision" aria-hidden="true">#</a>Interim look (not a decision)</h2>
+<p>Fourteen minutes after the start, with 519 shoppers (an initial burst, then the steady 6 a minute). Shown to illustrate what the rule does with little data. <strong>The intervals are wide and the rule says keep running</strong>, even though <code>free_shipping</code> already shows a 93% chance to win:</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>arm</th>
+<th align="right">identities</th>
+<th align="right">converted</th>
+<th align="right">lift</th>
+<th>95% credible interval</th>
+<th align="right">chance to beat control</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>control</td>
+<td align="right">153</td>
+<td align="right">10 (6.5%)</td>
+<td align="right">—</td>
+<td>—</td>
+<td align="right">baseline</td>
+</tr>
+<tr>
+<td>free_shipping</td>
+<td align="right">174</td>
+<td align="right">24 (13.8%)</td>
+<td align="right">+111.0%</td>
+<td>−38.2% … +260.3%</td>
+<td align="right">92.8%</td>
+</tr>
+<tr>
+<td>arrives_tomorrow</td>
+<td align="right">192</td>
+<td align="right">19 (9.9%)</td>
+<td align="right">+51.4%</td>
+<td>−60.3% … +163.1%</td>
+<td align="right">81.6%</td>
+</tr>
+</tbody></table></div>
+<p>Note the +111% point estimate against a true +39%. That&#39;s what calling a winner after half an hour looks like, and why the rule waits for 95%.</p>
+<h2 id="final-results"><a class="anchor" href="#final-results" aria-hidden="true">#</a>Final results</h2>
+<p><em>To be filled in at the freeze (Nov 29, ~13:00 IST) by running <code>node demo-app/report.mjs --recompute</code>.</em></p>
+<h2 id="decision"><a class="anchor" href="#decision" aria-hidden="true">#</a>Decision</h2>
+<p><em>To be filled in at the freeze: the verdict, the rollout done from Petri, and the losing code path removed (link to the commit).</em></p>
+<h2 id="reproduce"><a class="anchor" href="#reproduce" aria-hidden="true">#</a>Reproduce</h2>
+<div class="code-block"><div class="code-label">sh<button class="copy" type="button">copy</button></div><pre><code>docker compose -f selfhost/docker-compose.yml up -d          # Flagsmith with experimentation
+cd demo-app &amp;&amp; npm ci
+FLAGSMITH_ENVIRONMENT_KEY=&lt;env key&gt; node server.mjs &amp;          # the shop
+node simulate.mjs --per-minute 6 --hours 24                    # shoppers
+FLAGSMITH_API_KEY=&lt;org key&gt; FLAGSMITH_ENVIRONMENT_KEY=&lt;env key&gt; node report.mjs --recompute</code></pre></div>
+
+    </div>
+    <div class="doc-source"><span>docs/experiment.md</span><a href="https://github.com/Ivan825/petri/blob/main/docs/experiment.md">View or edit on GitHub →</a></div>
+    <nav class="prevnext" aria-label="Previous and next">
+      <a href="../../docs/agent-skill/"><span>← previous</span>Agent Skill</a>
+      <a class="next" href="../../docs/faq/"><span>next →</span>FAQ and troubleshooting</a>
+    </nav>
+  </article>
+  <aside class="docs-toc"><nav class="sticky" aria-label="On this page"><p>On this page</p><ul><li class="d2"><a href="#pre-registration">Pre-registration</a></li><li class="d2"><a href="#how-the-traffic-is-produced">How the traffic is produced</a></li><li class="d2"><a href="#problems-petri-caught-while-setting-it-up">Problems Petri caught while setting it up</a></li><li class="d2"><a href="#interim-look-not-a-decision">Interim look (not a decision)</a></li><li class="d2"><a href="#final-results">Final results</a></li><li class="d2"><a href="#decision">Decision</a></li><li class="d2"><a href="#reproduce">Reproduce</a></li></ul></nav></aside>
+</div>
+</main>
+
+<!-- site:footer -->
+<footer>
+  <div class="wrap foot-grid">
+    <div class="foot-brand">
+      <img class="logo-for-dark" src="../../playground/logo-dark.svg" alt="Petri" width="62" height="20">
+      <img class="logo-for-light" src="../../playground/logo-light.svg" alt="Petri" width="62" height="20">
+      <p>Run Flagsmith experiments where the code lives. MIT · built for Toggle Wars (WeMakeDevs × Flagsmith).</p>
+    </div>
+    <div><h4>Product</h4><a href="../../how-it-works/">How it works</a><a href="../../playground/">Playground</a><a href="../../experiment/">Experiment</a><a href="../../trust/">Trust</a></div>
+    <div><h4>Docs</h4><a href="../../docs/quickstart/">Quick start</a><a href="../../docs/diagnostics/">Diagnostics</a><a href="../../docs/cli/">CLI and CI</a><a href="../../docs/mcp/">MCP server</a></div>
+    <div><h4>Get it</h4><a href="../../install/">Install</a><a href="https://github.com/Ivan825/petri/releases">Releases</a><a href="https://open-vsx.org/extension/ivan825/petri">Open VSX</a><a href="https://www.npmjs.com/package/petri-check">npm</a><a href="https://github.com/Ivan825/petri">GitHub</a></div>
+  </div>
+</footer>
+<!-- /site:footer -->
+
+<script src="../../site.js?v=5"></script>
+</body>
+</html>

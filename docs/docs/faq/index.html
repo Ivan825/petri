@@ -1,0 +1,163 @@
+<!doctype html>
+<html lang="en" data-root="../../">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>FAQ and troubleshooting · Petri</title>
+<meta name="description" content="Troubleshooting and common questions.">
+<meta property="og:title" content="FAQ and troubleshooting · Petri">
+<meta property="og:description" content="Troubleshooting and common questions.">
+<meta property="og:image" content="https://ivan825.github.io/petri/media/results.jpg">
+<meta name="theme-color" content="#09090b">
+<link rel="icon" href="../../playground/logo-dark.svg">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700&family=Geist+Mono:wght@400;500;600;700&display=swap">
+<link rel="stylesheet" href="../../site.css?v=7">
+<script>(function () { var t = localStorage.getItem("petri-theme"); if (t === "dark" || t === "light") document.documentElement.dataset.theme = t; })();</script>
+</head>
+<body>
+
+<!-- site:nav -->
+<header class="nav">
+  <div class="wrap">
+    <a class="brand" href="../../" aria-label="Petri home">
+      <img class="logo-for-dark" src="../../playground/logo-dark.svg" alt="Petri" width="80" height="26">
+      <img class="logo-for-light" src="../../playground/logo-light.svg" alt="Petri" width="80" height="26">
+    </a>
+    <nav class="links" aria-label="Sections">
+      <a href="../../how-it-works/">How it works</a>
+      <a href="../../playground/">Playground</a>
+      <a href="../../experiment/">Experiment</a>
+      <a href="../../install/">Install</a>
+      <a href="../../trust/">Trust</a>
+      <a href="../../docs/" aria-current="page">Docs</a>
+    </nav>
+    <div class="actions">
+      <button class="theme" type="button" id="theme" aria-label="Colour theme"><span aria-hidden="true">◐</span> <span id="themeLabel">Auto</span></button>
+      <a class="btn secondary small gh" href="https://github.com/Ivan825/petri">GitHub</a>
+      <a class="btn primary small" href="../../install/">Install</a>
+      <button class="menu" type="button" id="menu" aria-label="Menu" aria-expanded="false" aria-controls="mobileNav">☰</button>
+    </div>
+  </div>
+  <nav class="mobile-nav" id="mobileNav" aria-label="Sections" hidden>
+    <a href="../../how-it-works/">How it works</a><a href="../../playground/">Playground</a><a href="../../experiment/">Experiment</a><a href="../../install/">Install</a><a href="../../trust/">Trust</a><a href="../../docs/" aria-current="page">Docs</a>
+    <a href="https://github.com/Ivan825/petri">GitHub</a>
+  </nav>
+</header>
+<!-- /site:nav -->
+
+<main id="top">
+<div class="wrap docs-layout">
+  <aside class="docs-side"><div class="sticky"><nav aria-label="Docs" class="docs-nav">
+  <a class="docs-home" href="../../docs/">~/docs</a>
+  <p class="docs-group">Get started</p>
+  <ul><li><a href="../../docs/quickstart/">Quick start</a></li><li><a href="../../docs/configuration/">Configuration</a></li><li><a href="../../docs/self-hosting/">Self-hosting Flagsmith for experiments</a></li></ul>
+  <p class="docs-group">Use Petri</p>
+  <ul><li><a href="../../docs/diagnostics/">Diagnostics</a></li><li><a href="../../docs/decision-rule/">The decision rule</a></li><li><a href="../../docs/copilot/">Experiment Copilot</a></li></ul>
+  <p class="docs-group">Automate</p>
+  <ul><li><a href="../../docs/cli/">CLI and CI</a></li><li><a href="../../docs/mcp/">MCP server</a></li><li><a href="../../docs/agent-skill/">Agent Skill</a></li></ul>
+  <p class="docs-group">Reference</p>
+  <ul><li><a href="../../docs/experiment/">The Petri Coffee experiment</a></li><li><a href="../../docs/faq/" aria-current="page" class="active">FAQ and troubleshooting</a></li><li><a href="../../docs/changelog/">Changelog</a></li></ul>
+</nav></div></aside>
+  <article class="docs-main">
+    <details class="docs-mobile"><summary>All docs</summary><nav aria-label="Docs" class="docs-nav">
+  <a class="docs-home" href="../../docs/">~/docs</a>
+  <p class="docs-group">Get started</p>
+  <ul><li><a href="../../docs/quickstart/">Quick start</a></li><li><a href="../../docs/configuration/">Configuration</a></li><li><a href="../../docs/self-hosting/">Self-hosting Flagsmith for experiments</a></li></ul>
+  <p class="docs-group">Use Petri</p>
+  <ul><li><a href="../../docs/diagnostics/">Diagnostics</a></li><li><a href="../../docs/decision-rule/">The decision rule</a></li><li><a href="../../docs/copilot/">Experiment Copilot</a></li></ul>
+  <p class="docs-group">Automate</p>
+  <ul><li><a href="../../docs/cli/">CLI and CI</a></li><li><a href="../../docs/mcp/">MCP server</a></li><li><a href="../../docs/agent-skill/">Agent Skill</a></li></ul>
+  <p class="docs-group">Reference</p>
+  <ul><li><a href="../../docs/experiment/">The Petri Coffee experiment</a></li><li><a href="../../docs/faq/" aria-current="page" class="active">FAQ and troubleshooting</a></li><li><a href="../../docs/changelog/">Changelog</a></li></ul>
+</nav></details>
+    <p class="crumbs"><a href="../../docs/">docs</a> / reference</p>
+    <h1 class="doc-title">FAQ and troubleshooting</h1>
+    <p class="doc-summary">Troubleshooting and common questions.</p>
+    <details class="toc-mobile"><summary>On this page</summary><ul><li class="d2"><a href="#troubleshooting">Troubleshooting</a></li><li class="d2"><a href="#questions">Questions</a></li><li class="d3"><a href="#does-it-work-with-flagsmith-cloud">Does it work with Flagsmith Cloud?</a></li><li class="d3"><a href="#which-sdks-and-languages-does-it-understand">Which SDKs and languages does it understand?</a></li><li class="d3"><a href="#does-anything-leave-my-machine">Does anything leave my machine?</a></li><li class="d3"><a href="#can-the-copilot-change-production-without-me">Can the copilot change production without me?</a></li><li class="d3"><a href="#why-does-petri-compute-its-own-sample-ratio-p-value">Why does Petri compute its own sample-ratio p-value?</a></li><li class="d3"><a href="#can-i-add-a-rule">Can I add a rule?</a></li></ul></details>
+    <div class="doc" id="doc-body">
+<h2 id="troubleshooting"><a class="anchor" href="#troubleshooting" aria-hidden="true">#</a>Troubleshooting</h2>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Symptom</th>
+<th>Likely cause and fix</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Results stay at 0 for every arm</td>
+<td>Check the Problems panel or run <code>npx petri-check .</code>: <code>PETRI012</code> (events going to Flagsmith Cloud), <code>PETRI011</code> (no event storage) or <code>PETRI007</code> (events disabled)</td>
+</tr>
+<tr>
+<td>&quot;collecting&quot; forever</td>
+<td>Flagsmith needs at least 50 identities and 5 conversions per arm before it reports inference</td>
+</tr>
+<tr>
+<td>An arm in the results you never created</td>
+<td><code>PETRI009</code>, a phantom arm: something sent <code>$flag_exposure</code> with the served value instead of the variant key</td>
+</tr>
+<tr>
+<td>The sidebar says &quot;Connect&quot;</td>
+<td>No key found. Run <strong>Petri: Connect to Flagsmith</strong>, or check <code>flagsmith.json</code> / <code>flagsmith.env</code> (<a href="../../docs/configuration/">Configuration</a>)</td>
+</tr>
+<tr>
+<td>Status bar shows an error</td>
+<td>Hover it. Usually a wrong API URL (it should end in <code>/api/v1</code>) or a revoked key</td>
+</tr>
+<tr>
+<td><code>petri-check</code> exits with code 2</td>
+<td>It couldn&#39;t read Flagsmith at the URL it names. Check <code>--api-url</code> and the key, or drop the key to run the code-only rules</td>
+</tr>
+<tr>
+<td>The copilot says the key was rejected</td>
+<td>Run <strong>Petri: Set Anthropic API Key</strong> again</td>
+</tr>
+<tr>
+<td>Recompute fails with 429</td>
+<td>Flagsmith allows one recompute every few minutes. The last computed results stay valid; try again shortly</td>
+</tr>
+</tbody></table></div>
+<h2 id="questions"><a class="anchor" href="#questions" aria-hidden="true">#</a>Questions</h2>
+<h3 id="does-it-work-with-flagsmith-cloud"><a class="anchor" href="#does-it-work-with-flagsmith-cloud" aria-hidden="true">#</a>Does it work with Flagsmith Cloud?</h3>
+<p>Yes. Connect to <code>https://api.flagsmith.com</code> with an organisation API key. <code>PETRI012</code> (events sent to Cloud from a self-hosted SDK) doesn&#39;t apply there; the other eleven work the same.</p>
+<h3 id="which-sdks-and-languages-does-it-understand"><a class="anchor" href="#which-sdks-and-languages-does-it-understand" aria-hidden="true">#</a>Which SDKs and languages does it understand?</h3>
+<p>The scanner finds flag reads, exposures and events in JavaScript and TypeScript (Node, browser, React hooks), Python, Go, Ruby, Java, Kotlin, Swift, Dart, PHP, C#, Rust, Vue and Svelte files: <code>getExperimentFlag</code>, <code>getValue</code>, <code>hasFeature</code>, <code>isFeatureEnabled</code>, <code>getFlag</code>, <code>useFlags</code>, <code>trackEvent</code>, <code>trackExposureEvent</code> and their snake_case and PascalCase forms. The SDK-initialisation checks (<code>PETRI007</code>, <code>PETRI008</code>, <code>PETRI012</code>) look at <code>new Flagsmith({...})</code> and <code>flagsmith.init({...})</code>.</p>
+<h3 id="does-anything-leave-my-machine"><a class="anchor" href="#does-anything-leave-my-machine" aria-hidden="true">#</a>Does anything leave my machine?</h3>
+<p>The extension talks to the Flagsmith you connect to, and the copilot (only if you set a Claude key) sends the conversation and the files it reads to Anthropic&#39;s API. The online playground runs in your browser: the code you paste never leaves the page. Petri collects no telemetry.</p>
+<h3 id="can-the-copilot-change-production-without-me"><a class="anchor" href="#can-the-copilot-change-production-without-me" aria-hidden="true">#</a>Can the copilot change production without me?</h3>
+<p>No. Every Flagsmith write and every code change waits for your approval in a modal that shows the exact request or diff, and every decision is logged in <code>.petri/audit.jsonl</code>. The MCP server is read-only. See <a href="../../docs/copilot/">Copilot</a> and <a href="../../docs/mcp/">MCP server</a>.</p>
+<h3 id="why-does-petri-compute-its-own-sample-ratio-p-value"><a class="anchor" href="#why-does-petri-compute-its-own-sample-ratio-p-value" aria-hidden="true">#</a>Why does Petri compute its own sample-ratio p-value?</h3>
+<p>Because Flagsmith returns none while an experiment runs (<a href="https://github.com/Flagsmith/flagsmith/issues/9128" rel="noopener">Flagsmith#9128</a>), and a broken split makes every other number meaningless. See <a href="../../docs/decision-rule/">The decision rule</a>.</p>
+<h3 id="can-i-add-a-rule"><a class="anchor" href="#can-i-add-a-rule" aria-hidden="true">#</a>Can I add a rule?</h3>
+<p>Yes. Rules live in <code>extension/src/insights.ts</code> (pure functions, no VS Code import) with tests in <code>extension/test/</code>. The <a href="https://github.com/Ivan825/petri/blob/main/CONTRIBUTING.md" rel="noopener">contribution guide</a> walks through adding one.</p>
+
+    </div>
+    <div class="doc-source"><span>docs/faq.md</span><a href="https://github.com/Ivan825/petri/blob/main/docs/faq.md">View or edit on GitHub →</a></div>
+    <nav class="prevnext" aria-label="Previous and next">
+      <a href="../../docs/experiment/"><span>← previous</span>The Petri Coffee experiment</a>
+      <a class="next" href="../../docs/changelog/"><span>next →</span>Changelog</a>
+    </nav>
+  </article>
+  <aside class="docs-toc"><nav class="sticky" aria-label="On this page"><p>On this page</p><ul><li class="d2"><a href="#troubleshooting">Troubleshooting</a></li><li class="d2"><a href="#questions">Questions</a></li><li class="d3"><a href="#does-it-work-with-flagsmith-cloud">Does it work with Flagsmith Cloud?</a></li><li class="d3"><a href="#which-sdks-and-languages-does-it-understand">Which SDKs and languages does it understand?</a></li><li class="d3"><a href="#does-anything-leave-my-machine">Does anything leave my machine?</a></li><li class="d3"><a href="#can-the-copilot-change-production-without-me">Can the copilot change production without me?</a></li><li class="d3"><a href="#why-does-petri-compute-its-own-sample-ratio-p-value">Why does Petri compute its own sample-ratio p-value?</a></li><li class="d3"><a href="#can-i-add-a-rule">Can I add a rule?</a></li></ul></nav></aside>
+</div>
+</main>
+
+<!-- site:footer -->
+<footer>
+  <div class="wrap foot-grid">
+    <div class="foot-brand">
+      <img class="logo-for-dark" src="../../playground/logo-dark.svg" alt="Petri" width="62" height="20">
+      <img class="logo-for-light" src="../../playground/logo-light.svg" alt="Petri" width="62" height="20">
+      <p>Run Flagsmith experiments where the code lives. MIT · built for Toggle Wars (WeMakeDevs × Flagsmith).</p>
+    </div>
+    <div><h4>Product</h4><a href="../../how-it-works/">How it works</a><a href="../../playground/">Playground</a><a href="../../experiment/">Experiment</a><a href="../../trust/">Trust</a></div>
+    <div><h4>Docs</h4><a href="../../docs/quickstart/">Quick start</a><a href="../../docs/diagnostics/">Diagnostics</a><a href="../../docs/cli/">CLI and CI</a><a href="../../docs/mcp/">MCP server</a></div>
+    <div><h4>Get it</h4><a href="../../install/">Install</a><a href="https://github.com/Ivan825/petri/releases">Releases</a><a href="https://open-vsx.org/extension/ivan825/petri">Open VSX</a><a href="https://www.npmjs.com/package/petri-check">npm</a><a href="https://github.com/Ivan825/petri">GitHub</a></div>
+  </div>
+</footer>
+<!-- /site:footer -->
+
+<script src="../../site.js?v=5"></script>
+</body>
+</html>

@@ -1,0 +1,159 @@
+<!doctype html>
+<html lang="en" data-root="../">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Trust and approvals · Petri</title>
+<meta name="description" content="How Petri keeps a human in charge of production: every Flagsmith write shows the exact request, every code change a diff, every decision is logged, and the MCP server is read-only.">
+<meta property="og:title" content="Trust and approvals · Petri">
+<meta property="og:description" content="How Petri keeps a human in charge of production: every Flagsmith write shows the exact request, every code change a diff, every decision is logged, and the MCP server is read-only.">
+<meta property="og:image" content="https://ivan825.github.io/petri/media/results.jpg">
+<meta name="theme-color" content="#09090b">
+<link rel="icon" href="../playground/logo-dark.svg">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700&family=Geist+Mono:wght@400;500;600;700&display=swap">
+<link rel="stylesheet" href="../site.css?v=7">
+<script>(function () { var t = localStorage.getItem("petri-theme"); if (t === "dark" || t === "light") document.documentElement.dataset.theme = t; })();</script>
+</head>
+<body>
+
+<!-- site:nav -->
+<header class="nav">
+  <div class="wrap">
+    <a class="brand" href="../" aria-label="Petri home">
+      <img class="logo-for-dark" src="../playground/logo-dark.svg" alt="Petri" width="80" height="26">
+      <img class="logo-for-light" src="../playground/logo-light.svg" alt="Petri" width="80" height="26">
+    </a>
+    <nav class="links" aria-label="Sections">
+      <a href="../how-it-works/">How it works</a>
+      <a href="../playground/">Playground</a>
+      <a href="../experiment/">Experiment</a>
+      <a href="../install/">Install</a>
+      <a href="../trust/" aria-current="page">Trust</a>
+      <a href="../docs/">Docs</a>
+    </nav>
+    <div class="actions">
+      <button class="theme" type="button" id="theme" aria-label="Colour theme"><span aria-hidden="true">◐</span> <span id="themeLabel">Auto</span></button>
+      <a class="btn secondary small gh" href="https://github.com/Ivan825/petri">GitHub</a>
+      <a class="btn primary small" href="../install/">Install</a>
+      <button class="menu" type="button" id="menu" aria-label="Menu" aria-expanded="false" aria-controls="mobileNav">☰</button>
+    </div>
+  </div>
+  <nav class="mobile-nav" id="mobileNav" aria-label="Sections" hidden>
+    <a href="../how-it-works/">How it works</a><a href="../playground/">Playground</a><a href="../experiment/">Experiment</a><a href="../install/">Install</a><a href="../trust/" aria-current="page">Trust</a><a href="../docs/">Docs</a>
+    <a href="https://github.com/Ivan825/petri">GitHub</a>
+  </nav>
+</header>
+<!-- /site:nav -->
+
+<main id="top">
+<section class="page-hero">
+  <div class="wrap">
+    <p class="label"><b>~/trust</b></p>
+    <h1 class="page-title">Nothing changes until <span class="accent">you</span> say so.</h1>
+    <p class="lead">An experiment touches production: flags real users see, and the code that serves them. Petri and its copilot can propose any of it, but every change waits for a person, shows exactly what will happen, and leaves a record.</p>
+    <ol class="steps-strip" aria-label="Sections">
+      <li><a href="#requests"><b>01</b> Requests</a></li>
+      <li><a href="#diffs"><b>02</b> Diffs</a></li>
+      <li><a href="#audit"><b>03</b> Audit log</a></li>
+      <li><a href="#agents"><b>04</b> Agents</a></li>
+      <li><a href="#keys"><b>05</b> Keys and data</a></li>
+    </ol>
+  </div>
+</section>
+
+<section class="section first" id="requests">
+  <div class="wrap split">
+    <div>
+      <p class="label"><b>01</b> · Flagsmith writes</p>
+      <h2>The exact request, before it's sent.</h2>
+      <p class="lead">Every write is built as a request first: method, path and JSON body. A modal shows it, with why it's needed. Only <b>Approve</b> sends it.</p>
+      <ul class="ticks">
+        <li>The same path for Petri's buttons, quick fixes and the copilot's tools. The copilot has no write access of its own.</li>
+        <li>Declining stops that step. The copilot is told not to retry, and asks what to change instead.</li>
+        <li>Completing against the decision rule, or with no results yet, shows a warning in the approval.</li>
+        <li>The one call that runs without approval asks Flagsmith to recompute results. It changes nothing users see.</li>
+        <li>This is code, not a prompt, and it's tested: <a href="https://github.com/Ivan825/petri/blob/main/extension/test/policy.test.ts">policy.test.ts</a> runs every copilot tool against a recording Flagsmith client. A decline sends nothing, an approval sends exactly the request shown, and a new tool fails the build until it's classified.</li>
+      </ul>
+    </div>
+    <figure class="shot tall"><div class="crop" style="--w:200%;--x:-56%;--y:-23%"><img src="../media/approval-request.jpg" alt="Approval modal showing the exact POST request the copilot wants to send" loading="lazy"></div><figcaption><b>Approval:</b> the request the copilot wants to send, in full.</figcaption></figure>
+  </div>
+</section>
+
+<section class="section" id="diffs">
+  <div class="wrap split">
+    <div>
+      <p class="label"><b>02</b> · Code changes</p>
+      <h2>A diff, applied as an edit you can undo.</h2>
+      <p class="lead">When the copilot wires an experiment into your code or removes a losing branch, it opens a side-by-side diff. <b>Apply change</b> is an ordinary editor edit, so Undo and your source control work as usual. Nothing is committed for you.</p>
+    </div>
+    <figure class="shot tall"><div class="crop" style="--w:220%;--x:-64%;--y:-40%"><img src="../media/approval-diff.jpg" alt="Copilot code change shown as a diff with an approval dialog" loading="lazy"></div><figcaption><b>Diff:</b> what changes in the file, before it changes.</figcaption></figure>
+  </div>
+</section>
+
+<section class="section" id="audit">
+  <div class="wrap">
+    <p class="label"><b>03</b> · Audit log</p>
+    <h2>Every decision, approved or not, in one file.</h2>
+    <p class="lead">Each approval or rejection, yours or the copilot's, is appended to <code class="code-inline">.petri/audit.jsonl</code> in the workspace, one JSON object per line.</p>
+    <div class="body code-block wide-code"><div class="code-label">.petri/audit.jsonl (example lines) <button class="copy" type="button">copy</button></div><pre><code>{"at":"…","actor":"copilot","action":"Create metric “Checkout conversion”","approved":true,"request":{"method":"POST","path":"/environments/…/experiment-metrics/","body":{…}}}
+{"at":"…","actor":"copilot","action":"Edit server.mjs","approved":true,"file":"server.mjs"}
+{"at":"…","actor":"you","action":"Complete experiment “Delivery promise on the buy button”","approved":false,"request":{…}}</code></pre></div>
+    <p class="note-line">Fields: <code class="code-inline">at</code>, <code class="code-inline">actor</code> (<code class="code-inline">you</code> or <code class="code-inline">copilot</code>), <code class="code-inline">action</code>, <code class="code-inline">approved</code>, and the <code class="code-inline">request</code> or <code class="code-inline">file</code>, plus a <code class="code-inline">note</code> when the approval carried a warning.</p>
+  </div>
+</section>
+
+<section class="section" id="agents">
+  <div class="wrap">
+    <p class="label"><b>04</b> · Other agents</p>
+    <h2>Read-only by design, gated by default.</h2>
+    <div class="body cards">
+      <div class="card"><div class="n">MCP server</div><h3>No write tools at all</h3><p><code>npx petri-check mcp</code> lets any agent check wiring and read experiments with Petri's verdict. It can't start, stop, complete or roll out anything, so an agent can't change production through it.</p></div>
+      <div class="card"><div class="n">Agent Skill</div><h3>One write per "yes"</h3><p>The skill is read-only until a ⛔ gate. It shows the exact <code>flagsmith api</code> command, one at a time. On a production environment the person also types the environment's name. It never prints keys.</p></div>
+      <div class="card"><div class="n">CI</div><h3>Blocks, doesn't fix</h3><p>The GitHub Action reports findings as annotations and fails the check. It changes no code and calls no write endpoint.</p></div>
+    </div>
+  </div>
+</section>
+
+<section class="section" id="keys">
+  <div class="wrap">
+    <p class="label"><b>05</b> · Keys and data</p>
+    <h2>Where your keys live, and what leaves your machine.</h2>
+    <div class="body table-wrap">
+      <table>
+        <thead><tr><th>What</th><th>Where</th></tr></thead>
+        <tbody>
+          <tr><td>Flagsmith key entered in Connect</td><td>VS Code SecretStorage. Never written to settings or files.</td></tr>
+          <tr><td>Flagsmith key from the CLI or bootstrap</td><td>Your environment, or <code>flagsmith.env</code> (created with owner-only permissions and gitignored).</td></tr>
+          <tr><td>Claude key</td><td>VS Code SecretStorage, or <code>ANTHROPIC_API_KEY</code>.</td></tr>
+          <tr><td>Calls Petri makes</td><td>Only to the Flagsmith you connect to, and, if you use the copilot, to Anthropic's API with the conversation and the files it reads.</td></tr>
+          <tr><td>Telemetry</td><td>None.</td></tr>
+          <tr><td>This site's playground</td><td>Runs in your browser. The code you paste never leaves the page.</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <p class="note-line">Found a security problem? See <a class="text-link" href="https://github.com/Ivan825/petri/blob/main/SECURITY.md">SECURITY.md</a>.</p>
+  </div>
+</section>
+
+</main>
+
+<!-- site:footer -->
+<footer>
+  <div class="wrap foot-grid">
+    <div class="foot-brand">
+      <img class="logo-for-dark" src="../playground/logo-dark.svg" alt="Petri" width="62" height="20">
+      <img class="logo-for-light" src="../playground/logo-light.svg" alt="Petri" width="62" height="20">
+      <p>Run Flagsmith experiments where the code lives. MIT · built for Toggle Wars (WeMakeDevs × Flagsmith).</p>
+    </div>
+    <div><h4>Product</h4><a href="../how-it-works/">How it works</a><a href="../playground/">Playground</a><a href="../experiment/">Experiment</a><a href="../trust/">Trust</a></div>
+    <div><h4>Docs</h4><a href="../docs/quickstart/">Quick start</a><a href="../docs/diagnostics/">Diagnostics</a><a href="../docs/cli/">CLI and CI</a><a href="../docs/mcp/">MCP server</a></div>
+    <div><h4>Get it</h4><a href="../install/">Install</a><a href="https://github.com/Ivan825/petri/releases">Releases</a><a href="https://open-vsx.org/extension/ivan825/petri">Open VSX</a><a href="https://www.npmjs.com/package/petri-check">npm</a><a href="https://github.com/Ivan825/petri">GitHub</a></div>
+  </div>
+</footer>
+<!-- /site:footer -->
+
+<script src="../site.js?v=5"></script>
+</body>
+</html>

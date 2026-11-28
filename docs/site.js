@@ -3,6 +3,7 @@
   const $ = (id) => document.getElementById(id);
   const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
   const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  const ROOT = document.documentElement.dataset.root || "./";
 
   // Theme: Auto → Dark → Light.
   const order = ["auto", "dark", "light"];
@@ -20,9 +21,17 @@
   });
   applyTheme();
 
-  // Install pill tabs.
+  // Mobile menu.
+  const menu = $("menu"), mobileNav = $("mobileNav");
+  if (menu && mobileNav) menu.addEventListener("click", () => {
+    const open = mobileNav.hidden;
+    mobileNav.hidden = !open;
+    menu.setAttribute("aria-expanded", String(open));
+  });
+
+  // Install pill tabs (landing page).
   const pill = $("pill");
-  pill.querySelectorAll("[role=tab]").forEach((tab) => tab.addEventListener("click", () => {
+  if (pill) pill.querySelectorAll("[role=tab]").forEach((tab) => tab.addEventListener("click", () => {
     pill.querySelectorAll("[role=tab]").forEach((t) => t.setAttribute("aria-selected", String(t === tab)));
     $("pillCmd").textContent = tab.dataset.cmd;
   }));
@@ -31,7 +40,7 @@
   document.addEventListener("click", async (e) => {
     const b = e.target.closest(".copy");
     if (!b) return;
-    const text = b.dataset.copy ?? $(b.dataset.copyFrom)?.textContent ?? "";
+    const text = b.dataset.copy ?? (b.dataset.copyFrom ? $(b.dataset.copyFrom)?.textContent : b.closest(".code-block")?.querySelector("pre")?.textContent) ?? "";
     try { await navigator.clipboard.writeText(text); } catch { return; }
     b.textContent = "copied"; b.classList.add("done");
     setTimeout(() => { b.textContent = "copy"; b.classList.remove("done"); }, 1600);
@@ -48,7 +57,8 @@
   ];
   const ledger = $("ledger");
   const row = ([tag, what, why]) => `<li><span class="tag ${tag}">${tag}</span><span class="what">${esc(what)}</span><span class="why">${esc(why)}</span></li>`;
-  if (reduced) {
+  if (!ledger) { /* not the landing page */ }
+  else if (reduced) {
     ledger.innerHTML = STEPS.map(row).join("");
     $("boardState").textContent = "done";
   } else {
@@ -64,7 +74,7 @@
   }
 
   // Playground: the extension's rule engine (playground/petri-rules.js exposes Petri.check).
-  const DOCS = "https://github.com/Ivan825/petri/blob/main/docs/diagnostics.md#";
+  const DOCS = ROOT + "docs/diagnostics/#";
   const ANCHORS = { PETRI001: "petri001-unknown-flag", PETRI002: "petri002-event-doesnt-match-a-metric", PETRI003: "petri003-metric-never-tracked", PETRI004: "petri004-variant-without-a-key", PETRI005: "petri005-read-without-exposure", PETRI006: "petri006-no-identity", PETRI007: "petri007-events-disabled", PETRI008: "petri008-events-never-flushed", PETRI009: "petri009-phantom-arm", PETRI010: "petri010-decided-flag", PETRI011: "petri011-no-event-storage", PETRI012: "petri012-self-hosted-events-sent-to-cloud" };
 
   const PRESETS = [
@@ -159,7 +169,27 @@ process.on("SIGTERM", () => flagsmith.close());
     ["finished", "Experiment finished", "free_shipping shipped; the rest is dead code"],
   ];
 
-  if (!window.Petri) return;
+  // Docs index: filter the cards.
+  const filter = $("docFilter");
+  if (filter) filter.addEventListener("input", () => {
+    const q = filter.value.trim().toLowerCase();
+    let shown = 0;
+    document.querySelectorAll(".doc-card").forEach((c) => { const hit = !q || c.dataset.search.includes(q); c.hidden = !hit; if (hit) shown++; });
+    document.querySelectorAll(".doc-group").forEach((g) => { g.hidden = ![...g.querySelectorAll(".doc-card")].some((c) => !c.hidden); });
+    $("docsEmpty").hidden = shown > 0;
+  });
+
+  // Docs: highlight the section in view in "On this page".
+  const tocLinks = [...document.querySelectorAll(".docs-toc a")];
+  if (tocLinks.length && "IntersectionObserver" in window) {
+    const byId = new Map(tocLinks.map((a) => [a.getAttribute("href").slice(1), a]));
+    const io = new IntersectionObserver((entries) => {
+      for (const e of entries) if (e.isIntersecting) { tocLinks.forEach((a) => a.classList.remove("on")); byId.get(e.target.id)?.classList.add("on"); }
+    }, { rootMargin: "-80px 0px -70% 0px" });
+    byId.forEach((_, id) => { const h = document.getElementById(id); if (h) io.observe(h); });
+  }
+
+  if (!window.Petri || !$("code")) return;
   const code = $("code"), gutter = $("gutter");
   const world = { ...Petri.defaultWorld };
   let active = 0;

@@ -1,0 +1,179 @@
+<!doctype html>
+<html lang="en" data-root="../">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>The Petri Coffee experiment · Petri</title>
+<meta name="description" content="A pre-registered A/B/n test on self-hosted Flagsmith, set up and finished from the editor with Petri, with known true rates so we can check whether the pipeline found them.">
+<meta property="og:title" content="The Petri Coffee experiment · Petri">
+<meta property="og:description" content="A pre-registered A/B/n test on self-hosted Flagsmith, set up and finished from the editor with Petri, with known true rates so we can check whether the pipeline found them.">
+<meta property="og:image" content="https://ivan825.github.io/petri/media/results.jpg">
+<meta name="theme-color" content="#09090b">
+<link rel="icon" href="../playground/logo-dark.svg">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700&family=Geist+Mono:wght@400;500;600;700&display=swap">
+<link rel="stylesheet" href="../site.css?v=7">
+<script>(function () { var t = localStorage.getItem("petri-theme"); if (t === "dark" || t === "light") document.documentElement.dataset.theme = t; })();</script>
+</head>
+<body>
+
+<!-- site:nav -->
+<header class="nav">
+  <div class="wrap">
+    <a class="brand" href="../" aria-label="Petri home">
+      <img class="logo-for-dark" src="../playground/logo-dark.svg" alt="Petri" width="80" height="26">
+      <img class="logo-for-light" src="../playground/logo-light.svg" alt="Petri" width="80" height="26">
+    </a>
+    <nav class="links" aria-label="Sections">
+      <a href="../how-it-works/">How it works</a>
+      <a href="../playground/">Playground</a>
+      <a href="../experiment/" aria-current="page">Experiment</a>
+      <a href="../install/">Install</a>
+      <a href="../trust/">Trust</a>
+      <a href="../docs/">Docs</a>
+    </nav>
+    <div class="actions">
+      <button class="theme" type="button" id="theme" aria-label="Colour theme"><span aria-hidden="true">◐</span> <span id="themeLabel">Auto</span></button>
+      <a class="btn secondary small gh" href="https://github.com/Ivan825/petri">GitHub</a>
+      <a class="btn primary small" href="../install/">Install</a>
+      <button class="menu" type="button" id="menu" aria-label="Menu" aria-expanded="false" aria-controls="mobileNav">☰</button>
+    </div>
+  </div>
+  <nav class="mobile-nav" id="mobileNav" aria-label="Sections" hidden>
+    <a href="../how-it-works/">How it works</a><a href="../playground/">Playground</a><a href="../experiment/" aria-current="page">Experiment</a><a href="../install/">Install</a><a href="../trust/">Trust</a><a href="../docs/">Docs</a>
+    <a href="https://github.com/Ivan825/petri">GitHub</a>
+  </nav>
+</header>
+<!-- /site:nav -->
+
+<main id="top">
+<section class="page-hero">
+  <div class="wrap">
+    <p class="label"><b>~/experiment</b></p>
+    <h1 class="page-title">We ran one, and we knew the right answer in advance.</h1>
+    <p class="lead">Petri Coffee is an A/B/n test on self-hosted Flagsmith, set up and finished from the editor. The shoppers are simulated but go through the real SDK: assignment, exposures and events are all real. Only the decision to buy is random, with true rates hidden from Flagsmith and Petri, so at the end we can check whether the pipeline recovered them. Real experiments never give you that.</p>
+    <div class="cta">
+      <a class="btn primary" href="../docs/experiment/">Read the full write-up</a>
+      <a class="btn secondary" href="https://github.com/Ivan825/petri/tree/main/demo-app">The shop and the simulator</a>
+    </div>
+  </div>
+</section>
+
+<section class="section first" id="pre-registration">
+  <div class="wrap">
+    <p class="label"><b>01</b> · Pre-registration</p>
+    <h2>Decided before the first shopper arrived.</h2>
+    <p class="lead">Written down on 28 Nov 2026 at 12:47 IST. The decision rule was in the first commit (12:45 IST), before any traffic.</p>
+    <div class="body">
+      <dl class="facts wide">
+        <div><dt>Hypothesis</dt><dd>Shoppers hesitate at checkout because they don't know what delivery costs or how long it takes. A delivery promise on the buy button raises checkout conversion without lowering order value.</dd></div>
+        <div><dt>Flag</dt><dd><b>checkout_cta</b>, multivariate, read with <code class="code-inline">getExperimentFlag("checkout_cta", shopperId)</code></dd></div>
+        <div><dt>Arms</dt><dd><b>control</b> "Buy now" · <b>free_shipping</b> "Buy now · free shipping" · <b>arrives_tomorrow</b> "Buy now · arrives tomorrow", 33/33/33, every shopper enrolled</dd></div>
+        <div><dt>Unit</dt><dd>The shopper: a cookie identity, so a returning shopper always sees the same arm</dd></div>
+        <div><dt>Primary</dt><dd><b>Checkout conversion</b>: occurrence of <code class="code-inline">checkout_completed</code> per identity. Expected to increase.</dd></div>
+        <div><dt>Guardrail</dt><dd><b>Revenue per shopper</b>: mean of <code class="code-inline">order_value</code> (₹499 × quantity). Must not decrease.</dd></div>
+        <div><dt>Rule</dt><dd>Ship the best arm only at ≥ 95% chance to beat control, with no guardrail more than 80% likely hurt, no sample-ratio mismatch and no phantom arms. <a class="text-link" href="../docs/decision-rule/">The rule →</a></dd></div>
+        <div><dt>Stopping</dt><dd>Run until 29 Nov about 13:00 IST (about 24 hours), then apply the rule once. No early stopping on a peek.</dd></div>
+        <div><dt>Power</dt><dd>At a 9% baseline, detecting a lift to 12.5% (+39%) with 80% power at α = 0.05 needs about 1,200 shoppers per arm. 6 shoppers a minute for 24 hours gives about 3,000 per arm: enough for that effect, not for a small one like +9%. Said in advance.</dd></div>
+      </dl>
+    </div>
+  </div>
+</section>
+
+<section class="section" id="traffic">
+  <div class="wrap split">
+    <div>
+      <p class="label"><b>02</b> · Traffic</p>
+      <h2>Simulated shoppers, real stack.</h2>
+      <p class="lead">The simulator sends Poisson arrivals at 6 a minute to the running shop. Each shopper:</p>
+      <ol class="timeline">
+        <li><b>Visits</b><span><code class="code-inline">GET /</code> without a cookie. The server mints an identity and calls <code class="code-inline">getExperimentFlag</code>; Flagsmith assigns the arm and the SDK sends <code class="code-inline">$flag_exposure</code>.</span></li>
+        <li><b>Reads the button</b><span>The label comes from the HTML it was served.</span></li>
+        <li><b>Maybe buys</b><span>With a probability that depends only on that label, then <code class="code-inline">POST /checkout</code> with a quantity of 1–3. The server sends <code class="code-inline">checkout_completed</code> and <code class="code-inline">order_value</code>.</span></li>
+      </ol>
+      <p class="note-line">Only step 3's coin flip is synthetic. Assignment, exposure logging, event delivery to the self-hosted events endpoint, and Flagsmith's aggregation and inference are all real.</p>
+    </div>
+    <div>
+      <p class="label">Ground truth, in <a class="text-link" href="https://github.com/Ivan825/petri/blob/main/demo-app/simulate.mjs">simulate.mjs</a></p>
+      <div class="table-wrap" style="margin-top:14px">
+        <table>
+          <thead><tr><th>Arm</th><th class="num">True buy rate</th><th class="num">True lift</th></tr></thead>
+          <tbody>
+            <tr><td>control</td><td class="num">9.0%</td><td class="num dim">—</td></tr>
+            <tr><td>free_shipping</td><td class="num">12.5%</td><td class="num">+38.9%</td></tr>
+            <tr><td>arrives_tomorrow</td><td class="num">9.8%</td><td class="num">+8.9%</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <p class="note-line">Neither Flagsmith nor Petri sees these numbers.</p>
+    </div>
+  </div>
+</section>
+
+<section class="section" id="caught">
+  <div class="wrap">
+    <p class="label"><b>03</b> · What Petri caught on the way</p>
+    <h2>Two problems that would have cost the whole day.</h2>
+    <div class="body cards two">
+      <div class="card"><div class="n">PETRI012</div><h3>Events going to Flagsmith Cloud</h3><p>The obvious way to point the Node SDK at a self-hosted server is <code>apiUrl</code>. Flags then work, but the event processor still sends exposures and events to <code>events.api.flagsmith.com</code>: a day of zero data and no error. Petri flagged the <code>new Flagsmith({...})</code> call; the shop sets <code>eventProcessorConfig.eventsApiUrl</code>. Already reported upstream: <a class="text-link" href="https://github.com/Flagsmith/flagsmith-nodejs-client/issues/332">flagsmith-nodejs-client#332</a>.</p></div>
+      <div class="card"><div class="n">HTTP 500</div><h3>Setting variant keys</h3><p><code>PATCH …/mv-options/{id}/</code> without <code>feature</code> in the body raises <code>KeyError: 'feature'</code> in Flagsmith. Petri sends a full <code>PUT</code> instead. Already reported upstream: <a class="text-link" href="https://github.com/Flagsmith/flagsmith/issues/9119">Flagsmith#9119</a>.</p></div>
+    </div>
+  </div>
+</section>
+
+<section class="section" id="results">
+  <div class="wrap">
+    <p class="label"><b>04</b> · Results so far</p>
+    <h2>Both true effects inside Flagsmith's intervals.</h2>
+    <span class="interim">● interim · 28 Nov 2026, 17:23 IST · 2,028 shoppers · final numbers after the 29 Nov freeze</span>
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th>Arm</th><th class="num">Shoppers</th><th class="num">True rate</th><th class="num">Measured</th><th class="num">True lift</th><th>Measured lift (95%)</th><th class="num">Chance to win</th><th class="num">Expected loss</th><th>Truth inside?</th></tr></thead>
+        <tbody>
+          <tr><td>control</td><td class="num">648</td><td class="num">9.0%</td><td class="num">8.0%</td><td class="num dim">—</td><td class="dim">—</td><td class="num dim">baseline</td><td class="num dim">—</td><td class="dim">—</td></tr>
+          <tr><td>free_shipping</td><td class="num">671</td><td class="num">12.5%</td><td class="num">12.1%</td><td class="num">+38.9%</td><td>+50.4% (+0.6% … +100.3%)</td><td class="num">98%</td><td class="num">0.23%</td><td class="yes">yes</td></tr>
+          <tr><td>arrives_tomorrow</td><td class="num">709</td><td class="num">9.8%</td><td class="num">9.3%</td><td class="num">+8.9%</td><td>+16.0% (−24.3% … +56.3%)</td><td class="num">78%</td><td class="num">2.57%</td><td class="yes">yes</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <div class="body cards two">
+      <div class="card"><div class="n">Flagsmith's dashboard</div><h3>"Confirmed" at 3 hours</h3><p>At 894 shoppers, under the ~1,200 per arm the power calculation needs, the banner said "94% Winner Probability Confirmed · Consider rolling out free_shipping", with an interval of −19% to +155%. The rule waits for both the 95% bar and the planned stop.</p></div>
+      <div class="card"><div class="n">Sample-ratio check</div><h3>Fair, by Petri's own test</h3><p>Flagsmith reports no sample-ratio p-value while the experiment runs (<a class="text-link" href="https://github.com/Flagsmith/flagsmith/issues/9128">#9128</a>). Petri's chi-square against the 33/33/33 split: p = 0.24 at 2,028 shoppers.</p></div>
+    </div>
+    <p class="note-line">The earliest look, 14 minutes in at 519 shoppers, showed <code class="code-inline">free_shipping</code> at +111% against a true +39%. That's what calling a winner after half an hour looks like. <a class="text-link" href="../docs/experiment/#interim-look-not-a-decision">The interim look →</a></p>
+  </div>
+</section>
+
+<section class="section" id="next">
+  <div class="wrap">
+    <p class="label"><b>05</b> · At the freeze</p>
+    <h2>What happens on 29 Nov at 13:00 IST.</h2>
+    <ol class="timeline">
+      <li><b>Stop the traffic</b><span>The simulator stops; the last events are flushed and land.</span></li>
+      <li><b>Recompute and apply the rule once</b><span>Final results from Flagsmith, the verdict from Petri's rule, and the ground-truth check, written into the write-up.</span></li>
+      <li><b>Complete from the editor</b><span>Roll out the winner through an approved request, then remove the losing code paths in one approved diff, and link the commit.</span></li>
+    </ol>
+  </div>
+</section>
+
+</main>
+
+<!-- site:footer -->
+<footer>
+  <div class="wrap foot-grid">
+    <div class="foot-brand">
+      <img class="logo-for-dark" src="../playground/logo-dark.svg" alt="Petri" width="62" height="20">
+      <img class="logo-for-light" src="../playground/logo-light.svg" alt="Petri" width="62" height="20">
+      <p>Run Flagsmith experiments where the code lives. MIT · built for Toggle Wars (WeMakeDevs × Flagsmith).</p>
+    </div>
+    <div><h4>Product</h4><a href="../how-it-works/">How it works</a><a href="../playground/">Playground</a><a href="../experiment/">Experiment</a><a href="../trust/">Trust</a></div>
+    <div><h4>Docs</h4><a href="../docs/quickstart/">Quick start</a><a href="../docs/diagnostics/">Diagnostics</a><a href="../docs/cli/">CLI and CI</a><a href="../docs/mcp/">MCP server</a></div>
+    <div><h4>Get it</h4><a href="../install/">Install</a><a href="https://github.com/Ivan825/petri/releases">Releases</a><a href="https://open-vsx.org/extension/ivan825/petri">Open VSX</a><a href="https://www.npmjs.com/package/petri-check">npm</a><a href="https://github.com/Ivan825/petri">GitHub</a></div>
+  </div>
+</footer>
+<!-- /site:footer -->
+
+<script src="../site.js?v=5"></script>
+</body>
+</html>
