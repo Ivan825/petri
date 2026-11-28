@@ -13,6 +13,8 @@ A VS Code extension for <b>self-hosted Flagsmith</b>. It turns a selection into 
 
 <p align="center">
   <a href="https://github.com/Ivan825/petri/actions/workflows/ci.yml"><img src="https://github.com/Ivan825/petri/actions/workflows/ci.yml/badge.svg" alt="CI"></a>
+  <a href="https://github.com/Ivan825/petri/releases/latest"><img src="https://img.shields.io/github/v/release/Ivan825/petri?label=release" alt="Release"></a>
+  <a href="https://open-vsx.org/extension/ivan825/petri"><img src="https://img.shields.io/open-vsx/v/ivan825/petri?label=Open%20VSX" alt="Open VSX"></a>
   <img src="https://img.shields.io/badge/license-MIT-blue" alt="MIT">
   <img src="https://img.shields.io/badge/Flagsmith-self--hosted-7b51fb" alt="Self-hosted Flagsmith">
   <img src="https://img.shields.io/badge/Toggle%20Wars-Track%203%20·%20Track%202%20·%20Track%201-a78bfa" alt="Toggle Wars tracks">
@@ -88,7 +90,7 @@ curl -fsSL -o petri.vsix https://github.com/Ivan825/petri/releases/latest/downlo
 
 Or download [`petri.vsix`](https://github.com/Ivan825/petri/releases/latest) and use **Extensions → ⋯ → Install from VSIX…**.
 
-**Cursor, VSCodium, Windsurf**: the same `petri.vsix` works. Use **Extensions → ⋯ → Install from VSIX…**, or `cursor --install-extension petri.vsix`.
+**Cursor, VSCodium, Windsurf, Gitpod**: search **Petri** in Extensions. It's on [Open VSX](https://open-vsx.org/extension/ivan825/petri). The same `petri.vsix` also works via **Install from VSIX…**.
 
 **CLI / CI**: `npx petri-check .`, or the [GitHub Action](#use-it-in-ci).
 
