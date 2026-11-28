@@ -259,7 +259,7 @@
     "build": "node esbuild.mjs",
     "watch": "node esbuild.mjs --watch",
     "typecheck": "tsc --noEmit",
-    "test": "node --test --experimental-strip-types test/*.test.ts",
+    "test": "node esbuild.mjs --quiet >/dev/null && node --test --experimental-strip-types test/*.test.ts",
     "package": "vsce package --no-dependencies",
     "prepackage": "node scripts/readme.mjs && node esbuild.mjs"
   },

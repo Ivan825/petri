@@ -36,3 +36,19 @@ jobs:
         run: npm test
       - name: bundle
         run: node esbuild.mjs
+
+  petri-check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      # Dogfood: the demo shop must pass Petri's own code-only checks.
+      - uses: ./
+        with:
+          path: demo-app
+          self_hosted: "true"
+      - name: bundled CLI matches the source
+        run: |
+          cd extension && npm ci && node esbuild.mjs
+          git diff --exit-code ../action/petri-check.mjs

@@ -1,14 +1,21 @@
 import * as esbuild from "esbuild";
 const watch = process.argv.includes("--watch");
-const ctx = await esbuild.context({
+const common = { bundle: true, platform: "node", target: "node20", logLevel: "info" };
+const extension = await esbuild.context({
+  ...common,
   entryPoints: ["src/extension.ts"],
-  bundle: true,
   outfile: "dist/extension.js",
   external: ["vscode"],
   format: "cjs",
-  platform: "node",
-  target: "node20",
   sourcemap: true,
-  logLevel: "info",
 });
-if (watch) await ctx.watch(); else { await ctx.rebuild(); await ctx.dispose(); }
+// `petri check` CLI. The same bundle is committed at ../action/petri-check.mjs for the GitHub Action.
+const cli = await esbuild.context({
+  ...common,
+  entryPoints: ["src/cli.ts"],
+  outfile: "../action/petri-check.mjs",
+  format: "esm",
+  banner: { js: "#!/usr/bin/env node\n// Generated from extension/src/cli.ts by `npm run build`. Do not edit." },
+});
+if (watch) { await extension.watch(); await cli.watch(); }
+else { await Promise.all([extension.rebuild(), cli.rebuild()]); await Promise.all([extension.dispose(), cli.dispose()]); }

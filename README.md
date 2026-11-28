@@ -12,6 +12,13 @@ A VS Code extension for <b>self-hosted Flagsmith</b>. It turns a selection into 
 </p>
 
 <p align="center">
+  <a href="https://github.com/Ivan825/petri/actions/workflows/ci.yml"><img src="https://github.com/Ivan825/petri/actions/workflows/ci.yml/badge.svg" alt="CI"></a>
+  <img src="https://img.shields.io/badge/license-MIT-blue" alt="MIT">
+  <img src="https://img.shields.io/badge/Flagsmith-self--hosted-7b51fb" alt="Self-hosted Flagsmith">
+  <img src="https://img.shields.io/badge/Toggle%20Wars-Track%203%20·%20Track%202%20·%20Track%201-a78bfa" alt="Toggle Wars tracks">
+</p>
+
+<p align="center">
   <a href="docs/quickstart.md">Quick start</a> ·
   <a href="docs/diagnostics.md">Diagnostics</a> ·
   <a href="docs/copilot.md">Copilot</a> ·
@@ -25,7 +32,7 @@ A VS Code extension for <b>self-hosted Flagsmith</b>. It turns a selection into 
 
 ## Why
 
-Flagsmith has an Experiments API, but no IDE integration. None of the big flag platforms' marketplaces has a Flagsmith extension. So an experiment's life is split across tabs: the hypothesis in a doc, the flag in the dashboard, the code in the editor, and the results somewhere you check later. The worst failures are **silent**:
+Flagsmith's Experiments API is new, and so is the hard part of it: an experiment is only as good as the code that feeds it. Today its life is split across tabs: the hypothesis in a doc, the flag in the dashboard, the code in the editor, and the results somewhere you check later. The worst failures are **silent**:
 
 - An SDK on self-hosted Flagsmith **sends its events to Flagsmith Cloud** unless `eventsApiUrl` is set. Your experiment shows zero data and nothing errors.
 - `trackEvent("Checkout_Completed")` never counts for a metric listening to `checkout_completed`.
@@ -33,7 +40,7 @@ Flagsmith has an Experiments API, but no IDE integration. None of the big flag p
 - A variant without a key creates a **phantom arm** that splits off part of your traffic.
 - The experiment ends, and the losing branch lives in the code forever.
 
-Petri puts all of that in the editor, next to the line that causes it.
+Petri puts all of that in the editor, next to the line that causes it, and goes further than showing flag state. It **runs the experiment's whole lifecycle from the editor**: it wires the code, starts the experiment, catches broken measurement as you type, judges the result by one conservative rule, ships the winner and deletes the losing code. Every step that changes something waits for your approval.
 
 ## What it does
 

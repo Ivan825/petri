@@ -1,0 +1,25 @@
+name: Petri check
+description: Catch Flagsmith experiments that silently lose or skew their data, in CI. Runs Petri's diagnostics on your code, offline or against your Flagsmith.
+author: Ivan825
+branding:
+  icon: activity
+  color: purple
+inputs:
+  path:
+    description: Directory to check
+    default: "."
+  api_url:
+    description: Flagsmith API URL (self-hosted or https://api.flagsmith.com). Defaults to flagsmith.json, then Flagsmith Cloud.
+    required: false
+  environment:
+    description: Environment key to check against. Defaults to flagsmith.json. Needs FLAGSMITH_API_KEY in env; without both, only the code-only rules run.
+    required: false
+  self_hosted:
+    description: Treat the code as talking to self-hosted Flagsmith in offline mode ("true"/"false")
+    default: "false"
+  fail_on:
+    description: Fail the job on findings of this severity or worse (error, warning, never)
+    default: error
+runs:
+  using: node24
+  main: action/petri-check.mjs
