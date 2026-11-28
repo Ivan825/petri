@@ -4,13 +4,15 @@ Prepared answers for the WeMakeDevs × Flagsmith submission form, kept in the re
 
 **Project title:** Petri: run Flagsmith experiments where the code lives
 
-**Tracks:** Track 3 (Build on Open Source Flagsmith) · Track 2 (AI Agents and Feature Flags) · Track 1 (Test Something Real)
+**Tracks:** Track 3 (Build on Open Source Flagsmith) · Track 2 (AI Agents and Feature Flags) · Track 1 (Test Something Real) · Track 4 (Flagsmith Agent Skills)
 
 **Demo video:** _YouTube link_
 
 **Repository:** https://github.com/Ivan825/petri
 
-**Flagsmith parts used:** Feature flags · Experimentation (A/B tests) · Flagsmith API · Self-hosted Flagsmith · Flagsmith CLI (Petri and `petri-check` read the CLI's `flagsmith.json` binding and credential variables)
+**Live demo or deployment:** https://ivan825.github.io/petri/ (the playground runs the 12 checks and the decision rule in the browser; nothing to install)
+
+**Flagsmith parts used:** Feature flags · Experimentation (A/B tests) · Flagsmith API · Self-hosted Flagsmith · Flagsmith CLI (Petri and `petri-check` read the CLI's `flagsmith.json` binding and credential variables; the Agent Skill drives `flagsmith api`, `evaluate`, `config` and `feature`)
 
 ---
 

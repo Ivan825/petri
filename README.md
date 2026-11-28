@@ -18,7 +18,7 @@ A VS Code extension for <b>self-hosted Flagsmith</b>. It turns a selection into 
   <a href="https://www.npmjs.com/package/petri-check"><img src="https://img.shields.io/npm/v/petri-check?label=npx%20petri-check" alt="npm petri-check"></a>
   <img src="https://img.shields.io/badge/license-MIT-blue" alt="MIT">
   <img src="https://img.shields.io/badge/Flagsmith-self--hosted-7b51fb" alt="Self-hosted Flagsmith">
-  <img src="https://img.shields.io/badge/Toggle%20Wars-Track%203%20·%20Track%202%20·%20Track%201-a78bfa" alt="Toggle Wars tracks">
+  <img src="https://img.shields.io/badge/Toggle%20Wars-Track%203%20·%202%20·%201%20·%204-a78bfa" alt="Toggle Wars tracks">
 </p>
 
 <p align="center">
