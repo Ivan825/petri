@@ -209,7 +209,11 @@ export class Store implements vscode.Disposable {
         const key = `${e.id}:${a.kind}:${a.arm}:${a.since}`;
         if (this.alerted.has(key)) continue;
         this.alerted.add(key);
-        void vscode.window.showErrorMessage(`Petri Watch · ${e.name}: ${a.message}${a.commit ? ` Likely cause: ${a.commit.sha} "${a.commit.subject}".` : ""}`, "Open results").then((pick) => { if (pick) void vscode.commands.executeCommand("petri.openExperiment", e.id); });
+        // Offer to stop collecting broken data; the pause itself goes through the usual approval.
+        void vscode.window.showErrorMessage(`Petri Watch · ${e.name}: ${a.message}${a.commit ? ` Likely cause: ${a.commit.sha} "${a.commit.subject}".` : ""}`, "Pause experiment", "Open results").then((pick) => {
+          if (pick === "Pause experiment") void vscode.commands.executeCommand("petri.pauseExperiment", e.id);
+          else if (pick) void vscode.commands.executeCommand("petri.openExperiment", e.id);
+        });
       }
     }
   }

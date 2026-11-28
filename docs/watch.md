@@ -23,7 +23,7 @@ Only complete hours count: the newest bucket is still filling. A single quiet ho
 
 ## Where it runs
 
-- **Editor:** each refresh checks every running experiment. A new break raises one notification and a red "Measurement broke" line in the experiment's tree, with the commit in the tooltip. The copilot's report includes it too.
+- **Editor:** each refresh checks every running experiment. A new break raises one notification and a red "Measurement broke" line in the experiment's tree, with the commit in the tooltip. The notification offers **Pause experiment**, through the usual approval, so no more broken data is mixed in while you fix it. The copilot's report includes it too.
 - **Terminal:** `npx petri-check watch . [--refresh]` exits 1 when something broke, so it can gate a deploy. `--refresh` asks Flagsmith to recompute results first. `petri-check experiments` shows the same alerts per experiment.
 - **On a schedule:** no new infrastructure, since a failed run emails you.
 

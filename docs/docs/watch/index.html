@@ -115,7 +115,7 @@
   Likely cause: 7c1e0a2 &quot;Free-shipping orders get their own checkout route&quot; (28 Nov, 22:00), touching server.mjs.</code></pre></div>
 <h2 id="where-it-runs"><a class="anchor" href="#where-it-runs" aria-hidden="true">#</a>Where it runs</h2>
 <ul>
-<li><strong>Editor:</strong> each refresh checks every running experiment. A new break raises one notification and a red &quot;Measurement broke&quot; line in the experiment&#39;s tree, with the commit in the tooltip. The copilot&#39;s report includes it too.</li>
+<li><strong>Editor:</strong> each refresh checks every running experiment. A new break raises one notification and a red &quot;Measurement broke&quot; line in the experiment&#39;s tree, with the commit in the tooltip. The notification offers <strong>Pause experiment</strong>, through the usual approval, so no more broken data is mixed in while you fix it. The copilot&#39;s report includes it too.</li>
 <li><strong>Terminal:</strong> <code>npx petri-check watch . [--refresh]</code> exits 1 when something broke, so it can gate a deploy. <code>--refresh</code> asks Flagsmith to recompute results first. <code>petri-check experiments</code> shows the same alerts per experiment.</li>
 <li><strong>On a schedule:</strong> no new infrastructure, since a failed run emails you.</li>
 </ul>

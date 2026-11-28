@@ -8,6 +8,8 @@ follow [Semantic Versioning](https://semver.org/).
 
 ### Added
 
+- **Watch → Pause**: a Petri Watch alert in the editor offers to pause the
+  experiment (approval-gated), so broken data stops accumulating.
 - **"How much longer?"**: a keep-running verdict says how many more users per
   arm would decide it at the current lift.
 - **False-ship eval** (`eval/aa.mjs`): 2,000 simulated A/A experiments. Peeking
