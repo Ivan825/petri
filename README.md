@@ -15,6 +15,7 @@ A VS Code extension for <b>self-hosted Flagsmith</b>. It turns a selection into 
   <a href="https://github.com/Ivan825/petri/actions/workflows/ci.yml"><img src="https://github.com/Ivan825/petri/actions/workflows/ci.yml/badge.svg" alt="CI"></a>
   <a href="https://github.com/Ivan825/petri/releases/latest"><img src="https://img.shields.io/github/v/release/Ivan825/petri?label=release" alt="Release"></a>
   <a href="https://open-vsx.org/extension/ivan825/petri"><img src="https://img.shields.io/open-vsx/v/ivan825/petri?label=Open%20VSX" alt="Open VSX"></a>
+  <a href="https://www.npmjs.com/package/petri-check"><img src="https://img.shields.io/npm/v/petri-check?label=npx%20petri-check" alt="npm petri-check"></a>
   <img src="https://img.shields.io/badge/license-MIT-blue" alt="MIT">
   <img src="https://img.shields.io/badge/Flagsmith-self--hosted-7b51fb" alt="Self-hosted Flagsmith">
   <img src="https://img.shields.io/badge/Toggle%20Wars-Track%203%20·%20Track%202%20·%20Track%201-a78bfa" alt="Toggle Wars tracks">
@@ -92,7 +93,7 @@ Or download [`petri.vsix`](https://github.com/Ivan825/petri/releases/latest) and
 
 **Cursor, VSCodium, Windsurf, Gitpod**: search **Petri** in Extensions. It's on [Open VSX](https://open-vsx.org/extension/ivan825/petri). The same `petri.vsix` also works via **Install from VSIX…**.
 
-**CLI / CI**: `npx petri-check .`, or the [GitHub Action](#use-it-in-ci).
+**CLI / CI**: `npx petri-check .` (no install, [on npm](https://www.npmjs.com/package/petri-check)), or the [GitHub Action](#use-it-in-ci).
 
 ### Configuration
 
@@ -128,7 +129,7 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
-      - uses: Ivan825/petri@main
+      - uses: Ivan825/petri@v0.1.0
         with:
           environment: ${{ vars.FLAGSMITH_ENVIRONMENT }}   # optional: check against live flags and experiments
           api_url: https://flags.example.com/api/v1/      # your self-hosted Flagsmith

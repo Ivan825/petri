@@ -11,6 +11,8 @@ code --install-extension petri.vsix
 
 In Cursor, VSCodium or Windsurf, search **Petri** in Extensions ([Open VSX](https://open-vsx.org/extension/ivan825/petri)). To build from source: `git clone https://github.com/Ivan825/petri && cd petri/extension && npm ci && npm run package`. To hack on it, open `extension/` in VS Code and press F5.
 
+No editor needed to try the checks: `npx petri-check .` in any repo that uses the Flagsmith SDK runs the code-only rules in a few seconds.
+
 For the steps below, also clone the repo for the demo shop: `git clone https://github.com/Ivan825/petri && cd petri`.
 
 ## 2. Start Flagsmith with experimentation
