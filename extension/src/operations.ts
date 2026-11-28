@@ -175,7 +175,9 @@ export class Operations {
     const outcome = decision === "variant" ? `serve “${variantKey}” to everyone` : decision === "control" ? "keep serving control" : "turn the flag off";
     return this.write<Experiment>(actor, `Complete “${e.name}” and ${outcome}`, this.client.plan.complete(this.env.api_key, id, decision, variantId), {
       why,
-      warning: disagrees ? `This goes against Petri's decision rule (${recommendation!.verdict}${recommendation!.variantKey ? ` ${recommendation!.variantKey}` : ""}): ${recommendation!.reasons.join(" ")}` : undefined,
+      warning: disagrees
+        ? `This goes against Petri's decision rule (${recommendation!.verdict}${recommendation!.variantKey ? ` ${recommendation!.variantKey}` : ""}): ${recommendation!.reasons.join(" ")}`
+        : !recommendation && decision === "variant" ? "This experiment has no results yet, so no data supports shipping a variant." : undefined,
       approveLabel: decision === "variant" ? `Ship ${variantKey}` : "Complete",
     });
   }
