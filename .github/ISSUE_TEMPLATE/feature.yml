@@ -1,0 +1,19 @@
+name: Feature request
+description: Suggest an improvement
+labels: [enhancement]
+body:
+  - type: textarea
+    id: problem
+    attributes:
+      label: What problem would this solve?
+    validations:
+      required: true
+  - type: textarea
+    id: idea
+    attributes:
+      label: What would you like Petri to do?
+  - type: textarea
+    id: writes
+    attributes:
+      label: Writes
+      description: If this changes Flagsmith or your code, what should the approval show?

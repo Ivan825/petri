@@ -1,0 +1,12 @@
+# Code of conduct
+
+Petri follows the [Contributor Covenant, version 2.1](https://www.contributor-covenant.org/version/2/1/code_of_conduct/).
+
+In short: be respectful, assume good intent, keep discussion about the work,
+and do not harass anyone. Maintainers may remove comments, commits or
+contributors that break these rules.
+
+Report conduct problems privately to the maintainers through GitHub's
+private reporting on this repository (Security → Report a vulnerability,
+[github.com/Ivan825/petri](https://github.com/Ivan825/petri/security/advisories/new)),
+marking it as a conduct report. Reports are handled confidentially.

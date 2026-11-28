@@ -1,0 +1,73 @@
+# Experiment Copilot
+
+The copilot is an agent inside the Petri sidebar that takes an experiment from idea to cleanup:
+
+```
+idea / selection
+  → plan (hypothesis, flag + variants, primary metric, guardrail, split)
+  → create flag → create metrics → wire the code (diff) → create experiment → start
+  → watch (diagnostics, sample-ratio mismatch, phantom arms)
+  → judge with the decision rule → complete (ship / keep control / disable)
+  → remove the losing code path (diff)
+```
+
+Other agents for Flagsmith stop at "experiment created". The copilot keeps going through the parts that usually get skipped: checking that measurement works, refusing to call a winner on noise, and deleting the dead branch afterwards.
+
+## You approve every change
+
+The copilot has **no write access of its own**. Its tools call the same `Operations` layer as Petri's buttons, and every write opens the same modal:
+
+- **Flagsmith changes** show the exact HTTP request (method, path, JSON body) before anything is sent.
+- **Code changes** open a side-by-side diff. *Apply change* is a normal editor edit, so Undo works.
+- Declining stops that step. The agent is told not to retry, and asks you what to change instead.
+- Every decision, yours or the copilot's, approved or not, is appended to `.petri/audit.jsonl` in the workspace.
+
+The one exception is asking Flagsmith to recompute results, which changes nothing users see.
+
+## Ways to start it
+
+| Where | What it asks |
+|---|---|
+| Select code → right-click → **Turn Selection into Experiment…** | Wire this code into a new experiment, optionally with your idea ("mention free shipping on the button") |
+| Sidebar suggestions | *Is any running experiment measuring correctly?* · *How is the running experiment doing? Should we ship?* · *Ship the winner and remove the losing code* |
+| `PETRI005` quick fix | Switch a `getValue()` read to `getExperimentFlag()` for your SDK |
+| `PETRI010` quick fix / **Remove Losing Code Path…** | Remove the dead branch of a finished experiment everywhere the flag is read |
+| The chat box | Anything else |
+
+## Tools
+
+| Tool | Writes? | What it does |
+|---|---|---|
+| `workspace_context` | — | Environment, flags, variants, experiments, metrics, tracked events, the open file and selection, and Petri's diagnostics for it |
+| `read_file` | — | A workspace file with line numbers |
+| `find_references` | — | Every read of a flag or `trackEvent` of an event |
+| `experiment_report` | — | Per-metric lift, 95% credible interval and chance to win, SRM, phantom arms and **Petri's decision** (optionally recomputed) |
+| `create_flag` | approval | A multivariate flag with snake_case variant keys |
+| `create_metric` | approval | A metric over an SDK event (occurrence, count, sum or mean); reuses an existing one |
+| `create_experiment` | approval | An experiment with a primary metric and guardrails |
+| `start_experiment` / `pause_experiment` | approval | Lifecycle |
+| `complete_experiment` | approval | Ship a variant, keep control or disable; warns if it contradicts the decision rule |
+| `propose_code_edit` | approval (diff) | New contents for one file |
+| `enable_event_storage` | approval | Store events in the Flagsmith database for this environment |
+
+## The decision rule
+
+The copilot doesn't judge results by feel. `experiment_report` returns the verdict of the same deterministic rule the UI shows (`recommend` in `extension/src/insights.ts`):
+
+1. **Investigate** if there's a phantom arm or a sample-ratio mismatch (p < 0.001). The data can't be trusted yet.
+2. **Keep running** until Flagsmith reports inference (at least 50 identities and 5 conversions per arm).
+3. **Keep control** if any guardrail is more than 80% likely hurt, or the best variant is at most 5% likely to win.
+4. **Ship** the best variant only at **≥ 95%** chance to win on the primary metric.
+5. Otherwise **keep running**, and say what data would settle it.
+
+Petri doesn't compute its own statistics. Lift, credible intervals and chance to win come from Flagsmith's Experiments API.
+
+## Model and key
+
+- Uses the official `@anthropic-ai/sdk` with streaming, prompt caching and a server-side refusal fallback. The model is `petri.model` (default `claude-opus-5-5`).
+- Run **Petri: Set Anthropic API Key**. The key goes into VS Code's SecretStorage. `ANTHROPIC_API_KEY` in the environment also works.
+- Only the copilot talks to the Anthropic API. CodeLens, hovers, diagnostics and the results panel work without a key and send nothing outside your Flagsmith.
+
+## What it sends
+
+Per request: the system prompt, the tool definitions, your messages and the tool results it asked for (Flagsmith metadata, experiment results and the files it read). It reads files only through `read_file`, and only the ones it names in its tool calls, which you see as cards in the chat.

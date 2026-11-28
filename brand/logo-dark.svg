@@ -1,0 +1,24 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 184 60" width="300" height="98" role="img" aria-label="Petri">
+<title>Petri</title>
+<g fill="none" stroke-linecap="round" stroke-linejoin="round">
+  <circle cx="30" cy="30" r="24" stroke="#F4F4F5" stroke-width="4"/>
+  <circle cx="30" cy="30" r="18.5" stroke="#71717A" stroke-width="1.5"/>
+</g>
+<g fill="#A78BFA">
+  <circle cx="23" cy="24" r="4.5"/>
+  <circle cx="36" cy="37" r="3"/>
+  <circle cx="22" cy="37" r="2"/>
+</g>
+<g fill="#2DD4BF">
+  <circle cx="37" cy="23" r="2.5"/>
+  <circle cx="30" cy="31" r="1.5"/>
+</g>
+<g fill="none" stroke="#F4F4F5" stroke-width="6" stroke-linecap="round" stroke-linejoin="round">
+  <path d="M72 46V14h12a10 10 0 0 1 0 20H72"/>
+  <path d="M102 36h20a10 10 0 1 0-2.93 7.07"/>
+  <path d="M136 16v26a4 4 0 0 0 4 4h4M130 26h14"/>
+  <path d="M154 46V26M154 34a8 8 0 0 1 8-8h4"/>
+  <path d="M176 46V27"/>
+</g>
+<circle cx="176" cy="15" r="3.6" fill="#F4F4F5"/>
+</svg>

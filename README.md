@@ -1,3 +1,122 @@
-# Petri
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="brand/logo-dark.svg">
+    <img src="brand/logo-light.svg" alt="Petri" height="72">
+  </picture>
+</p>
 
-Run Flagsmith experiments where the code lives. Work in progress for Toggle Wars 2026.
+<h3 align="center">Run Flagsmith experiments where the code lives.</h3>
+
+<p align="center">
+A VS Code extension for <b>self-hosted Flagsmith</b>. It turns a selection into an experiment, catches broken measurement while you type, shows honest results inline, then ships the winner and deletes the losing code, with an AI copilot that asks before every change.
+</p>
+
+<p align="center">
+  <a href="docs/quickstart.md">Quick start</a> ·
+  <a href="docs/diagnostics.md">Diagnostics</a> ·
+  <a href="docs/copilot.md">Copilot</a> ·
+  <a href="docs/self-hosting.md">Self-hosting</a> ·
+  <a href="docs/experiment.md">The Petri Coffee experiment</a>
+</p>
+
+---
+
+![Results panel next to the code that reads the flag](docs/media/results.jpg)
+
+## Why
+
+Flagsmith has an Experiments API, but no IDE integration. None of the big flag platforms' marketplaces has a Flagsmith extension. So an experiment's life is split across tabs: the hypothesis in a doc, the flag in the dashboard, the code in the editor, and the results somewhere you check later. The worst failures are **silent**:
+
+- An SDK on self-hosted Flagsmith **sends its events to Flagsmith Cloud** unless `eventsApiUrl` is set. Your experiment shows zero data and nothing errors.
+- `trackEvent("Checkout_Completed")` never counts for a metric listening to `checkout_completed`.
+- `getValue()` on an experiment flag serves the variant but **records no exposure**.
+- A variant without a key creates a **phantom arm** that splits off part of your traffic.
+- The experiment ends, and the losing branch lives in the code forever.
+
+Petri puts all of that in the editor, next to the line that causes it.
+
+## What it does
+
+| | |
+|---|---|
+| **See** | A sidebar of flags and experiments for the selected environment. **CodeLens** above every flag read shows status, lift and chance to win. **Hovers** show the live experiment split and per-arm results. The **results panel** plots each arm's 95% credible interval. |
+| **Catch** | **12 diagnostics** (`PETRI001`–`PETRI012`) in the Problems panel, each a way an experiment silently loses or skews data, with quick fixes where a safe one exists. [List →](docs/diagnostics.md) |
+| **Decide** | One deterministic **decision rule**, shared by the UI and the copilot: ship only at ≥ 95% chance to win on the primary metric, with no guardrail likely hurt, no sample-ratio mismatch and no phantom arms. Otherwise *keep running*, *keep control* or *investigate*. |
+| **Act** | Start, pause and complete an experiment (ship a variant, keep control, or turn the flag off) from the tree, the panel or the command palette. Then **remove the losing code path**. |
+| **Delegate** | The **Experiment Copilot** (Claude, via the Anthropic API) takes an idea all the way through: plan → flag, metrics and code → start → watch → judge → ship → delete dead code. [How it works →](docs/copilot.md) |
+| **Trust** | Every write to Flagsmith shows the **exact HTTP request**, and every code change shows a **diff**, in a modal. Nothing happens without your approval, whether you clicked it or the copilot proposed it. Every decision is appended to `.petri/audit.jsonl`. |
+| **Self-host** | `Petri: Start Self-Hosted Flagsmith (Docker)` brings up Flagsmith with experimentation enabled, and Petri reads the Flagsmith CLI's `flagsmith.json` and credentials so a bound repo connects with no setup. |
+
+<table>
+<tr>
+<td width="50%"><img src="docs/media/hover.jpg" alt="Hover over a flag read: the live experiment split and hypothesis"><br><sub>Hover: the live experiment split, hypothesis and per-arm results.</sub></td>
+<td width="50%"><img src="docs/media/petri012.jpg" alt="PETRI012: self-hosted SDK sending events to Flagsmith Cloud"><br><sub><code>PETRI012</code>: this SDK would send every event to Flagsmith Cloud instead of your server.</sub></td>
+</tr>
+</table>
+
+## Quick start
+
+You need VS Code 1.90+, Node 22 and Docker (or an existing Flagsmith).
+
+```sh
+git clone https://github.com/Ivan825/petri && cd petri/extension
+npm ci && npm run build && npx @vscode/vsce package --no-dependencies
+code --install-extension petri-0.1.0.vsix
+```
+
+Then, in VS Code:
+
+1. **Petri: Start Self-Hosted Flagsmith (Docker)** (or skip this if you already run Flagsmith). Create an admin account on http://localhost:8000 and an organisation API key.
+2. **Petri: Connect to Flagsmith** → `http://localhost:8000` → paste the key → pick an environment.
+3. Open any file that reads a flag. CodeLens, hovers and diagnostics appear.
+4. Optional: **Petri: Set Anthropic API Key** to use the copilot.
+
+Full walkthrough with the demo shop: [docs/quickstart.md](docs/quickstart.md).
+
+## The experiment we ran with it
+
+[**Petri Coffee**](demo-app/) is a one-page shop whose buy button is an experiment: `Buy now` vs `Buy now · free shipping` vs `Buy now · arrives tomorrow`, on self-hosted Flagsmith. The primary metric is checkout conversion; the guardrail is revenue per shopper. Shoppers are simulated, but each one is a real HTTP visitor going through the real Flagsmith SDK path: identity, variant assignment, `$flag_exposure`, `trackEvent`. Only the decision to buy is random. Hypothesis, design, results and the rollout decision are in [docs/experiment.md](docs/experiment.md).
+
+## How it fits together
+
+```mermaid
+flowchart LR
+  subgraph VS Code
+    S[Scanner<br/>flag reads, exposures, trackEvent] --> I[Insights<br/>diagnostics + decision rule]
+    St[Store<br/>flags, experiments, metrics, results] --> I
+    I --> UI[CodeLens · Hover · Problems · Results panel · Tree]
+    C[Copilot<br/>Claude tool loop] --> O[Operations]
+    UI --> O
+    O --> A{Approval modal<br/>exact request / diff}
+    A -->|approved| W[Flagsmith Admin + Experiments API<br/>workspace edit]
+    A --> L[.petri/audit.jsonl]
+  end
+  W --> F[(Self-hosted Flagsmith<br/>EXPERIMENTATION_ENABLED)]
+  App[Your app + Flagsmith SDK] -->|$flag_exposure, events| F
+  F --> St
+```
+
+- `extension/src/api.ts`: Flagsmith Admin API and Experiments API client. Every write is a `PlannedRequest` built first and sent only after approval.
+- `extension/src/insights.ts`: diagnostics and the decision rule. Pure logic, no `vscode` import, unit-tested.
+- `extension/src/copilot/`: the agent loop on the official `@anthropic-ai/sdk`, with 12 tools that go through the same `Operations` and approvals as the buttons.
+
+## Found along the way
+
+- On self-hosted Flagsmith, server SDKs default `eventsApiUrl` to Flagsmith Cloud, so experiments get no data unless you override it. That became `PETRI012`.
+- `PATCH /api/v1/projects/{p}/features/{f}/mv-options/{id}/` without `feature` in the body returns 500 (`KeyError: 'feature'`). Petri sends `PUT` with the full option.
+
+## Development
+
+```sh
+cd extension
+npm ci
+npm run typecheck && npm test && npm run build
+```
+
+Press F5 in VS Code with the `extension/` folder open to launch a development host. See [CONTRIBUTING.md](CONTRIBUTING.md) for the rules every change follows (no write without approval, no claim the data doesn't support) and how to add a diagnostic.
+
+## License
+
+[MIT](LICENSE). The self-hosted Compose file is derived from Flagsmith's (BSD-3-Clause); see [NOTICE](NOTICE).
+
+Built for [Toggle Wars](https://www.wemakedevs.org/hackathons/flagsmith) (WeMakeDevs × Flagsmith, November 2026).

@@ -1,0 +1,53 @@
+name: New diagnostic rule
+description: Propose a check for a way experiments silently lose or skew data
+labels: [diagnostic]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        A diagnostic finds a mistake that makes an experiment's results
+        empty or wrong without any error, using only the code in the
+        workspace and the Flagsmith data Petri already reads. See
+        [docs/diagnostics.md](https://github.com/Ivan825/petri/blob/main/docs/diagnostics.md)
+        for the existing rules PETRI001 to PETRI012.
+  - type: textarea
+    id: failure
+    attributes:
+      label: The silent failure
+      description: What goes wrong, and what it does to the results (no data, a skewed comparison, a wrong winner).
+    validations:
+      required: true
+  - type: textarea
+    id: example
+    attributes:
+      label: Code that triggers it
+      description: A minimal snippet, with the SDK and language.
+      render: ts
+    validations:
+      required: true
+  - type: textarea
+    id: detect
+    attributes:
+      label: How Petri could detect it
+      description: What in the source text, or in the flags, experiments, metrics or results, shows the problem. Say what would cause false positives.
+    validations:
+      required: true
+  - type: textarea
+    id: fix
+    attributes:
+      label: The fix
+      description: What the user should change, and whether a quick fix could do it safely.
+  - type: dropdown
+    id: severity
+    attributes:
+      label: Suggested severity
+      options:
+        - error (results will be missing or wrong)
+        - warning (results may be wrong)
+        - info or hint
+  - type: checkboxes
+    id: contribute
+    attributes:
+      label: Contributing
+      options:
+        - label: I would like to write this rule and its tests.

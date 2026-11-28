@@ -1,0 +1,50 @@
+name: Bug report
+description: Something does not work as documented
+labels: [bug]
+body:
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened
+      description: What you did, what you expected, and what you saw instead.
+    validations:
+      required: true
+  - type: textarea
+    id: code
+    attributes:
+      label: Code involved (redact keys)
+      description: The flag read, trackEvent call or SDK setup the problem is about, if any.
+      render: ts
+  - type: textarea
+    id: log
+    attributes:
+      label: Petri output (redact keys)
+      description: From View → Output → Petri, and any error notification text.
+      render: text
+  - type: input
+    id: version
+    attributes:
+      label: Petri version or commit
+    validations:
+      required: true
+  - type: input
+    id: vscode
+    attributes:
+      label: VS Code version and operating system
+    validations:
+      required: true
+  - type: dropdown
+    id: flagsmith
+    attributes:
+      label: Flagsmith
+      options:
+        - Self-hosted, started with Petri's Docker command
+        - Self-hosted, my own deployment
+        - Flagsmith Cloud
+    validations:
+      required: true
+  - type: input
+    id: flagsmith-version
+    attributes:
+      label: Flagsmith version and SDK
+      description: For example "flagsmith:latest image, @flagsmith/nodejs 9.1.0". Say whether EXPERIMENTATION_ENABLED is set.
