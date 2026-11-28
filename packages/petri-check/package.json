@@ -1,7 +1,7 @@
 {
   "name": "petri-check",
   "version": "0.1.2",
-  "description": "Catch Flagsmith experiments that silently lose or skew their data: Petri's 12 diagnostics, headless, for CI and the terminal.",
+  "description": "Catch Flagsmith experiments that silently lose or skew their data: Petri's 13 diagnostics, headless, for CI and the terminal.",
   "type": "module",
   "bin": { "petri-check": "petri-check.mjs" },
   "files": ["petri-check.mjs", "README.md", "LICENSE"],

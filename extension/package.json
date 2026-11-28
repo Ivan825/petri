@@ -63,6 +63,12 @@
     ],
     "commands": [
       {
+        "command": "petri.lockExperiments",
+        "title": "Lock Running Experiments (petri.lock.json)",
+        "category": "Petri",
+        "icon": "$(lock)"
+      },
+      {
         "command": "petri.connect",
         "title": "Connect to Flagsmith",
         "category": "Petri",

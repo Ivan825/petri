@@ -18,6 +18,7 @@ Findings appear in the Problems panel with the source `Petri` and a code. Where 
 | [PETRI010](#petri010-decided-flag) | hint | The experiment is finished; this branch is dead code | Remove the losing code path… |
 | [PETRI011](#petri011-no-event-storage) | error | The environment has no warehouse connection, so events are rejected | Store events in the Flagsmith database… |
 | [PETRI012](#petri012-self-hosted-events-sent-to-cloud) | error | Self-hosted Flagsmith, but the SDK sends events to Flagsmith Cloud | — |
+| [PETRI013](#petri013-treatment-changed-while-running) | error / warning | What a running experiment serves changed since `petri.lock.json` recorded it | Revert, or finish and restart |
 
 Methods recognised: `getExperimentFlag`, `useExperiment`, `getValue`, `getFeatureValue`, `hasFeature`, `isFeatureEnabled`, `trackEvent` and their snake_case and PascalCase forms, across JavaScript, TypeScript, Python, Go, Ruby, Java, Kotlin, Swift, Dart, PHP, C#, Rust, Vue and Svelte files (`petri.include`).
 
@@ -100,6 +101,25 @@ eventProcessorConfig: { eventsApiUrl: "http://localhost:8000/api/" }
 ```
 
 We hit this ourselves while building the demo shop. It's the most expensive silent failure in the list because everything else looks healthy.
+
+### PETRI013: treatment changed while running
+
+An experiment only means something if each arm serves the same thing from start to end. Change the variant's code or its value in Flagsmith halfway through, and the results silently mix two treatments. Every number still looks fine.
+
+When an experiment starts, Petri writes `petri.lock.json`: each running experiment's variant values and keys, split and metric events, plus a fingerprint of every code path that reads its flag (the enclosing function, with whitespace and comments ignored). Commit it. You can also create one with **Petri: Lock Running Experiments** or `npx petri-check lock`.
+
+```js
+async function buyButtonLabel(shopperId) {
+  const flag = await flagsmith.getExperimentFlag("checkout_cta", shopperId);   // ✖ PETRI013
+  return flag.enabled && flag.value ? String(flag.value) : "Buy now!";          // edited while running
+}
+```
+
+- **Code** (error): a locked code path changed. It's flagged in the editor as you type, and in CI offline, with no Flagsmith key, because the lockfile is in the repo. A new code path that starts reading the flag mid-run is a warning.
+- **Flagsmith** (error, needs live data): a variant's value or key, the split, or the metrics changed since the lock.
+- In `petri-check experiments` and the copilot's report, the experiment gets a "treatment changed while running" line. The verdict itself is unchanged; you decide what to do with mixed data.
+
+Completing the experiment removes its entry, after which the code is free to change (and `PETRI010` offers to remove the losing path).
 
 ## Proposing a rule
 

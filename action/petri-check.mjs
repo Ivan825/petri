@@ -6,7 +6,7 @@ import { resolve as resolve3 } from "node:path";
 import { parseArgs } from "node:util";
 
 // src/check.ts
-import { readFileSync, readdirSync, statSync, existsSync } from "node:fs";
+import { readFileSync, readdirSync, statSync, existsSync, writeFileSync } from "node:fs";
 import { join, relative, resolve, extname } from "node:path";
 
 // src/api.ts
@@ -348,7 +348,8 @@ var CODES = {
   phantomVariant: "PETRI009",
   decidedFlag: "PETRI010",
   noWarehouse: "PETRI011",
-  eventsToCloud: "PETRI012"
+  eventsToCloud: "PETRI012",
+  treatmentChanged: "PETRI013"
 };
 function activeExperimentFor(snap, featureName) {
   const feature = snap.features.find((f) => f.name === featureName);
@@ -662,10 +663,211 @@ function recommend(summaries, srm, phantoms) {
 var pct = (x) => `${Math.round(x * 100)}%`;
 var fmtLift = (x) => `${x >= 0 ? "+" : "\u2212"}${Math.abs(x * 100).toFixed(1)}%`;
 
+// src/treatment.ts
+var TREATMENT_CODE = "PETRI013";
+var KEYWORDS = /^(if|for|while|switch|catch|with|return|else|do|try|finally)$/;
+function blocks(text) {
+  const pairs = [];
+  const stack = [];
+  for (let i = 0; i < text.length; i++) {
+    const c = text[i], n = text[i + 1];
+    if (c === "/" && n === "/") {
+      const e = text.indexOf("\n", i);
+      if (e < 0) break;
+      i = e;
+      continue;
+    }
+    if (c === "/" && n === "*") {
+      const e = text.indexOf("*/", i + 2);
+      if (e < 0) break;
+      i = e + 1;
+      continue;
+    }
+    if (c === '"' || c === "'" || c === "`") {
+      for (i++; i < text.length && text[i] !== c; i++) {
+        if (text[i] === "\\") i++;
+        else if (c !== "`" && text[i] === "\n") break;
+      }
+      continue;
+    }
+    if (c === "{") stack.push(i);
+    else if (c === "}") {
+      const o2 = stack.pop();
+      if (o2 !== void 0) pairs.push([o2, i]);
+    }
+  }
+  return pairs;
+}
+function functionHeader(text, open) {
+  let k = open - 1, depth = 0;
+  for (; k >= 0; k--) {
+    const c = text[k];
+    if (c === ")") depth++;
+    else if (c === "(") depth--;
+    else if (depth === 0 && ";{}".includes(c)) break;
+  }
+  const header = text.slice(k + 1, open).replace(/\/\/[^\n]*|\/\*[\s\S]*?\*\//g, "").trim();
+  let m = /(?:^|\s)function\s*\*?\s*([\w$]*)\s*\([^]*\)$/.exec(header);
+  if (m) return m[1] || "";
+  if (/=>\s*$/.test(header)) {
+    m = /([\w$]+)\s*[:=]\s*(?:async\s*)?(?:\([^]*\)|[\w$]+)\s*=>\s*$/.exec(header);
+    return m ? m[1] : "";
+  }
+  m = /^(?:(?:public|private|protected|static|async|get|set)\s+)*([\w$]+)\s*\([^]*\)\s*(?::\s*[^=]+)?$/.exec(header);
+  if (m && !KEYWORDS.test(m[1])) return m[1];
+  return null;
+}
+function pythonRegion(lines, line) {
+  const indent = (s) => s.length - s.trimStart().length;
+  for (let i = line; i >= 0; i--) {
+    const m = /^(\s*)(?:async\s+)?def\s+(\w+)/.exec(lines[i]);
+    if (!m) continue;
+    const base = m[1].length;
+    let end = i;
+    for (let j = i + 1; j < lines.length; j++) {
+      if (lines[j].trim() === "") continue;
+      if (indent(lines[j]) <= base) break;
+      end = j;
+    }
+    if (end >= line) return { start: i, end, fn: m[2] };
+  }
+  return null;
+}
+function hash(s) {
+  let h1 = 3735928559, h2 = 1103547991;
+  for (let i = 0; i < s.length; i++) {
+    const ch = s.charCodeAt(i);
+    h1 = Math.imul(h1 ^ ch, 2654435761);
+    h2 = Math.imul(h2 ^ ch, 1597334677);
+  }
+  h1 = Math.imul(h1 ^ h1 >>> 16, 2246822507) ^ Math.imul(h2 ^ h2 >>> 13, 3266489909);
+  h2 = Math.imul(h2 ^ h2 >>> 16, 2246822507) ^ Math.imul(h1 ^ h1 >>> 13, 3266489909);
+  return (4294967296 * (2097151 & h2) + (h1 >>> 0)).toString(16).padStart(14, "0");
+}
+function normalise(code) {
+  return code.replace(/\/\*[\s\S]*?\*\//g, "").replace(/(^|[^:"'`\\])\/\/[^\n]*/g, "$1").replace(/(^|\n)\s*#[^\n]*/g, "$1").replace(/\s+/g, "");
+}
+function treatmentRegions(text) {
+  const refs = scan(text).filter((r) => r.kind !== "event");
+  if (!refs.length) return [];
+  const lines = text.split("\n");
+  const lineStarts = [0];
+  for (let i = 0; i < text.length; i++) if (text[i] === "\n") lineStarts.push(i + 1);
+  const pairs = blocks(text);
+  const out = [];
+  const seen = /* @__PURE__ */ new Set();
+  for (const ref of refs) {
+    const offset = lineStarts[ref.line] + ref.start;
+    let start = ref.line, end = ref.line, fn = "(top level)", body = lines[ref.line];
+    const enclosing = pairs.filter(([o2, c]) => o2 < offset && offset < c).sort((a, b) => b[0] - a[0]);
+    const fnBlock = enclosing.find(([o2]) => functionHeader(text, o2) !== null);
+    if (fnBlock) {
+      const [o2, c] = fnBlock;
+      fn = functionHeader(text, o2) || "(anonymous)";
+      start = text.slice(0, o2).split("\n").length - 1;
+      end = text.slice(0, c).split("\n").length - 1;
+      body = text.slice(o2, matchBrace(text, o2) + 1);
+    } else {
+      const py = pythonRegion(lines, ref.line);
+      if (py) {
+        start = py.start;
+        end = py.end;
+        fn = py.fn;
+        body = lines.slice(py.start, py.end + 1).join("\n");
+      }
+    }
+    const key = `${ref.name}:${fn}:${start}`;
+    if (seen.has(key)) continue;
+    seen.add(key);
+    out.push({ flag: ref.name, fn, line: ref.line, startLine: start, endLine: end, fingerprint: hash(normalise(body)) });
+  }
+  return out;
+}
+var variantMap = (e, f) => {
+  const out = { control: String(e.experiment_rollout?.feature_state_value?.value ?? f.initial_value ?? "") };
+  for (const o2 of f.multivariate_options) out[o2.key ?? `#${o2.id}`] = String(o2.string_value ?? o2.integer_value ?? o2.boolean_value ?? "");
+  return out;
+};
+var splitMap = (e, f) => {
+  const vals = e.experiment_rollout?.multivariate_feature_state_values ?? [];
+  const out = {};
+  let sum = 0;
+  for (const v of vals) {
+    const o2 = f.multivariate_options.find((x) => x.id === v.multivariate_feature_option);
+    out[o2?.key ?? `#${v.multivariate_feature_option}`] = v.percentage_allocation;
+    sum += v.percentage_allocation;
+  }
+  if (vals.length) out.control = Math.round((100 - sum) * 100) / 100;
+  return out;
+};
+var metricList = (e, metrics) => (e.metrics ?? []).map((m) => `${metrics.find((x) => x.id === m.metric)?.definition.event ?? m.metric_name} (${m.aggregation}, ${m.expected_direction})`).sort();
+function lockEntry(e, f, metrics, files2) {
+  const code = files2.flatMap((file) => treatmentRegions(file.text).filter((r) => r.flag === f.name).map((r) => ({ file: file.path, fn: r.fn, fingerprint: r.fingerprint })));
+  return { id: e.id, name: e.name, flag: f.name, startedAt: e.started_at, variants: variantMap(e, f), split: splitMap(e, f), metrics: metricList(e, metrics), code };
+}
+function newLock(environment, experiments) {
+  return {
+    version: 1,
+    note: "Written by Petri. Records what each running experiment serves so changes made while it runs are caught (PETRI013). Commit it; Petri removes an entry when the experiment is completed.",
+    lockedAt: (/* @__PURE__ */ new Date()).toISOString(),
+    environment,
+    experiments
+  };
+}
+function codeDrift(lock, file, text, running) {
+  const out = [];
+  const regions = treatmentRegions(text);
+  for (const e of lock.experiments) {
+    if (running && !running.has(e.id)) continue;
+    const mine = e.code.filter((c) => c.file === file);
+    for (const r of regions.filter((x) => x.flag === e.flag)) {
+      const locked = mine.find((c) => c.fn === r.fn);
+      const at = { line: r.line, start: 0, end: 200 };
+      if (!locked) {
+        out.push({
+          ...at,
+          code: TREATMENT_CODE,
+          severity: "warning",
+          message: `${r.fn === "(top level)" ? "This code" : `${r.fn}()`} reads "${e.flag}", which is in running experiment "${e.name}", but it wasn't serving that experiment when it started. Users reaching it now get a treatment the experiment didn't start with.`
+        });
+      } else if (locked.fingerprint !== r.fingerprint) {
+        out.push({
+          ...at,
+          code: TREATMENT_CODE,
+          severity: "error",
+          message: `${r.fn}() serves running experiment "${e.name}" and has changed since the experiment started (lock ${locked.fingerprint.slice(0, 7)} \u2192 ${r.fingerprint.slice(0, 7)}). Users before and after this change saw different treatments, so the results will mix them. Revert it, or finish the experiment and start a new one.`
+        });
+      }
+    }
+  }
+  return out;
+}
+function definitionDrift(locked, e, f, metrics) {
+  const out = [];
+  const now = variantMap(e, f), was = locked.variants;
+  for (const k of /* @__PURE__ */ new Set([...Object.keys(was), ...Object.keys(now)])) {
+    if (!(k in now)) out.push(`variant "${k}" is gone`);
+    else if (!(k in was)) out.push(`variant "${k}" was added`);
+    else if (now[k] !== was[k]) out.push(`variant "${k}" now serves ${JSON.stringify(now[k])} instead of ${JSON.stringify(was[k])}`);
+  }
+  const split = splitMap(e, f);
+  if (JSON.stringify(split) !== JSON.stringify(locked.split) && Object.keys(locked.split).length) out.push(`the split changed from ${fmtSplit(locked.split)} to ${fmtSplit(split)}`);
+  const m = metricList(e, metrics);
+  if (JSON.stringify(m) !== JSON.stringify(locked.metrics)) out.push(`the metrics changed from [${locked.metrics.join("; ")}] to [${m.join("; ")}]`);
+  return out;
+}
+var fmtSplit = (s) => Object.entries(s).map(([k, v]) => `${k} ${v}%`).join(" / ");
+
 // src/check.ts
 var EXTENSIONS = /* @__PURE__ */ new Set([".js", ".jsx", ".ts", ".tsx", ".mjs", ".cjs", ".py", ".go", ".rb", ".java", ".kt", ".swift", ".dart", ".php", ".cs", ".rs", ".vue", ".svelte"]);
 var SKIP_DIRS = /* @__PURE__ */ new Set(["node_modules", "dist", "build", "out", ".git", "vendor", "coverage", ".next", "__pycache__", "venv", ".venv"]);
-var OFFLINE_CODES = /* @__PURE__ */ new Set(["PETRI007", "PETRI008", "PETRI012"]);
+var OFFLINE_CODES = /* @__PURE__ */ new Set(["PETRI007", "PETRI008", "PETRI012", "PETRI013"]);
+var LOCK_FILE = "petri.lock.json";
+function readLock(root2) {
+  const p = join(root2, LOCK_FILE);
+  return existsSync(p) ? JSON.parse(readFileSync(p, "utf8")) : null;
+}
+var rel = (root2, path) => relative(root2, path).split("\\").join("/");
 var RANK = { error: 3, warning: 2, info: 1, hint: 0 };
 var isCloud = (url) => /(^|\.)flagsmith\.com$/.test(new URL(normaliseApiUrl(url)).hostname);
 function resolveConnection(o2) {
@@ -728,6 +930,26 @@ async function runCheck(o2) {
   const online2 = Boolean(c.credential && c.envKey);
   const snapshot = online2 ? await liveSnapshot(c, trackedEvents) : { features: [], states: /* @__PURE__ */ new Map(), experiments: [], metrics: [], results: /* @__PURE__ */ new Map(), warehouseEnabled: null, trackedEvents };
   const findings2 = [];
+  const lock = readLock(c.root);
+  const running = online2 ? new Set(snapshot.experiments.filter((e) => e.status === "running" || e.status === "paused").map((e) => e.id)) : void 0;
+  if (lock) {
+    for (const f of files2) for (const d of codeDrift(lock, rel(c.root, f.path), f.text, running)) findings2.push({ ...d, file: relative(process.cwd(), f.path) });
+    if (online2) for (const l of lock.experiments) {
+      const e = snapshot.experiments.find((x) => x.id === l.id);
+      const feature = e && snapshot.features.find((x) => x.id === (typeof e.feature === "number" ? e.feature : e.feature.id));
+      if (!e || !feature || !running.has(e.id)) continue;
+      const changes = definitionDrift(l, e, feature, snapshot.metrics);
+      if (changes.length) findings2.push({
+        code: TREATMENT_CODE,
+        severity: "error",
+        line: 0,
+        start: 0,
+        end: 0,
+        file: relative(process.cwd(), join(c.root, LOCK_FILE)),
+        message: `Running experiment "${l.name}" changed in Flagsmith since it was locked: ${changes.join("; ")}. Users before and after saw different treatments, so the results mix them.`
+      });
+    }
+  }
   for (const f of files2) {
     const refs = scan(f.text);
     const facts = fileFacts(f.text);
@@ -747,6 +969,8 @@ async function experimentStatus(o2) {
   const c = resolveConnection(o2);
   if (!c.credential || !c.envKey) throw new Error("Needs a Flagsmith API key (FLAGSMITH_API_KEY, FLAGSMITH_API_KEY_<host> or flagsmith.env) and an environment (flagsmith.json or the environment argument).");
   const snap = await liveSnapshot(c, /* @__PURE__ */ new Set());
+  const lock = readLock(c.root);
+  const files2 = lock ? [...walk(c.root)].map((path) => ({ path: rel(c.root, path), text: readFileSync(path, "utf8") })) : [];
   return snap.experiments.map((e) => {
     const feature = snap.features.find((f) => f.id === (typeof e.feature === "number" ? e.feature : e.feature.id));
     const results = snap.results.get(e.id) ?? null;
@@ -764,6 +988,12 @@ async function experimentStatus(o2) {
       variantId: feature?.multivariate_options.find((m) => m.key === rec.variantKey)?.id ?? null,
       reasons: rec.reasons,
       srm,
+      treatmentChanges: (() => {
+        const l = lock?.experiments.find((x) => x.id === e.id);
+        if (!l || !feature || e.status === "completed") return [];
+        const code = files2.flatMap((f) => codeDrift({ ...lock, experiments: [l] }, f.path, f.text).filter((d) => d.severity === "error").map(() => `code in ${f.path} changed`));
+        return [...definitionDrift(l, e, feature, snap.metrics), ...code];
+      })(),
       metrics: summaries.map((s) => ({ name: s.name, expected: s.expected, arms: s.arms.map((a) => ({
         key: a.key,
         n: a.n,
@@ -776,6 +1006,19 @@ async function experimentStatus(o2) {
       })) }))
     };
   });
+}
+async function writeLockFor(o2) {
+  const c = resolveConnection(o2);
+  if (!c.credential || !c.envKey) throw new Error("Needs a Flagsmith API key and an environment to read the running experiments.");
+  const snap = await liveSnapshot(c, /* @__PURE__ */ new Set());
+  const files2 = [...walk(c.root)].map((path) => ({ path: rel(c.root, path), text: readFileSync(path, "utf8") }));
+  const entries = snap.experiments.filter((e) => e.status === "running" || e.status === "paused").flatMap((e) => {
+    const f = snap.features.find((x) => x.id === (typeof e.feature === "number" ? e.feature : e.feature.id));
+    return f ? [lockEntry(e, f, snap.metrics, files2)] : [];
+  });
+  const lock = newLock(c.envKey, entries);
+  writeFileSync(join(c.root, LOCK_FILE), JSON.stringify(lock, null, 2) + "\n");
+  return lock;
 }
 
 // src/rules.ts
@@ -791,7 +1034,8 @@ var RULES = {
   PETRI009: "Results contain an arm that isn't a variant key: exposures were sent with the served value. The comparison is skewed.",
   PETRI010: "The experiment is finished; the losing code path is dead code.",
   PETRI011: "The environment has no event storage, so events are rejected (404) and the experiment never gets results.",
-  PETRI012: "A self-hosted SDK sends events to Flagsmith Cloud because eventsApiUrl isn't set; the experiment gets no data and nothing errors."
+  PETRI012: "A self-hosted SDK sends events to Flagsmith Cloud because eventsApiUrl isn't set; the experiment gets no data and nothing errors.",
+  PETRI013: "Treatment changed while the experiment runs: a code path serving it, or its variants, split or metrics in Flagsmith, differ from petri.lock.json. The results mix two treatments."
 };
 
 // src/mcp.ts
@@ -800,7 +1044,7 @@ import { createInterface } from "node:readline";
 var TOOLS = [
   {
     name: "petri_check",
-    description: "Run Petri's experiment diagnostics on a repository: broken Flagsmith experiment wiring such as events sent to Flagsmith Cloud from a self-hosted SDK, case-mismatched event names, reads that skip the exposure, missing identities. Without Flagsmith credentials only the code-only rules run (PETRI007, 008, 012); with them (flagsmith.env, FLAGSMITH_API_KEY_<host>, or flagsmith.json + key) all 12 run against live flags, metrics and results.",
+    description: "Run Petri's experiment diagnostics on a repository: broken Flagsmith experiment wiring such as events sent to Flagsmith Cloud from a self-hosted SDK, case-mismatched event names, reads that skip the exposure, missing identities. Without Flagsmith credentials only the code-only rules run (PETRI007, 008, 012, and 013 against a committed petri.lock.json); with them (flagsmith.env, FLAGSMITH_API_KEY_<host>, or flagsmith.json + key) all 13 run against live flags, metrics and results.",
     inputSchema: { type: "object", properties: {
       path: { type: "string", description: "Repository or folder to check (default: the server's working directory)." },
       self_hosted: { type: "boolean", description: "Offline only: treat the code as talking to self-hosted Flagsmith." },
@@ -830,7 +1074,7 @@ async function call(name, args) {
     const r = await runCheck({ root: root2, environment: str(args.environment), apiUrl: str(args.api_url), selfHosted: args.self_hosted === true });
     const lines = r.findings.map((f) => `${f.file}:${f.line + 1}  ${f.severity.toUpperCase()} ${f.code}  ${f.message}`);
     return [
-      `${r.files} files checked ${r.online ? "against live Flagsmith (all 12 rules)" : "offline (code-only rules)"}: ${r.counts.error} errors, ${r.counts.warning} warnings, ${r.counts.info + r.counts.hint} notes.`,
+      `${r.files} files checked ${r.online ? "against live Flagsmith (all 13 rules)" : "offline (code-only rules)"}: ${r.counts.error} errors, ${r.counts.warning} warnings, ${r.counts.info + r.counts.hint} notes.`,
       ...lines,
       r.findings.length ? "Details: https://github.com/Ivan825/petri/blob/main/docs/diagnostics.md" : "No problems found."
     ].join("\n");
@@ -910,6 +1154,7 @@ if (o.help) {
 
 Usage: petri-check [dir] [options]
        petri-check experiments [dir]   every experiment with Petri's verdict, one line each
+       petri-check lock [dir]          record running experiments in petri.lock.json (PETRI013)
        petri-check mcp        MCP server (stdio) for coding agents: claude mcp add petri -- npx -y petri-check mcp
 
   --api-url URL          Flagsmith API (default: flagsmith.json, then Flagsmith Cloud)
@@ -920,7 +1165,7 @@ Usage: petri-check [dir] [options]
   --fail-on LEVEL        error | warning | never (default: error)
 
 Without FLAGSMITH_API_KEY and an environment, only the code-only rules run
-(PETRI007, PETRI008, PETRI012). With them, all 12 run against live Flagsmith data.
+(PETRI007, PETRI008, PETRI012, and PETRI013 against petri.lock.json). With them, all 13 run against live Flagsmith data.
 Rules: https://github.com/Ivan825/petri/blob/main/docs/diagnostics.md`);
   process.exit(0);
 }
@@ -930,7 +1175,8 @@ if (positionals[0] === "mcp") {
   });
 }
 var experimentsMode = positionals[0] === "experiments";
-if (experimentsMode) positionals.shift();
+var lockMode = positionals[0] === "lock";
+if (experimentsMode || lockMode) positionals.shift();
 var root = resolve3(positionals[0] ?? input("path") ?? ".");
 var format = o.format ?? input("format") ?? (process.env.GITHUB_ACTIONS ? "github" : "text");
 var failOn = o["fail-on"] ?? input("fail_on") ?? "error";
@@ -938,6 +1184,15 @@ var apiUrl = o["api-url"] ?? input("api_url");
 var options = { root, apiUrl, environment: o.environment ?? input("environment"), selfHosted: Boolean(o["self-hosted"] || input("self_hosted") === "true") };
 var pctx = (x, d = 1) => x === null ? "?" : `${(x * 100).toFixed(d)}%`;
 var signed = (x) => x === null ? "?" : `${x >= 0 ? "+" : ""}${(x * 100).toFixed(1)}%`;
+if (lockMode) {
+  const lock = await writeLockFor(options).catch((err) => {
+    console.error(`petri-check: ${err.cause?.code ?? err.message}`);
+    process.exit(2);
+  });
+  for (const e of lock.experiments) console.log(`locked #${e.id} ${e.flag}: ${Object.keys(e.variants).length} variants, ${e.metrics.length} metrics, ${e.code.length} code path${e.code.length === 1 ? "" : "s"} (${e.code.map((c) => `${c.file}:${c.fn}`).join(", ") || "none found"})`);
+  console.log(lock.experiments.length ? "Wrote petri.lock.json. Commit it: CI and the editor flag any change to these experiments while they run (PETRI013)." : "No running experiments; wrote an empty petri.lock.json.");
+  process.exit(0);
+}
 if (experimentsMode) {
   const list = await experimentStatus(options).catch((err) => {
     console.error(`petri-check: ${err.cause?.code ?? err.message}`);
@@ -953,6 +1208,7 @@ if (experimentsMode) {
     const verdict = e.verdict === "ship" ? `SHIP ${e.variantKey} (rollout_variant=${e.variantId})` : e.verdict.toUpperCase().replace("_", " ");
     console.log(`#${e.id} ${e.flag} ${e.status}: ${verdict} | ${stats} | ${srm}`);
     if (e.verdict !== "ship" && e.verdict !== "completed" && e.reasons.length) console.log(`  why: ${e.reasons[e.reasons.length - 1]}`);
+    if (e.treatmentChanges.length) console.log(`  \u26A0 treatment changed while running (PETRI013): ${e.treatmentChanges.join("; ")}. The results mix two treatments.`);
   }
   process.exit(0);
 }
@@ -976,7 +1232,7 @@ if (format === "json") {
   const icon = { error: "\u2716", warning: "\u26A0", info: "\u2139", hint: "\xB7" };
   for (const f of findings) console.log(`${f.file}:${f.line + 1}:${f.start + 1}  ${icon[f.severity]} ${f.code}  ${f.message}`);
   console.log(`
-${files.length} files checked ${online ? "against Flagsmith" : "offline (code-only rules; set FLAGSMITH_API_KEY and an environment for all 12)"} \xB7 ${counts.error} errors \xB7 ${counts.warning} warnings \xB7 ${counts.info + counts.hint} notes`);
+${files.length} files checked ${online ? "against Flagsmith" : "offline (code-only rules; set FLAGSMITH_API_KEY and an environment for all 13)"} \xB7 ${counts.error} errors \xB7 ${counts.warning} warnings \xB7 ${counts.info + counts.hint} notes`);
 }
 var threshold = failOn === "never" ? Infinity : RANK[failOn];
 process.exit(findings.some((f) => RANK[f.severity] >= threshold) ? 1 : 0);

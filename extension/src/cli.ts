@@ -6,11 +6,11 @@
 // events disabled (PETRI007), events never flushed (PETRI008) and self-hosted
 // SDKs sending events to Flagsmith Cloud (PETRI012). With FLAGSMITH_API_KEY and
 // an environment (flag or flagsmith.json) it loads the live flags, experiments,
-// metrics and results and runs all twelve rules, exactly as the extension does.
+// metrics and results and runs all thirteen rules, exactly as the extension does.
 
 import { resolve } from "node:path";
 import { parseArgs } from "node:util";
-import { runCheck, resolveConnection, experimentStatus, RANK } from "./check.ts";
+import { runCheck, resolveConnection, experimentStatus, writeLockFor, RANK } from "./check.ts";
 import { RULES } from "./rules.ts";
 import { serveMcp } from "./mcp.ts";
 
@@ -34,6 +34,7 @@ if (o.help) {
 
 Usage: petri-check [dir] [options]
        petri-check experiments [dir]   every experiment with Petri's verdict, one line each
+       petri-check lock [dir]          record running experiments in petri.lock.json (PETRI013)
        petri-check mcp        MCP server (stdio) for coding agents: claude mcp add petri -- npx -y petri-check mcp
 
   --api-url URL          Flagsmith API (default: flagsmith.json, then Flagsmith Cloud)
@@ -44,7 +45,7 @@ Usage: petri-check [dir] [options]
   --fail-on LEVEL        error | warning | never (default: error)
 
 Without FLAGSMITH_API_KEY and an environment, only the code-only rules run
-(PETRI007, PETRI008, PETRI012). With them, all 12 run against live Flagsmith data.
+(PETRI007, PETRI008, PETRI012, and PETRI013 against petri.lock.json). With them, all 13 run against live Flagsmith data.
 Rules: https://github.com/Ivan825/petri/blob/main/docs/diagnostics.md`);
   process.exit(0);
 }
@@ -57,7 +58,8 @@ if (positionals[0] === "mcp") {
 
 // `petri-check experiments [dir]`: every experiment with Petri's verdict, one line each.
 const experimentsMode = positionals[0] === "experiments";
-if (experimentsMode) positionals.shift();
+const lockMode = positionals[0] === "lock";
+if (experimentsMode || lockMode) positionals.shift();
 
 const root = resolve(positionals[0] ?? input("path") ?? ".");
 const format = o.format ?? input("format") ?? (process.env.GITHUB_ACTIONS ? "github" : "text");
@@ -67,6 +69,16 @@ const apiUrl = o["api-url"] ?? input("api_url");
 const options = { root, apiUrl, environment: o.environment ?? input("environment"), selfHosted: Boolean(o["self-hosted"] || input("self_hosted") === "true") };
 const pctx = (x: number | null, d = 1) => x === null ? "?" : `${(x * 100).toFixed(d)}%`;
 const signed = (x: number | null) => x === null ? "?" : `${x >= 0 ? "+" : ""}${(x * 100).toFixed(1)}%`;
+
+if (lockMode) {
+  const lock = await writeLockFor(options).catch((err: Error) => {
+    console.error(`petri-check: ${(err as Error & { cause?: { code?: string } }).cause?.code ?? err.message}`);
+    process.exit(2);
+  });
+  for (const e of lock.experiments) console.log(`locked #${e.id} ${e.flag}: ${Object.keys(e.variants).length} variants, ${e.metrics.length} metrics, ${e.code.length} code path${e.code.length === 1 ? "" : "s"} (${e.code.map((c) => `${c.file}:${c.fn}`).join(", ") || "none found"})`);
+  console.log(lock.experiments.length ? "Wrote petri.lock.json. Commit it: CI and the editor flag any change to these experiments while they run (PETRI013)." : "No running experiments; wrote an empty petri.lock.json.");
+  process.exit(0);
+}
 
 if (experimentsMode) {
   const list = await experimentStatus(options).catch((err: Error) => {
@@ -83,6 +95,7 @@ if (experimentsMode) {
     const verdict = e.verdict === "ship" ? `SHIP ${e.variantKey} (rollout_variant=${e.variantId})` : e.verdict.toUpperCase().replace("_", " ");
     console.log(`#${e.id} ${e.flag} ${e.status}: ${verdict} | ${stats} | ${srm}`);
     if (e.verdict !== "ship" && e.verdict !== "completed" && e.reasons.length) console.log(`  why: ${e.reasons[e.reasons.length - 1]}`);
+    if (e.treatmentChanges.length) console.log(`  ⚠ treatment changed while running (PETRI013): ${e.treatmentChanges.join("; ")}. The results mix two treatments.`);
   }
   process.exit(0);
 }
@@ -107,7 +120,7 @@ if (format === "json") {
 } else {
   const icon = { error: "✖", warning: "⚠", info: "ℹ", hint: "·" };
   for (const f of findings) console.log(`${f.file}:${f.line + 1}:${f.start + 1}  ${icon[f.severity]} ${f.code}  ${f.message}`);
-  console.log(`\n${files.length} files checked ${online ? "against Flagsmith" : "offline (code-only rules; set FLAGSMITH_API_KEY and an environment for all 12)"} · ${counts.error} errors · ${counts.warning} warnings · ${counts.info + counts.hint} notes`);
+  console.log(`\n${files.length} files checked ${online ? "against Flagsmith" : "offline (code-only rules; set FLAGSMITH_API_KEY and an environment for all 13)"} · ${counts.error} errors · ${counts.warning} warnings · ${counts.info + counts.hint} notes`);
 }
 
 const threshold = failOn === "never" ? Infinity : RANK[failOn];

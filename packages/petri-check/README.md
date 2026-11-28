@@ -11,7 +11,7 @@ FLAGSMITH_API_KEY=… npx petri-check . --environment <env key> --api-url https:
   - `PETRI007`: events disabled
   - `PETRI008`: events never flushed
   - `PETRI012`: a self-hosted SDK sending its events to Flagsmith Cloud
-- **Connected** (an organisation API key plus an environment, from flags or the Flagsmith CLI's `flagsmith.json`) it runs all 12 rules against your live flags, experiments, metrics and results. That adds case-mismatched event names, reads that skip the exposure, variants without keys, phantom arms, metrics nothing tracks, and more. [All rules →](https://github.com/Ivan825/petri/blob/main/docs/diagnostics.md)
+- **Connected** (an organisation API key plus an environment, from flags or the Flagsmith CLI's `flagsmith.json`) it runs all 13 rules against your live flags, experiments, metrics and results. That adds case-mismatched event names, reads that skip the exposure, variants without keys, phantom arms, metrics nothing tracks, and more. [All rules →](https://github.com/Ivan825/petri/blob/main/docs/diagnostics.md)
 
 Options:
 

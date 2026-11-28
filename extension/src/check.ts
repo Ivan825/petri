@@ -1,16 +1,24 @@
 // The headless engine behind `petri-check` and the Petri MCP server: walk a
 // repo, load live Flagsmith data when there are credentials, run the same
 // rules as the extension, and report experiments with Petri's verdict.
-import { readFileSync, readdirSync, statSync, existsSync } from "node:fs";
+import { readFileSync, readdirSync, statSync, existsSync, writeFileSync } from "node:fs";
 import { join, relative, resolve, extname } from "node:path";
 import { FlagsmithClient, normaliseApiUrl, type Experiment, type ResultsPayload } from "./api.ts";
 import { scan, fileFacts } from "./scanner.ts";
 import { parseEnvFile } from "./envfile.ts";
 import { analyse, summarise, recommend, phantomVariants, srmCheck, type Finding, type Snapshot } from "./insights.ts";
+import { codeDrift, definitionDrift, lockEntry, newLock, TREATMENT_CODE, type TreatmentLock } from "./treatment.ts";
 
 const EXTENSIONS = new Set([".js", ".jsx", ".ts", ".tsx", ".mjs", ".cjs", ".py", ".go", ".rb", ".java", ".kt", ".swift", ".dart", ".php", ".cs", ".rs", ".vue", ".svelte"]);
 const SKIP_DIRS = new Set(["node_modules", "dist", "build", "out", ".git", "vendor", "coverage", ".next", "__pycache__", "venv", ".venv"]);
-export const OFFLINE_CODES = new Set(["PETRI007", "PETRI008", "PETRI012"]);
+export const OFFLINE_CODES = new Set(["PETRI007", "PETRI008", "PETRI012", "PETRI013"]);
+export const LOCK_FILE = "petri.lock.json";
+
+export function readLock(root: string): TreatmentLock | null {
+  const p = join(root, LOCK_FILE);
+  return existsSync(p) ? JSON.parse(readFileSync(p, "utf8")) : null;
+}
+const rel = (root: string, path: string) => relative(root, path).split("\\").join("/");
 export const RANK = { error: 3, warning: 2, info: 1, hint: 0 } as const;
 
 export interface CheckOptions {
@@ -104,6 +112,19 @@ export async function runCheck(o: CheckOptions): Promise<CheckReport> {
     ? await liveSnapshot(c, trackedEvents)
     : { features: [], states: new Map(), experiments: [], metrics: [], results: new Map(), warehouseEnabled: null, trackedEvents };
   const findings: (Finding & { file: string })[] = [];
+  const lock = readLock(c.root);
+  const running = online ? new Set(snapshot.experiments.filter((e) => e.status === "running" || e.status === "paused").map((e) => e.id)) : undefined;
+  if (lock) {
+    for (const f of files) for (const d of codeDrift(lock, rel(c.root, f.path), f.text, running)) findings.push({ ...d, file: relative(process.cwd(), f.path) });
+    if (online) for (const l of lock.experiments) {
+      const e = snapshot.experiments.find((x) => x.id === l.id);
+      const feature = e && snapshot.features.find((x) => x.id === (typeof e.feature === "number" ? e.feature : e.feature.id));
+      if (!e || !feature || !running!.has(e.id)) continue;
+      const changes = definitionDrift(l, e, feature, snapshot.metrics);
+      if (changes.length) findings.push({ code: TREATMENT_CODE, severity: "error", line: 0, start: 0, end: 0, file: relative(process.cwd(), join(c.root, LOCK_FILE)),
+        message: `Running experiment "${l.name}" changed in Flagsmith since it was locked: ${changes.join("; ")}. Users before and after saw different treatments, so the results mix them.` });
+    }
+  }
   for (const f of files) {
     const refs = scan(f.text);
     const facts = fileFacts(f.text);
@@ -132,6 +153,8 @@ export interface ExperimentStatus {
   variantKey: string | null;
   /** The multivariate option id to pass as rollout_variant when completing with the recommended variant. */
   variantId: number | null;
+  /** What changed since petri.lock.json recorded the experiment (empty if nothing, or no lock). */
+  treatmentChanges: string[];
   reasons: string[];
   srm: { p: number | null; source: string | null };
   metrics: { name: string; expected: string; arms: { key: string; n: number; mean: number; lift: number | null; ciLow: number | null; ciHigh: number | null; chanceToWin: number | null; expectedLoss: number | null }[] }[];
@@ -142,6 +165,8 @@ export async function experimentStatus(o: CheckOptions): Promise<ExperimentStatu
   const c = resolveConnection(o);
   if (!c.credential || !c.envKey) throw new Error("Needs a Flagsmith API key (FLAGSMITH_API_KEY, FLAGSMITH_API_KEY_<host> or flagsmith.env) and an environment (flagsmith.json or the environment argument).");
   const snap = await liveSnapshot(c, new Set());
+  const lock = readLock(c.root);
+  const files = lock ? [...walk(c.root)].map((path) => ({ path: rel(c.root, path), text: readFileSync(path, "utf8") })) : [];
   return snap.experiments.map((e: Experiment) => {
     const feature = snap.features.find((f) => f.id === (typeof e.feature === "number" ? e.feature : e.feature.id));
     const results = snap.results.get(e.id) ?? null;
@@ -152,6 +177,12 @@ export async function experimentStatus(o: CheckOptions): Promise<ExperimentStatu
       id: e.id, name: e.name, flag: feature?.name ?? "?", status: e.status, hypothesis: e.hypothesis,
       verdict: e.status === "completed" ? "completed" : rec.verdict, variantKey: rec.variantKey,
       variantId: feature?.multivariate_options.find((m) => m.key === rec.variantKey)?.id ?? null, reasons: rec.reasons, srm,
+      treatmentChanges: (() => {
+        const l = lock?.experiments.find((x) => x.id === e.id);
+        if (!l || !feature || e.status === "completed") return [];
+        const code = files.flatMap((f) => codeDrift({ ...lock!, experiments: [l] }, f.path, f.text).filter((d) => d.severity === "error").map(() => `code in ${f.path} changed`));
+        return [...definitionDrift(l, e, feature, snap.metrics), ...code];
+      })(),
       metrics: summaries.map((s) => ({ name: s.name, expected: s.expected, arms: s.arms.map((a) => ({
         key: a.key, n: a.n, mean: a.mean,
         lift: a.inference?.lift ?? null, ciLow: a.inference?.ci_low ?? null, ciHigh: a.inference?.ci_high ?? null,
@@ -159,4 +190,19 @@ export async function experimentStatus(o: CheckOptions): Promise<ExperimentStatu
       })) })),
     };
   });
+}
+
+/** Records every running experiment's treatment in petri.lock.json (needs live access). */
+export async function writeLockFor(o: CheckOptions): Promise<TreatmentLock> {
+  const c = resolveConnection(o);
+  if (!c.credential || !c.envKey) throw new Error("Needs a Flagsmith API key and an environment to read the running experiments.");
+  const snap = await liveSnapshot(c, new Set());
+  const files = [...walk(c.root)].map((path) => ({ path: rel(c.root, path), text: readFileSync(path, "utf8") }));
+  const entries = snap.experiments.filter((e) => e.status === "running" || e.status === "paused").flatMap((e) => {
+    const f = snap.features.find((x) => x.id === (typeof e.feature === "number" ? e.feature : e.feature.id));
+    return f ? [lockEntry(e, f, snap.metrics, files)] : [];
+  });
+  const lock = newLock(c.envKey, entries);
+  writeFileSync(join(c.root, LOCK_FILE), JSON.stringify(lock, null, 2) + "\n");
+  return lock;
 }

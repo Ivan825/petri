@@ -102,7 +102,7 @@
 </tr>
 </tbody></table></div>
 <p>A file counts as self-hosted when you pass <code>--self-hosted</code>, when <code>flagsmith.json</code> points at a non-Cloud URL, or when the SDK is created with a literal non-Cloud <code>apiUrl</code>.</p>
-<p><strong>Connected</strong> (a key and an environment): it loads the live flags, experiments, metrics and results, and runs all twelve rules, exactly as the editor does. The key comes from <code>FLAGSMITH_API_KEY</code>, <code>FLAGSMITH_API_KEY_&lt;host&gt;</code> or a <code>flagsmith.env</code> in the checked folder; the environment from <code>--environment</code> or <code>flagsmith.json</code>. See <a href="../../docs/configuration/">Configuration</a>.</p>
+<p><strong>Connected</strong> (a key and an environment): it loads the live flags, experiments, metrics and results, and runs all thirteen rules, exactly as the editor does. The key comes from <code>FLAGSMITH_API_KEY</code>, <code>FLAGSMITH_API_KEY_&lt;host&gt;</code> or a <code>flagsmith.env</code> in the checked folder; the environment from <code>--environment</code> or <code>flagsmith.json</code>. See <a href="../../docs/configuration/">Configuration</a>.</p>
 <div class="code-block"><div class="code-label">sh<button class="copy" type="button">copy</button></div><pre><code>FLAGSMITH_API_KEY=&lt;org key&gt; npx petri-check . --api-url https://flags.example.com/api/v1/ --environment &lt;env key&gt;</code></pre></div>
 <h2 id="options"><a class="anchor" href="#options" aria-hidden="true">#</a>Options</h2>
 <div class="table-wrap"><table>
@@ -166,7 +166,7 @@ jobs:
         with:
           path: .
           self_hosted: &quot;true&quot;                               # offline: the code talks to self-hosted Flagsmith
-          # environment: ${{ vars.FLAGSMITH_ENVIRONMENT }}   # optional: all 12 rules against live data
+          # environment: ${{ vars.FLAGSMITH_ENVIRONMENT }}   # optional: all 13 rules against live data
           # api_url: https://flags.example.com/api/v1/
         # env:
         #   FLAGSMITH_API_KEY: ${{ secrets.FLAGSMITH_API_KEY }}</code></pre></div>

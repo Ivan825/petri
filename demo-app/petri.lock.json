@@ -1,0 +1,35 @@
+{
+  "version": 1,
+  "note": "Written by Petri. Records what each running experiment serves so changes made while it runs are caught (PETRI013). Commit it; Petri removes an entry when the experiment is completed.",
+  "lockedAt": "2026-11-28T13:48:55.741Z",
+  "environment": "gtNACSvuvKREUmuPScQPoQ",
+  "experiments": [
+    {
+      "id": 2,
+      "name": "Delivery promise on the buy button",
+      "flag": "checkout_cta",
+      "startedAt": "2026-11-28T07:17:30.188653Z",
+      "variants": {
+        "control": "Buy now",
+        "arrives_tomorrow": "Buy now · arrives tomorrow",
+        "free_shipping": "Buy now · free shipping"
+      },
+      "split": {
+        "free_shipping": 33.33,
+        "arrives_tomorrow": 33.33,
+        "control": 33.34
+      },
+      "metrics": [
+        "checkout_completed (occurrence, increase)",
+        "order_value (mean, not_decrease)"
+      ],
+      "code": [
+        {
+          "file": "server.mjs",
+          "fn": "buyButtonLabel",
+          "fingerprint": "1e205b8e199479"
+        }
+      ]
+    }
+  ]
+}

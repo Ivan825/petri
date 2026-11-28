@@ -22,6 +22,12 @@ follow [Semantic Versioning](https://semver.org/).
   Flagsmith client. A decline means nothing is written, an approval means
   exactly the shown request is sent, and an unclassified new tool fails the
   build.
+- **Treatment lock (`PETRI013`)**: `petri.lock.json` records each running
+  experiment's variants, split, metrics and a fingerprint of every code path
+  serving it (written on start, released on completion; also `petri-check lock`
+  and **Petri: Lock Running Experiments**). Changing what a running experiment
+  serves is flagged in the editor as you type, in CI offline from the committed
+  lockfile, and against live Flagsmith (variant values, split, metrics).
 - **Measured comparison** ([docs/eval.md](docs/eval.md), harness in `eval/`):
   with Petri an agent fixed the same 6 planted bugs with 48% fewer tokens,
   53% fewer turns and 42% less time; both conditions fixed 6/6.

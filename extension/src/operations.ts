@@ -110,7 +110,11 @@ export class Operations {
   async start(actor: Actor, id: number, why?: string) {
     const e = this.experiment(id);
     const warning = this.store.snapshot.warehouseEnabled === false ? "This environment has no warehouse connection, so no events will be recorded." : undefined;
-    return this.write<Experiment>(actor, `Start experiment “${e.name}” — real users will see variants`, this.client.plan.start(this.env.api_key, id), { why, warning, approveLabel: "Start experiment" });
+    const started = await this.write<Experiment>(actor, `Start experiment “${e.name}” — real users will see variants`, this.client.plan.start(this.env.api_key, id), { why, warning, approveLabel: "Start experiment" });
+    // Record what it serves from now on (petri.lock.json), so later changes are caught (PETRI013).
+    await this.store.refresh();
+    await this.store.writeLock?.([id]).catch(() => undefined);
+    return started;
   }
 
   async pause(actor: Actor, id: number, why?: string) {
@@ -154,6 +158,8 @@ export class Operations {
     const phantoms = phantomVariants(results, feature);
     if (phantoms.length) lines.push(`PHANTOM ARMS (not real variant keys): ${phantoms.join(", ")}`);
     const rec = recommend(summaries, srm.p, phantoms);
+    const drift = this.store.lockDrift?.get(id);
+    if (drift?.length) lines.push(`TREATMENT CHANGED while running (PETRI013): ${drift.join("; ")}. The results mix two treatments; say so before any decision.`);
     lines.push(`Petri decision rule → ${rec.verdict}${rec.variantKey ? ` ${rec.variantKey}` : ""}. ${rec.reasons.join(" ")}`);
     return { text: lines.join("\n"), recommendation: rec };
   }
@@ -174,13 +180,15 @@ export class Operations {
       (decision === "control" && (recommendation.verdict === "keep_control" || recommendation.verdict === "keep_running"))
     );
     const outcome = decision === "variant" ? `serve “${variantKey}” to everyone` : decision === "control" ? "keep serving control" : "turn the flag off";
-    return this.write<Experiment>(actor, `Complete “${e.name}” and ${outcome}`, this.client.plan.complete(this.env.api_key, id, decision, variantId), {
+    const done = await this.write<Experiment>(actor, `Complete “${e.name}” and ${outcome}`, this.client.plan.complete(this.env.api_key, id, decision, variantId), {
       why,
       warning: disagrees
         ? `This goes against Petri's decision rule (${recommendation!.verdict}${recommendation!.variantKey ? ` ${recommendation!.variantKey}` : ""}): ${recommendation!.reasons.join(" ")}`
         : !recommendation && decision === "variant" ? "This experiment has no results yet, so no data supports shipping a variant." : undefined,
       approveLabel: decision === "variant" ? `Ship ${variantKey}` : "Complete",
     });
+    await this.store.unlock?.(id).catch(() => undefined);
+    return done;
   }
 }
 

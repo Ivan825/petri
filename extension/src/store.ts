@@ -3,6 +3,7 @@ import { FlagsmithClient, normaliseApiUrl, type Environment, type Project, type 
 import type { Snapshot } from "./insights";
 import { scan } from "./scanner";
 import { parseEnvFile } from "./envfile";
+import { definitionDrift, lockEntry, newLock, type TreatmentLock } from "./treatment";
 
 const SECRET_KEY = "petri.credential";
 
@@ -13,6 +14,9 @@ export class Store implements vscode.Disposable {
   client: FlagsmithClient | null = null;
   selection: Selection | null = null;
   snapshot: Snapshot = emptySnapshot();
+  /** petri.lock.json in the workspace root, and what changed in Flagsmith since it was written (by experiment id). */
+  lock: TreatmentLock | null = null;
+  lockDrift = new Map<number, string[]>();
   computations = new Map<number, Computation<ResultsPayload> | null>();
   lastError: string | null = null;
   loading = false;
@@ -123,6 +127,7 @@ export class Store implements vscode.Disposable {
         selfHosted: !/(^|\.)flagsmith\.com$/.test(new URL(this.client.apiUrl).hostname),
       };
       if (!this.snapshot.trackedEvents.size) await this.scanWorkspaceEvents();
+      await this.readLock();
       this.lastError = null;
     } catch (err) {
       this.lastError = (err as Error).message;
@@ -130,6 +135,57 @@ export class Store implements vscode.Disposable {
       this.loading = false;
       this.changed.fire();
     }
+  }
+
+  private lockUri(): vscode.Uri | null {
+    const root = vscode.workspace.workspaceFolders?.[0]?.uri;
+    return root ? vscode.Uri.joinPath(root, "petri.lock.json") : null;
+  }
+
+  /** Loads petri.lock.json and compares it with the live experiments (PETRI013). */
+  async readLock(): Promise<void> {
+    const uri = this.lockUri();
+    try {
+      this.lock = uri ? JSON.parse(new TextDecoder().decode(await vscode.workspace.fs.readFile(uri))) : null;
+    } catch { this.lock = null; }
+    this.lockDrift = new Map();
+    for (const l of this.lock?.experiments ?? []) {
+      const e = this.snapshot.experiments.find((x) => x.id === l.id);
+      const f = e && this.snapshot.features.find((x) => x.id === (typeof e.feature === "number" ? e.feature : e.feature.id));
+      if (e && f && (e.status === "running" || e.status === "paused")) {
+        const changes = definitionDrift(l, e, f, this.snapshot.metrics);
+        if (changes.length) this.lockDrift.set(l.id, changes);
+      }
+    }
+  }
+
+  /** Records what these experiments serve now (all running ones by default) in petri.lock.json. */
+  async writeLock(ids?: number[]): Promise<number> {
+    const uri = this.lockUri();
+    if (!uri) return 0;
+    const cfg = vscode.workspace.getConfiguration("petri");
+    const uris = await vscode.workspace.findFiles(cfg.get<string>("include")!, cfg.get<string>("exclude"), 3000);
+    const files = await Promise.all(uris.map(async (u) => ({ path: vscode.workspace.asRelativePath(u, false), text: new TextDecoder().decode(await vscode.workspace.fs.readFile(u)) })));
+    await this.readLock();
+    const keep = (this.lock?.experiments ?? []).filter((x) => ids ? !ids.includes(x.id) : false);
+    const fresh = this.snapshot.experiments
+      .filter((e) => (ids ? ids.includes(e.id) : e.status === "running" || e.status === "paused"))
+      .flatMap((e) => { const f = this.snapshot.features.find((x) => x.id === (typeof e.feature === "number" ? e.feature : e.feature.id)); return f ? [lockEntry(e, f, this.snapshot.metrics, files)] : []; });
+    const lock = newLock(this.selection?.environment.api_key ?? "", [...keep, ...fresh].sort((a, b) => a.id - b.id));
+    await vscode.workspace.fs.writeFile(uri, new TextEncoder().encode(JSON.stringify(lock, null, 2) + "\n"));
+    await this.readLock();
+    this.changed.fire();
+    return fresh.length;
+  }
+
+  /** A finished experiment no longer constrains its code: drop it from the lock. */
+  async unlock(id: number): Promise<void> {
+    const uri = this.lockUri();
+    await this.readLock();
+    if (!uri || !this.lock?.experiments.some((x) => x.id === id)) return;
+    const lock = { ...this.lock, experiments: this.lock.experiments.filter((x) => x.id !== id) };
+    await vscode.workspace.fs.writeFile(uri, new TextEncoder().encode(JSON.stringify(lock, null, 2) + "\n"));
+    await this.readLock();
   }
 
   /** Collects every trackEvent("…") name in the workspace, for the "metric never tracked" rule. */

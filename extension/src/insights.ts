@@ -40,6 +40,7 @@ export const CODES = {
   decidedFlag: "PETRI010",
   noWarehouse: "PETRI011",
   eventsToCloud: "PETRI012",
+  treatmentChanged: "PETRI013",
 } as const;
 
 export function activeExperimentFor(snap: Snapshot, featureName: string): Experiment | undefined {

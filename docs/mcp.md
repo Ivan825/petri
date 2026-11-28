@@ -16,7 +16,7 @@ The server has **no tool that changes Flagsmith or code**. An agent can check wi
 
 ### `petri_check`
 
-Runs the 12 diagnostics on a repository and returns one line per finding.
+Runs the 13 diagnostics on a repository and returns one line per finding.
 
 | Argument | Meaning |
 |---|---|
@@ -25,7 +25,7 @@ Runs the 12 diagnostics on a repository and returns one line per finding.
 | `environment` | Flagsmith environment key (default: `flagsmith.json`) |
 | `api_url` | Flagsmith API URL (default: `flagsmith.json`, then Cloud) |
 
-Without credentials it runs the code-only rules (`PETRI007`, `PETRI008`, `PETRI012`); with them, all twelve against live data.
+Without credentials it runs the code-only rules (`PETRI007`, `PETRI008`, `PETRI012`, and `PETRI013` against a committed `petri.lock.json`); with them, all thirteen against live data.
 
 ### `petri_experiments`
 

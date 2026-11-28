@@ -79,6 +79,10 @@ export async function activate(ctx: vscode.ExtensionContext) {
 
   command("petri.disconnect", () => store.disconnect());
   command("petri.refresh", async () => { await store.scanWorkspaceEvents(); await store.refresh(); });
+  command("petri.lockExperiments", async () => {
+    const n = await store.writeLock();
+    void vscode.window.showInformationMessage(n ? `Locked ${n} running experiment${n === 1 ? "" : "s"} in petri.lock.json. Commit it: any change to what they serve is now flagged (PETRI013).` : "No running experiments to lock.");
+  });
   command("petri.rescan", () => store.scanWorkspaceEvents().then(() => store.refresh()));
 
   command("petri.selectEnvironment", async () => {

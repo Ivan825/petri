@@ -4,6 +4,7 @@
 import * as vscode from "vscode";
 import { featureOf, variantLabel, type Experiment, type Feature } from "./api";
 import { activeExperimentFor, analyse, describeDecision, fmtLift, pct, phantomVariants, recommend, srmCheck, summarise, type Finding } from "./insights";
+import { codeDrift } from "./treatment";
 import { fileFacts, scan } from "./scanner";
 import type { Store } from "./store";
 
@@ -55,6 +56,8 @@ export class ExplorerTree implements vscode.TreeDataProvider<Node> {
       out.push({ kind: "line", label: e.started_at ? "Waiting for first results…" : "Not started", icon: "clock" });
       return out;
     }
+    const drift = this.store.lockDrift.get(e.id);
+    if (drift?.length) out.push({ kind: "line", label: "Treatment changed while running", detail: "PETRI013", tooltip: drift.join("\n"), icon: "warning" });
     const summaries = summarise(results, e, snap.metrics);
     for (const s of summaries) {
       const b = s.best;
@@ -263,6 +266,10 @@ export class Diagnostics implements vscode.Disposable {
     }
     const text = doc.getText();
     const findings = analyse(scan(text), fileFacts(text), this.store.snapshot);
+    if (this.store.lock) {
+      const running = new Set(this.store.snapshot.experiments.filter((e) => e.status === "running" || e.status === "paused").map((e) => e.id));
+      findings.push(...codeDrift(this.store.lock, vscode.workspace.asRelativePath(doc.uri, false), text, running));
+    }
     this.collection.set(doc.uri, findings.map((f) => {
       const line = doc.lineAt(Math.min(f.line, doc.lineCount - 1));
       const range = f.end >= 200
