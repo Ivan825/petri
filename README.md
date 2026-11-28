@@ -64,7 +64,7 @@ Other Flagsmith editor tools show **flag state**. Petri runs **the experiment**.
 |---|---|
 | **See** | A sidebar of flags and experiments for the selected environment. **CodeLens** above every flag read shows status, lift and chance to win. **Hovers** show the live experiment split and per-arm results. The **results panel** plots each arm's 95% credible interval. |
 | **Catch** | **12 diagnostics** (`PETRI001`–`PETRI012`) in the Problems panel, each a way an experiment silently loses or skews data, with quick fixes where a safe one exists. [List →](docs/diagnostics.md) |
-| **Decide** | One deterministic **decision rule**, shared by the UI and the copilot: ship only at ≥ 95% chance to win on the primary metric, with no guardrail likely hurt, no sample-ratio mismatch and no phantom arms. Otherwise *keep running*, *keep control* or *investigate*. |
+| **Decide** | One deterministic **decision rule**, shared by the UI and the copilot: ship only at ≥ 95% chance to win on the primary metric, with no guardrail likely hurt, no sample-ratio mismatch (Petri runs its own chi-square when Flagsmith reports none) and no phantom arms. Otherwise *keep running*, *keep control* or *investigate*. |
 | **Act** | Start, pause and complete an experiment (ship a variant, keep control, or turn the flag off) from the tree, the panel or the command palette. Then **remove the losing code path**. |
 | **Delegate** | The **Experiment Copilot** (Claude, via the Anthropic API) takes an idea all the way through: plan → flag, metrics and code → start → watch → judge → ship → delete dead code. [How it works →](docs/copilot.md) |
 | **Trust** | Every write to Flagsmith shows the **exact HTTP request**, and every code change shows a **diff**, in a modal. Nothing happens without your approval, whether you clicked it or the copilot proposed it. Every decision is appended to `.petri/audit.jsonl`. |
@@ -168,17 +168,18 @@ flowchart LR
 
 ## Flagsmith quirks Petri works around
 
-We hit these while building and confirmed them on self-hosted Flagsmith. Both were already reported upstream:
+We hit these while building and confirmed them on self-hosted Flagsmith. All three were already reported upstream:
 
 - Server SDKs send events to Flagsmith Cloud unless `eventsApiUrl` is set, even when `apiUrl` points at your own server ([flagsmith-nodejs-client#332](https://github.com/Flagsmith/flagsmith-nodejs-client/issues/332)). Petri flags it as `PETRI012` and the copilot fixes it.
 - A partial `PATCH …/mv-options/{id}/` returns 500 `KeyError: 'feature'` ([Flagsmith#9119](https://github.com/Flagsmith/flagsmith/issues/9119)). Petri sends a full `PUT` instead.
+- The sample-ratio-mismatch p-value stays `null` for a running experiment, because starting it sets the flag's default weights to 0 ([Flagsmith#9128](https://github.com/Flagsmith/flagsmith/issues/9128)). A tool that trusts it never sees a broken split. Petri then runs its own chi-square test of exposures against the configured split, so the decision rule's SRM guard still works.
 
 ## Development
 
 ```sh
 cd extension
 npm ci
-npm run typecheck && npm test && npm run build   # 30 tests: every diagnostic rule, the decision rule, the scanner, the CLI
+npm run typecheck && npm test && npm run build   # 32 tests: every diagnostic rule, the decision rule, the scanner, the CLI
 ```
 
 Press F5 in VS Code with the `extension/` folder open to launch a development host. See [CONTRIBUTING.md](CONTRIBUTING.md) for the rules every change follows (no write without approval, no claim the data doesn't support) and how to add a diagnostic.

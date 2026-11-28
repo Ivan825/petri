@@ -4,11 +4,25 @@ Notable changes to Petri. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and versions
 follow [Semantic Versioning](https://semver.org/).
 
-## Unreleased (0.1.0)
+## 0.1.1 (2026-11-28)
 
-The first version. Nothing has been published to the VS Code Marketplace
-yet; build it from source as described in
-[docs/quickstart.md](docs/quickstart.md).
+### Fixed
+
+- **The SRM guard now works on running experiments.** Flagsmith returns a
+  `null` sample-ratio-mismatch p-value while an experiment runs
+  ([Flagsmith#9128](https://github.com/Flagsmith/flagsmith/issues/9128)), so
+  the decision rule's SRM check never fired. When Flagsmith reports none,
+  Petri now runs its own chi-square test of exposures against the
+  configured split (100 exposures minimum). The tree view marks it
+  "(Petri)", and the copilot's report says which test it used.
+
+## 0.1.0 (2026-11-28)
+
+The first version: published on
+[GitHub Releases](https://github.com/Ivan825/petri/releases/tag/v0.1.0)
+(`petri.vsix`), [Open VSX](https://open-vsx.org/extension/ivan825/petri),
+and as the [`petri-check`](https://www.npmjs.com/package/petri-check) CLI on
+npm.
 
 ### Added
 

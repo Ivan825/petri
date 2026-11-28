@@ -5,7 +5,7 @@ import { Agent } from "./copilot/agent";
 import { ToolBox } from "./copilot/tools";
 import { CopilotView } from "./copilot/view";
 import { Diagnostics, ExplorerTree, FlagHover, FlagLenses, QuickFixes, SELECTOR } from "./editor";
-import { describeDecision, phantomVariants, recommend, summarise } from "./insights";
+import { describeDecision, phantomVariants, recommend, srmCheck, summarise } from "./insights";
 import { Declined, Operations } from "./operations";
 import { ResultsPanel } from "./panels/results";
 import { startSelfHosted } from "./selfhost";
@@ -116,7 +116,7 @@ export async function activate(ctx: vscode.ExtensionContext) {
     const feature = ops.featureOf(e);
     if (!feature) return;
     const results = store.snapshot.results.get(id);
-    const rec = results ? recommend(summarise(results, e, store.snapshot.metrics), results.srm_p_value, phantomVariants(results, feature)) : null;
+    const rec = results ? recommend(summarise(results, e, store.snapshot.metrics), srmCheck(results, e, feature).p, phantomVariants(results, feature)) : null;
     const options = [
       ...feature.multivariate_options.filter((o) => o.key).map((o) => ({ label: `$(rocket) Ship ${o.key}`, description: rec?.verdict === "ship" && rec.variantKey === o.key ? "recommended" : "", decision: "variant" as const, key: o.key! })),
       { label: "$(history) Keep control", description: rec && rec.verdict !== "ship" ? "recommended" : "", decision: "control" as const, key: undefined },

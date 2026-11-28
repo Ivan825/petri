@@ -4,7 +4,7 @@
 import * as vscode from "vscode";
 import { featureOf, type Experiment, type ExpectedDirection, type Feature, type Metric, type PlannedRequest } from "./api";
 import type { Actor, Approvals } from "./approval";
-import { phantomVariants, recommend, summarise, describeDecision, fmtLift, pct } from "./insights";
+import { phantomVariants, recommend, srmCheck, summarise, describeDecision, fmtLift, pct } from "./insights";
 import type { Store } from "./store";
 
 export class Declined extends Error {
@@ -149,10 +149,11 @@ export class Operations {
       lines.push(`Metric ${s.name} (event "${s.event}", ${s.aggregation}, expected ${s.expected}):`);
       for (const a of s.arms) lines.push(`  ${a.key}: n=${a.n}, mean=${a.mean.toFixed(4)}${a.inference ? `, lift ${fmtLift(a.inference.lift)}, 95% CI [${fmtLift(a.inference.ci_low)}, ${fmtLift(a.inference.ci_high)}], chance to win ${pct(a.inference.chance_to_win)}` : a.key === "control" ? "" : ", not enough data"}`);
     }
-    lines.push(`Sample ratio mismatch p-value: ${results.srm_p_value ?? "not computed (too little traffic)"}`);
+    const srm = srmCheck(results, e, feature);
+    lines.push(`Sample ratio mismatch p-value: ${srm.p === null ? "not computed (fewer than 100 exposures)" : `${srm.p.toFixed(4)}${srm.source === "petri" ? " (Petri's chi-square against the configured split; Flagsmith reported none, see Flagsmith#9128)" : " (Flagsmith)"}`}`);
     const phantoms = phantomVariants(results, feature);
     if (phantoms.length) lines.push(`PHANTOM ARMS (not real variant keys): ${phantoms.join(", ")}`);
-    const rec = recommend(summaries, results.srm_p_value, phantoms);
+    const rec = recommend(summaries, srm.p, phantoms);
     lines.push(`Petri decision rule → ${rec.verdict}${rec.variantKey ? ` ${rec.variantKey}` : ""}. ${rec.reasons.join(" ")}`);
     return { text: lines.join("\n"), recommendation: rec };
   }

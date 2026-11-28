@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { analyse, recommend, summarise, phantomVariants, CODES, type Snapshot } from "../src/insights.ts";
+import { analyse, recommend, summarise, phantomVariants, srmCheck, chiSquareSurvival, CODES, type Snapshot } from "../src/insights.ts";
 import { scan, fileFacts } from "../src/scanner.ts";
 import type { Experiment, Feature, Metric, ResultsPayload } from "../src/api.ts";
 
@@ -80,4 +80,30 @@ test("self-hosted SDK without eventsApiUrl sends events to Flagsmith Cloud", () 
   assert.ok(!codes(src, snap({ selfHosted: false })).includes(CODES.eventsToCloud));
   const fixed = src.replace("enableEvents: true", "enableEvents: true, eventProcessorConfig: { eventsApiUrl: 'http://localhost:8000/api/' }");
   assert.ok(!codes(fixed, snap({ selfHosted: true })).includes(CODES.eventsToCloud));
+});
+
+test("chi-square survival matches the textbook 5% critical values", () => {
+  for (const [x, k] of [[3.841, 1], [5.991, 2], [7.815, 3], [11.07, 5]] as const) assert.ok(Math.abs(chiSquareSurvival(x, k) - 0.05) < 5e-4, `df=${k}`);
+  assert.ok(Math.abs(chiSquareSurvival(4, 2) - Math.exp(-2)) < 1e-9);
+  assert.equal(chiSquareSurvival(0, 3), 1);
+});
+
+test("SRM: Flagsmith's p-value wins; when it is null (Flagsmith#9128) Petri computes its own", () => {
+  assert.deepEqual(srmCheck(results(0.97), experiment, feature), { p: 0.4, source: "flagsmith" });
+  const withSplit = (control: number, fs: number, pctFs = 50): [ResultsPayload, Experiment] => [
+    { ...results(0.97), srm_p_value: null, metrics: [{ metric_id: 1, conversions_timeseries: null, variants: { control: { n: control, sum: 1, sum_squares: 1 }, free_shipping: { n: fs, sum: 1, sum_squares: 1 } }, inference: {} }] },
+    { ...experiment, experiment_rollout: { enabled: true, rollout_percentage: 100, feature_state_value: { type: "string", value: "Buy now" }, multivariate_feature_state_values: [{ multivariate_feature_option: 7, percentage_allocation: pctFs }] } },
+  ];
+  const fair = srmCheck(...withSplit(510, 490), feature);
+  assert.equal(fair.source, "petri");
+  assert.ok(fair.p! > 0.5);
+  const skewed = srmCheck(...withSplit(550, 450), feature);
+  assert.ok(skewed.p! < 0.01);
+  // 70/30 configured, 700/300 observed: no mismatch.
+  assert.ok(srmCheck(...withSplit(300, 700, 70), feature).p! > 0.9);
+  // Too little traffic: no verdict either way.
+  assert.deepEqual(srmCheck(...withSplit(30, 20), feature), { p: null, source: null });
+  // A badly skewed split now blocks shipping even though Flagsmith said nothing.
+  const [r, e] = withSplit(5600, 4400);
+  assert.equal(recommend(summarise(results(0.99), experiment, metrics), srmCheck(r, e, feature).p, []).verdict, "investigate");
 });

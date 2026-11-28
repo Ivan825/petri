@@ -3,7 +3,7 @@
 
 import * as vscode from "vscode";
 import { featureOf, variantLabel, type Experiment, type Feature } from "./api";
-import { activeExperimentFor, analyse, describeDecision, fmtLift, pct, phantomVariants, recommend, summarise, type Finding } from "./insights";
+import { activeExperimentFor, analyse, describeDecision, fmtLift, pct, phantomVariants, recommend, srmCheck, summarise, type Finding } from "./insights";
 import { fileFacts, scan } from "./scanner";
 import type { Store } from "./store";
 
@@ -61,9 +61,10 @@ export class ExplorerTree implements vscode.TreeDataProvider<Node> {
       out.push({ kind: "line", label: s.name, detail: b?.inference ? `${b.key} ${fmtLift(b.inference.lift)} · ${pct(b.inference.chance_to_win)} to win` : "collecting data", icon: "graph-line" });
     }
     const exposed = summaries[0]?.arms.reduce((n, a) => n + a.n, 0) ?? 0;
-    out.push({ kind: "line", label: `${exposed} identities exposed`, detail: results.srm_p_value === null ? "" : `SRM p=${results.srm_p_value.toFixed(3)}`, icon: "person" });
+    const srm = feature ? srmCheck(results, e, feature) : { p: results.srm_p_value, source: "flagsmith" as const };
+    out.push({ kind: "line", label: `${exposed} identities exposed`, detail: srm.p === null ? "" : `SRM p=${srm.p.toFixed(3)}${srm.source === "petri" ? " (Petri)" : ""}`, tooltip: srm.source === "petri" ? "Flagsmith didn't report a sample-ratio p-value (Flagsmith#9128), so Petri computed a chi-square test against the configured split." : undefined, icon: "person" });
     if (feature && e.status !== "completed") {
-      const rec = recommend(summaries, results.srm_p_value, phantomVariants(results, feature));
+      const rec = recommend(summaries, srm.p, phantomVariants(results, feature));
       const label = { ship: `Ship ${rec.variantKey}`, keep_control: "Keep control", keep_running: "Keep running", investigate: "Investigate tracking" }[rec.verdict];
       out.push({ kind: "line", label: `Verdict: ${label}`, tooltip: rec.reasons.join("\n"), icon: rec.verdict === "ship" ? "pass-filled" : rec.verdict === "investigate" ? "error" : "info" });
     }
@@ -219,7 +220,7 @@ export class FlagHover implements vscode.HoverProvider {
         for (const s of summaries) for (const a of s.arms) {
           md.appendMarkdown(`| ${a.key === "control" ? s.name : ""} | ${a.key} | ${a.n} | ${a.inference ? fmtLift(a.inference.lift) : "—"} | ${a.inference ? `${fmtLift(a.inference.ci_low)} … ${fmtLift(a.inference.ci_high)}` : "—"} | ${a.inference ? pct(a.inference.chance_to_win) : a.key === "control" ? "baseline" : "collecting"} |\n`);
         }
-        const rec = recommend(summaries, results.srm_p_value, phantomVariants(results, feature));
+        const rec = recommend(summaries, srmCheck(results, experiment, feature).p, phantomVariants(results, feature));
         md.appendMarkdown(`\n**Verdict:** ${{ ship: `ship \`${rec.variantKey}\``, keep_control: "keep control", keep_running: "keep running", investigate: "investigate tracking first" }[rec.verdict]}. ${rec.reasons[rec.reasons.length - 1] ?? ""}\n\n`);
       }
       md.appendMarkdown(`[Open results](command:petri.openExperiment?${encodeURIComponent(JSON.stringify([experiment.id]))})`);

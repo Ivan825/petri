@@ -171,6 +171,71 @@ export function phantomVariants(results: ResultsPayload, feature: Feature): stri
   return [...seen];
 }
 
+export interface SrmCheck {
+  p: number | null;
+  source: "flagsmith" | "petri" | null;
+}
+
+/**
+ * The sample-ratio-mismatch p-value. Flagsmith's own when it reports one;
+ * otherwise Petri's chi-square of exposures against the configured split.
+ * Flagsmith returns null while an experiment runs if the flag's default
+ * weights are 0, which starting an experiment sets (Flagsmith#9128), so
+ * without this fallback the SRM guard would silently never fire.
+ */
+export function srmCheck(results: ResultsPayload, experiment: Experiment, feature: Feature): SrmCheck {
+  if (results.srm_p_value !== null && results.srm_p_value !== undefined) return { p: results.srm_p_value, source: "flagsmith" };
+  const counts = results.metrics[0]?.variants ?? {};
+  const keyOf = new Map(feature.multivariate_options.map((o) => [o.id, o.key ?? ""]));
+  const split = experiment.experiment_rollout?.multivariate_feature_state_values ?? [];
+  const weights = new Map<string, number>(split.map((v) => [keyOf.get(v.multivariate_feature_option) ?? "", v.percentage_allocation]));
+  weights.delete("");
+  const variantTotal = [...weights.values()].reduce((s, w) => s + w, 0);
+  weights.set("control", Math.max(0, 100 - variantTotal));
+  // No configured split we can read: assume the even split Petri sets up.
+  if (!split.length) for (const k of ["control", ...variantKeys(feature)]) weights.set(k, 1);
+  const arms = [...weights.entries()].filter(([, w]) => w > 0);
+  const n = arms.reduce((s, [k]) => s + (counts[k]?.n ?? 0), 0);
+  if (arms.length < 2 || n < 100) return { p: null, source: null };
+  const wSum = arms.reduce((s, [, w]) => s + w, 0);
+  const chi = arms.reduce((s, [k, w]) => {
+    const expected = (n * w) / wSum;
+    return s + ((counts[k]?.n ?? 0) - expected) ** 2 / expected;
+  }, 0);
+  return { p: chiSquareSurvival(chi, arms.length - 1), source: "petri" };
+}
+
+/** P(X ≥ x) for a chi-square with k degrees of freedom: the regularised upper incomplete gamma Q(k/2, x/2). */
+export function chiSquareSurvival(x: number, k: number): number {
+  const a = k / 2, z = x / 2;
+  if (z <= 0) return 1;
+  const lnGamma = (v: number): number => {
+    const c = [76.18009172947146, -86.50532032941677, 24.01409824083091, -1.231739572450155, 0.1208650973866179e-2, -0.5395239384953e-5];
+    let y = v, t = v + 5.5, ser = 1.000000000190015;
+    t -= (v + 0.5) * Math.log(t);
+    for (const ci of c) ser += ci / ++y;
+    return -t + Math.log((2.5066282746310005 * ser) / v);
+  };
+  const front = Math.exp(-z + a * Math.log(z) - lnGamma(a));
+  if (z < a + 1) {
+    let sum = 1 / a, term = sum;
+    for (let i = 1; i < 500 && Math.abs(term) > Math.abs(sum) * 1e-15; i++) { term *= z / (a + i); sum += term; }
+    return Math.min(1, Math.max(0, 1 - front * sum));
+  }
+  let b = z + 1 - a, c = 1e300, d = 1 / b, h = d;
+  for (let i = 1; i < 500; i++) {
+    const an = -i * (i - a);
+    b += 2;
+    d = an * d + b; if (Math.abs(d) < 1e-300) d = 1e-300;
+    c = b + an / c; if (Math.abs(c) < 1e-300) c = 1e-300;
+    d = 1 / d;
+    const delta = d * c;
+    h *= delta;
+    if (Math.abs(delta - 1) < 1e-15) break;
+  }
+  return Math.min(1, Math.max(0, front * h));
+}
+
 export function describeDecision(e: Experiment, feature?: Feature): string {
   if (e.rollout_decision === "control") return "kept control";
   if (e.rollout_decision === "disable") return "flag disabled";
