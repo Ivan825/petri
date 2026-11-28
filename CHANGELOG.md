@@ -8,6 +8,11 @@ follow [Semantic Versioning](https://semver.org/).
 
 ### Added
 
+- **`petri-check rehearse`**: real visitors through the running app (cookie
+  identities; `--convert form` follows the page's form like a browser), then a
+  recount of Flagsmith's enrolments and conversions. Refuses production; exits 1
+  on a mismatch with likely causes. Proven on a throwaway Flagsmith: 30/30, 15/15
+  on a correct shop, and 15 → 7 on one with an untracked checkout route.
 - **Audience checks at launch**: the start approval warns about other running
   experiments read in the same code, and segment overrides on the flag.
 - **PETRI017–020**: a per-user variant in a cached/static response; a browser

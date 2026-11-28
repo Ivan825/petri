@@ -13,6 +13,7 @@ import { parseArgs } from "node:util";
 import { runCheck, resolveConnection, experimentStatus, writeLockFor, refreshRunning, experimentReport, RANK } from "./check.ts";
 import { appendFileSync } from "node:fs";
 import { healthSummary } from "./health.ts";
+import { rehearse } from "./rehearse.ts";
 import { RULES } from "./rules.ts";
 import { serveMcp } from "./mcp.ts";
 
@@ -28,6 +29,11 @@ const { values: o, positionals } = parseArgs({
     "stop-at": { type: "string" },
     refresh: { type: "boolean" },
     mde: { type: "string" },
+    url: { type: "string" },
+    convert: { type: "string" },
+    visits: { type: "string" },
+    rate: { type: "string" },
+    body: { type: "string" },
     "stop-n": { type: "string" },
     format: { type: "string" },
     "fail-on": { type: "string" },
@@ -42,6 +48,7 @@ Usage: petri-check [dir] [options]
        petri-check experiments [dir]   every experiment with Petri's verdict, one line each
        petri-check lock [dir] [--stop-at ISO-TIME] [--stop-n USERS | --mde 20%]   record running experiments in petri.lock.json (PETRI013), optionally with a pre-registered stop
        petri-check report [id] [dir]   a Markdown decision record (also the GitHub job summary)
+       petri-check rehearse [dir] --url URL --convert "POST /checkout" [--visits 40 --rate 0.5]   recount a synthetic run end to end (dev only)
        petri-check watch [dir] [--refresh]   alert (exit 1) if a running experiment's measurement broke, and blame the commit
        petri-check mcp        MCP server (stdio) for coding agents: claude mcp add petri -- npx -y petri-check mcp
 
@@ -66,13 +73,14 @@ if (positionals[0] === "mcp") {
 
 // `petri-check experiments [dir]`: every experiment with Petri's verdict, one line each.
 // The GitHub Action passes the subcommand as the `command` input.
-if (!positionals.length || !["experiments", "lock", "watch", "mcp", "report"].includes(positionals[0])) { const cmd = input("command"); if (cmd && cmd !== "check") positionals.unshift(cmd); }
+if (!positionals.length || !["experiments", "lock", "watch", "mcp", "report", "rehearse"].includes(positionals[0])) { const cmd = input("command"); if (cmd && cmd !== "check") positionals.unshift(cmd); }
 const experimentsMode = positionals[0] === "experiments";
 const lockMode = positionals[0] === "lock";
 const watchMode = positionals[0] === "watch";
 const reportMode = positionals[0] === "report";
+const rehearseMode = positionals[0] === "rehearse";
 let reportId: number | undefined;
-if (experimentsMode || lockMode || watchMode || reportMode) positionals.shift();
+if (experimentsMode || lockMode || watchMode || reportMode || rehearseMode) positionals.shift();
 if (reportMode && /^\d+$/.test(positionals[0] ?? "")) reportId = Number(positionals.shift());
 
 const root = resolve(positionals[0] ?? input("path") ?? ".");
@@ -94,6 +102,18 @@ if (lockMode) {
   for (const e of lock.experiments) console.log(`locked #${e.id} ${e.flag}: ${Object.keys(e.variants).length} variants, ${e.metrics.length} metrics, ${e.code.length} code path${e.code.length === 1 ? "" : "s"} (${e.code.map((c) => `${c.file}:${c.fn}`).join(", ") || "none found"})`);
   console.log(lock.experiments.length ? "Wrote petri.lock.json. Commit it: CI and the editor flag any change to these experiments while they run (PETRI013)." : "No running experiments; wrote an empty petri.lock.json.");
   process.exit(0);
+}
+
+if (rehearseMode) {
+  if (!o.url || !o.convert) { console.error('petri-check rehearse needs --url <page that reads the flag> and --convert "POST /checkout"'); process.exit(2); }
+  const r = await rehearse({ ...options, url: o.url, convert: o.convert, visits: Number(o.visits ?? 40), rate: Number(o.rate ?? 0.5), body: o.body, log: (s) => console.log(s) }).catch((err: Error) => {
+    console.error(`petri-check: ${(err as Error & { cause?: { code?: string } }).cause?.code ?? err.message}`);
+    process.exit(2);
+  });
+  console.log(`\nRecount for “${r.experiment}”: sent ${r.sentVisits} visitors → Flagsmith enrolled ${r.enrolled} ${r.enrolled === r.sentVisits ? "✓" : "✖"} · sent ${r.sentConversions} conversions → Flagsmith counted ${r.converted} ${r.converted === r.sentConversions ? "✓" : "✖"}`);
+  for (const h of r.hints) console.log(`  ${h}`);
+  console.log(r.ok ? "Measurement proven end to end. Safe to launch." : "Measurement is broken: fix it before real users arrive.");
+  process.exit(r.ok ? 0 : 1);
 }
 
 if (reportMode) {

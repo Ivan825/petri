@@ -662,7 +662,7 @@ with credentials (`flagsmith.env`, `flagsmith_api_key_&lt;host&gt;`, or `flagsmi
   explain one with `npx -y petri-check@latest mcp` → `petri_rule`, or https://github.com/ivan825/petri/blob/main/docs/diagnostics.md.
 - `petri011` (no event storage) is a flagsmith write: ⛔ ask, then
   `echo '{&quot;warehouse_type&quot;:&quot;postgres&quot;,&quot;name&quot;:&quot;flagsmith database&quot;,&quot;config&quot;:{&quot;source&quot;:&quot;flagsmith_database&quot;}}' | flagsmith api api/v1/environments/&lt;env&gt;/warehouse-connections/ -x post --input - --jq .id`
-- re-run step 1 until there are no **e** lines. if the experiment hasn't started yet, don't start it (and "><h3>Agent Skill</h3><p>An Agent Skill that does the whole job through the Flagsmith CLI, behind approval gates.</p></a></div></div>
+- before a launch, if a development environment and a running local copy exist, prove it end to end: `npx "><h3>Agent Skill</h3><p>An Agent Skill that does the whole job through the Flagsmith CLI, behind approval gates.</p></a></div></div>
     <div class="doc-group"><p class="label">Reference</p><div class="doc-cards"><a class="doc-card" href="../docs/experiment/" data-search="the petri coffee experiment the experiment we ran with petri: pre-registration, traffic, results and the ground-truth check. # the petri coffee experiment
 
 an end-to-end a/b/n test on **self-hosted flagsmith**, set up, watched and finished from the editor with petri. this page is the write-up: what we decided before the data came in, how the traffic was produced, what flagsmith measured, and what we shipped.
@@ -812,6 +812,11 @@ follow [semantic versioning](https://semver.org/).
 
 ### added
 
+- **`petri-check rehearse`**: real visitors through the running app (cookie
+  identities; `--convert form` follows the page's form like a browser), then a
+  recount of flagsmith's enrolments and conversions. refuses production; exits 1
+  on a mismatch with likely causes. proven on a throwaway flagsmith: 30/30, 15/15
+  on a correct shop, and 15 → 7 on one with an untracked checkout route.
 - **audience checks at launch**: the start approval warns about other running
   experiments read in the same code, and segment overrides on the flag.
 - **petri017–020**: a per-user variant in a cached/static response; a browser
@@ -862,13 +867,7 @@ follow [semantic versioning](https://semver.org/).
   every visit is a new user. both run offline.
 - **production guard**: every flagsmith write to an environment named like
   production is titled `[production]` and warns that real users are affected.
-- **early decisions are labelled**: completing before the pre-registered stop
-  shows a warning and a **complete early** button, and the decision memory
-  records that it was decided early.
-- **verified edits**: after an approved copilot edit (such as removing the
-  losing code), petri runs the project's tests (`petri.verifycommand` or
-  `npm test`) and restores the file if they fail.
-- **petri watch**: reads running experiments' h"><h3>Changelog</h3><p>Every release and what changed.</p></a></div></div>
+- **early decisions are labelled**: completi"><h3>Changelog</h3><p>Every release and what changed.</p></a></div></div>
     <p class="docs-empty" id="docsEmpty" hidden>No docs match. Try <a class="text-link" href="../docs/faq/">the FAQ</a>.</p>
   </div>
 </section>

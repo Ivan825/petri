@@ -169,6 +169,10 @@ Whitespace and comment changes don't count. Completing the experiment releases t
 
 The diagnostics mature experimentation platforms run before you read a result, applied to Flagsmith's data: traffic split at α = 0.001, missing conversions per arm, event storage, result freshness. Petri adds its own: measurement continuity (Watch), the treatment lock, and **novelty**, an early lift that fades. It shows as one line, `Health: 6 pass · 1 warn`, in the editor, results panel, CLI, report and MCP. [Details →](docs/health.md)
 
+## Rehearse before launch
+
+`npx petri-check rehearse . --url http://localhost:3000/ --convert form` sends real visitors through your app on a development environment, converts some, and **recounts** what Flagsmith recorded. On a shop whose free-shipping checkout route forgot `trackEvent` (every static rule passes), it reported *"sent 15 conversions → Flagsmith counted 7 ✖"*. On the fixed shop, 30/30 and 15/15 ✓. [Details →](docs/cli.md#prove-it-before-launch-petri-check-rehearse)
+
 ## Petri Watch: catch measurement breaking in production
 
 After a deploy, one variant's checkout can stop sending its event while everything else keeps working. [Petri Watch](docs/watch.md) reads Flagsmith's hourly per-arm timelines of every running experiment and alerts when **an arm stops converting**, **an arm stops enrolling**, **enrolment stops**, or **the split breaks**. Each alert is statistically grounded (zero where its own rate makes that < 1% likely), and Petri **blames the commit** that landed just before the break:

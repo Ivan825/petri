@@ -83,6 +83,11 @@ follow <a href="https://semver.org/" rel="noopener">Semantic Versioning</a>.</p>
 <h2 id="unreleased"><a class="anchor" href="#unreleased" aria-hidden="true">#</a>Unreleased</h2>
 <h3 id="added"><a class="anchor" href="#added" aria-hidden="true">#</a>Added</h3>
 <ul>
+<li><strong><code>petri-check rehearse</code></strong>: real visitors through the running app (cookie
+identities; <code>--convert form</code> follows the page&#39;s form like a browser), then a
+recount of Flagsmith&#39;s enrolments and conversions. Refuses production; exits 1
+on a mismatch with likely causes. Proven on a throwaway Flagsmith: 30/30, 15/15
+on a correct shop, and 15 → 7 on one with an untracked checkout route.</li>
 <li><strong>Audience checks at launch</strong>: the start approval warns about other running
 experiments read in the same code, and segment overrides on the flag.</li>
 <li><strong>PETRI017–020</strong>: a per-user variant in a cached/static response; a browser

@@ -1657,6 +1657,84 @@ async function experimentReport(o2, id) {
 // src/cli.ts
 import { appendFileSync } from "node:fs";
 
+// src/recount.ts
+function recountHints(visits, enrolled, conversions, converted) {
+  const hints = [];
+  if (enrolled === 0) hints.push("No enrolments arrived: exposures aren't sent or don't reach this Flagsmith (PETRI012 events to Cloud, PETRI007 events off, PETRI005/006 no exposure or identity, PETRI011 no event storage). Run `petri-check .`.");
+  else if (enrolled < visits) hints.push(`${visits - enrolled} enrolments missing: some visits weren't exposed (a cached page, PETRI017; or reads that skip the exposure, PETRI005).`);
+  else if (enrolled > visits) hints.push("More enrolments than visits: other traffic in this environment, or a new identity per request (PETRI015).");
+  if (enrolled > 0 && converted < conversions) hints.push(`${conversions - converted} of ${conversions} conversions missing: events aren't sent or counted on some path (a route without trackEvent; a name mismatch, PETRI002; a different identity, PETRI014; lost before flush, PETRI008/PETRI018).`);
+  return hints;
+}
+
+// src/rehearse.ts
+var totals = (p) => {
+  const m = p?.metrics[0];
+  return { n: Object.values(m?.variants ?? {}).reduce((s, v) => s + v.n, 0), c: Object.values(m?.variants ?? {}).reduce((s, v) => s + v.sum, 0) };
+};
+async function freshResults(client, env, id, wait, log) {
+  const asked = Date.now();
+  await client.send(client.plan.refreshExposures(env, id)).catch(() => void 0);
+  let refused = false;
+  await client.send(client.plan.refreshResults(env, id)).catch((e) => {
+    refused = /429|recently/i.test(e.message);
+  });
+  if (refused) log("Flagsmith recomputed less than 5 minutes ago; waiting for the next allowed recompute\u2026");
+  for (let i = 0; i < 80; i++) {
+    const r = await client.results(env, id);
+    if (r?.as_of && new Date(r.as_of).getTime() >= asked - 2e3 && !refused) return r.payload;
+    if (refused && i % 6 === 5) {
+      refused = false;
+      await client.send(client.plan.refreshResults(env, id)).catch((e) => {
+        refused = /429|recently/i.test(e.message);
+      });
+    }
+    await wait(5e3);
+  }
+  return (await client.results(env, id))?.payload ?? null;
+}
+async function rehearse(o2) {
+  const wait = o2.wait ?? ((ms) => new Promise((r) => setTimeout(r, ms)));
+  const log = o2.log ?? (() => {
+  });
+  const c = resolveConnection(o2);
+  if (!c.credential || !c.envKey) throw new Error("Needs a Flagsmith API key and an environment (flagsmith.json / flagsmith.env).");
+  const client = new FlagsmithClient(c.apiUrl, c.credential);
+  const env = await client.projects().then(async (ps) => {
+    for (const p of ps) {
+      const e2 = (await client.environments(p.id)).find((x) => x.api_key === c.envKey);
+      if (e2) return e2;
+    }
+    return void 0;
+  });
+  if (env && /prod/i.test(env.name)) throw new Error(`Refusing to rehearse against "${env.name}": it adds fake users to a production experiment. Use a development environment.`);
+  const list = await client.experiments(c.envKey);
+  const e = o2.experimentId ? list.find((x) => x.id === o2.experimentId) : list.find((x) => x.status === "running");
+  if (!e) throw new Error("No running experiment in this environment to rehearse.");
+  log(`Rehearsing \u201C${e.name}\u201D (#${e.id}) in ${env?.name ?? c.envKey}: baseline\u2026`);
+  const before = totals(await freshResults(client, c.envKey, e.id, wait, log));
+  const byForm = o2.convert === "form";
+  const [method, path] = byForm ? ["POST", ""] : o2.convert.includes(" ") ? o2.convert.split(/\s+/, 2) : ["POST", o2.convert];
+  let conversions = 0;
+  const every = o2.rate > 0 ? 1 / o2.rate : Infinity;
+  for (let i = 0; i < o2.visits; i++) {
+    const res = await fetch(o2.url, { redirect: "manual" });
+    const html = await res.text();
+    const cookie = res.headers.get("set-cookie")?.split(";")[0];
+    const target = new URL(byForm ? /<form[^>]*method=["']?post["']?[^>]*action=["']([^"']+)["']/i.exec(html)?.[1] ?? /<form[^>]*action=["']([^"']+)["'][^>]*method=["']?post/i.exec(html)?.[1] ?? "/" : path, o2.url).toString();
+    if (Math.floor((i + 1) / every) > Math.floor(i / every)) {
+      await fetch(target, { method, redirect: "manual", headers: { ...cookie ? { cookie } : {}, "Content-Type": "application/x-www-form-urlencoded" }, body: method === "GET" ? void 0 : o2.body ?? "qty=1" }).then((r) => r.text());
+      conversions++;
+    }
+  }
+  log(`Sent ${o2.visits} visitors and ${conversions} conversions; letting the SDK flush\u2026`);
+  await wait(1e4);
+  const after = totals(await freshResults(client, c.envKey, e.id, wait, log));
+  const enrolled = after.n - before.n, converted = after.c - before.c;
+  const hints = recountHints(o2.visits, enrolled, conversions, converted);
+  return { experiment: e.name, sentVisits: o2.visits, sentConversions: conversions, enrolled, converted, ok: enrolled === o2.visits && converted === conversions, hints };
+}
+
 // src/rules.ts
 var RULES = {
   PETRI001: "A flag read uses a name that doesn't exist in the project, so it always returns the SDK default.",
@@ -1821,6 +1899,11 @@ var { values: o, positionals } = parseArgs({
     "stop-at": { type: "string" },
     refresh: { type: "boolean" },
     mde: { type: "string" },
+    url: { type: "string" },
+    convert: { type: "string" },
+    visits: { type: "string" },
+    rate: { type: "string" },
+    body: { type: "string" },
     "stop-n": { type: "string" },
     format: { type: "string" },
     "fail-on": { type: "string" },
@@ -1834,6 +1917,7 @@ Usage: petri-check [dir] [options]
        petri-check experiments [dir]   every experiment with Petri's verdict, one line each
        petri-check lock [dir] [--stop-at ISO-TIME] [--stop-n USERS | --mde 20%]   record running experiments in petri.lock.json (PETRI013), optionally with a pre-registered stop
        petri-check report [id] [dir]   a Markdown decision record (also the GitHub job summary)
+       petri-check rehearse [dir] --url URL --convert "POST /checkout" [--visits 40 --rate 0.5]   recount a synthetic run end to end (dev only)
        petri-check watch [dir] [--refresh]   alert (exit 1) if a running experiment's measurement broke, and blame the commit
        petri-check mcp        MCP server (stdio) for coding agents: claude mcp add petri -- npx -y petri-check mcp
 
@@ -1854,7 +1938,7 @@ if (positionals[0] === "mcp") {
   await new Promise(() => {
   });
 }
-if (!positionals.length || !["experiments", "lock", "watch", "mcp", "report"].includes(positionals[0])) {
+if (!positionals.length || !["experiments", "lock", "watch", "mcp", "report", "rehearse"].includes(positionals[0])) {
   const cmd = input("command");
   if (cmd && cmd !== "check") positionals.unshift(cmd);
 }
@@ -1862,8 +1946,9 @@ var experimentsMode = positionals[0] === "experiments";
 var lockMode = positionals[0] === "lock";
 var watchMode = positionals[0] === "watch";
 var reportMode = positionals[0] === "report";
+var rehearseMode = positionals[0] === "rehearse";
 var reportId;
-if (experimentsMode || lockMode || watchMode || reportMode) positionals.shift();
+if (experimentsMode || lockMode || watchMode || reportMode || rehearseMode) positionals.shift();
 if (reportMode && /^\d+$/.test(positionals[0] ?? "")) reportId = Number(positionals.shift());
 var root = resolve3(positionals[0] ?? input("path") ?? ".");
 var format = o.format ?? input("format") ?? (process.env.GITHUB_ACTIONS ? "github" : "text");
@@ -1887,6 +1972,21 @@ if (lockMode) {
   for (const e of lock.experiments) console.log(`locked #${e.id} ${e.flag}: ${Object.keys(e.variants).length} variants, ${e.metrics.length} metrics, ${e.code.length} code path${e.code.length === 1 ? "" : "s"} (${e.code.map((c) => `${c.file}:${c.fn}`).join(", ") || "none found"})`);
   console.log(lock.experiments.length ? "Wrote petri.lock.json. Commit it: CI and the editor flag any change to these experiments while they run (PETRI013)." : "No running experiments; wrote an empty petri.lock.json.");
   process.exit(0);
+}
+if (rehearseMode) {
+  if (!o.url || !o.convert) {
+    console.error('petri-check rehearse needs --url <page that reads the flag> and --convert "POST /checkout"');
+    process.exit(2);
+  }
+  const r = await rehearse({ ...options, url: o.url, convert: o.convert, visits: Number(o.visits ?? 40), rate: Number(o.rate ?? 0.5), body: o.body, log: (s) => console.log(s) }).catch((err) => {
+    console.error(`petri-check: ${err.cause?.code ?? err.message}`);
+    process.exit(2);
+  });
+  console.log(`
+Recount for \u201C${r.experiment}\u201D: sent ${r.sentVisits} visitors \u2192 Flagsmith enrolled ${r.enrolled} ${r.enrolled === r.sentVisits ? "\u2713" : "\u2716"} \xB7 sent ${r.sentConversions} conversions \u2192 Flagsmith counted ${r.converted} ${r.converted === r.sentConversions ? "\u2713" : "\u2716"}`);
+  for (const h of r.hints) console.log(`  ${h}`);
+  console.log(r.ok ? "Measurement proven end to end. Safe to launch." : "Measurement is broken: fix it before real users arrive.");
+  process.exit(r.ok ? 0 : 1);
 }
 if (reportMode) {
   const md = await experimentReport(options, reportId).catch((err) => {

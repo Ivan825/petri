@@ -105,3 +105,26 @@ Prints a Markdown record of one experiment:
 - the final decision, once completed.
 
 In GitHub Actions it is also written to the job summary, so a scheduled run leaves a readable record on every run page.
+
+## Prove it before launch: `petri-check rehearse`
+
+```sh
+npx petri-check rehearse . --url http://localhost:3000/ --convert form --visits 30 --rate 0.5
+```
+
+Sends real visitors through your running app. Each gets its own cookie identity, and a share of them convert: `--convert form` posts wherever the page's form points, like a browser, or you can give `"POST /checkout"`. Petri then asks Flagsmith to recompute and **recounts**: did it record exactly that many enrolments and conversions? A mismatch names the likely causes and the rules that catch them, and exits 1. It refuses environments named like production, so run it against a quiet development environment. A run takes about 6 minutes, because Flagsmith allows one recompute every ~5 minutes.
+
+Two real runs against a throwaway self-hosted Flagsmith (28 Nov 2026):
+
+```text
+Recount: sent 30 visitors → Flagsmith enrolled 30 ✓ · sent 15 conversions → Flagsmith counted 15 ✓
+Measurement proven end to end. Safe to launch.
+```
+
+```text
+Recount: sent 30 visitors → Flagsmith enrolled 30 ✓ · sent 15 conversions → Flagsmith counted 7 ✖
+  8 of 15 conversions missing: events aren't sent or counted on some path (a route without trackEvent; …)
+Measurement is broken: fix it before real users arrive.
+```
+
+The second shop had one extra commit: free-shipping orders get their own checkout route, and that route forgot `trackEvent`. Every static rule passes on it, because the code is valid wiring for the other arms. Only an end-to-end recount (or [Petri Watch](watch.md), after launch) sees it.

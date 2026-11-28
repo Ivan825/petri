@@ -42,6 +42,7 @@ With credentials (`flagsmith.env`, `FLAGSMITH_API_KEY_<host>`, or `FLAGSMITH_API
   Explain one with `npx -y petri-check@latest mcp` → `petri_rule`, or https://github.com/Ivan825/petri/blob/main/docs/diagnostics.md.
 - `PETRI011` (no event storage) is a Flagsmith write: ⛔ ask, then
   `echo '{"warehouse_type":"postgres","name":"Flagsmith database","config":{"source":"flagsmith_database"}}' | flagsmith api api/v1/environments/<ENV>/warehouse-connections/ -X POST --input - --jq .id`
+- Before a launch, if a development environment and a running local copy exist, prove it end to end: `npx -y petri-check@latest rehearse . --url <local page> --convert form --visits 30` (a recount of what Flagsmith recorded; never against production).
 - Re-run step 1 until there are no **E** lines. If the experiment hasn't started yet, don't start it (and don't advise starting it) while any **E** line remains: it would enroll users into an experiment that records wrong or no data. Code fixes stay as local, reviewable changes (commit on a branch if the person wants).
 
 ## 2. Read the experiments (read-only)
