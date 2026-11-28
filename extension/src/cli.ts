@@ -25,6 +25,7 @@ const { values: o, positionals } = parseArgs({
     "self-hosted": { type: "boolean" },
     "stop-at": { type: "string" },
     refresh: { type: "boolean" },
+    mde: { type: "string" },
     "stop-n": { type: "string" },
     format: { type: "string" },
     "fail-on": { type: "string" },
@@ -37,7 +38,7 @@ if (o.help) {
 
 Usage: petri-check [dir] [options]
        petri-check experiments [dir]   every experiment with Petri's verdict, one line each
-       petri-check lock [dir] [--stop-at ISO-TIME] [--stop-n USERS]   record running experiments in petri.lock.json (PETRI013), optionally with a pre-registered stop
+       petri-check lock [dir] [--stop-at ISO-TIME] [--stop-n USERS | --mde 20%]   record running experiments in petri.lock.json (PETRI013), optionally with a pre-registered stop
        petri-check watch [dir] [--refresh]   alert (exit 1) if a running experiment's measurement broke, and blame the commit
        petri-check mcp        MCP server (stdio) for coding agents: claude mcp add petri -- npx -y petri-check mcp
 
@@ -74,6 +75,7 @@ const failOn = (o["fail-on"] ?? input("fail_on") ?? "error") as "error" | "warni
 const apiUrl = o["api-url"] ?? input("api_url");
 
 const options = { root, apiUrl, environment: o.environment ?? input("environment"), selfHosted: Boolean(o["self-hosted"] || input("self_hosted") === "true"),
+  mde: o.mde ? Number(String(o.mde).replace("%", "")) / (String(o.mde).includes("%") || Number(o.mde) > 1 ? 100 : 1) : undefined,
   stop: o["stop-at"] || o["stop-n"] ? { at: o["stop-at"] ? new Date(o["stop-at"]).toISOString() : undefined, n: o["stop-n"] ? Number(o["stop-n"]) : undefined } : undefined };
 const pctx = (x: number | null, d = 1) => x === null ? "?" : `${(x * 100).toFixed(d)}%`;
 const signed = (x: number | null) => x === null ? "?" : `${x >= 0 ? "+" : ""}${(x * 100).toFixed(1)}%`;

@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { analyse, recommend, summarise, phantomVariants, srmCheck, chiSquareSurvival, expectedLoss, normalCdf, launchBlockers, CODES, type Snapshot } from "../src/insights.ts";
+import { analyse, recommend, summarise, phantomVariants, srmCheck, chiSquareSurvival, expectedLoss, normalCdf, launchBlockers, normalQuantile, requiredPerArm, CODES, type Snapshot } from "../src/insights.ts";
 import { scan, fileFacts } from "../src/scanner.ts";
 import type { Experiment, Feature, Metric, ResultsPayload } from "../src/api.ts";
 
@@ -146,4 +146,15 @@ test("launch blockers: rules run as if the experiment were already running", () 
   const codes = launchBlockers([{ path: "a.mjs", text: code }], s0, 5).map((f) => f.code).sort();
   assert.deepEqual(codes, ["PETRI002", "PETRI005", "PETRI012"]);
   assert.deepEqual(launchBlockers([{ path: "other.mjs", text: "export const x = 1;" }], s0, 5), []);
+});
+
+test("sample size: the textbook z values and our own pre-registered power calculation", () => {
+  assert.ok(Math.abs(normalQuantile(0.975) - 1.959964) < 1e-5);
+  assert.ok(Math.abs(normalQuantile(0.8) - 0.841621) < 1e-5);
+  assert.ok(Math.abs(normalQuantile(0.01) + 2.326348) < 1e-5);
+  // docs/experiment.md: 9% → 12.5% at 80% power and α = 0.05 needs ~1,200 per arm.
+  const n = requiredPerArm(0.09, 0.125 / 0.09 - 1);
+  assert.ok(n > 1100 && n < 1300, String(n));
+  // Two variants share α (Bonferroni), so each needs more.
+  assert.ok(requiredPerArm(0.09, 0.125 / 0.09 - 1, 2) > n);
 });

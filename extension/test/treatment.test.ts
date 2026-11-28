@@ -96,3 +96,8 @@ test("offline event checks from the lock: a renamed event and a metric nothing s
   const out = lockEventChecks(lock, [{ path: "server.mjs", text: renamed }]).map((f) => `${f.code}:${f.severity}`);
   assert.deepEqual(out, ["PETRI002:error", "PETRI003:warning"]);
 });
+
+test("planned stop by sample size shows the effect it's sized for and an ETA", () => {
+  const l = { ...lock.experiments[0], plannedStop: { n: 3600, mde: 0.2 } };
+  assert.equal(stopProgress(l, 2028, new Date(), 360)!.text, "pre-registered: 2,028 / 3,600 users (enough for +20%), ETA 4 h at 360/h");
+});

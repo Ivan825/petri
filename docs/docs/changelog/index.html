@@ -83,6 +83,10 @@ follow <a href="https://semver.org/" rel="noopener">Semantic Versioning</a>.</p>
 <h2 id="unreleased"><a class="anchor" href="#unreleased" aria-hidden="true">#</a>Unreleased</h2>
 <h3 id="added"><a class="anchor" href="#added" aria-hidden="true">#</a>Added</h3>
 <ul>
+<li><strong>Sample size and ETA</strong>: <code>petri-check lock --mde 20%</code> sizes the planned
+stop from the control rate (two-proportion power, 80%, Bonferroni across
+variants). The CodeLens and <code>experiments</code> line show progress and an ETA from
+the current enrolment rate.</li>
 <li><strong>Offline event checks from the lock</strong>: with a committed <code>petri.lock.json</code>,
 CI catches a renamed metric event (PETRI002) or a metric nothing sends any
 more (PETRI003) without a Flagsmith key.</li>

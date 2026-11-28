@@ -5,6 +5,7 @@ import * as vscode from "vscode";
 import { featureOf, variantLabel, type Experiment, type Feature } from "./api";
 import { activeExperimentFor, analyse, describeDecision, fmtLift, pct, phantomVariants, recommend, srmCheck, summarise, type Finding } from "./insights";
 import { codeDrift, decisionAnchors, describeEvidence, stopProgress } from "./treatment";
+import { recentRate } from "./check";
 import { fileFacts, scan } from "./scanner";
 import type { Store } from "./store";
 
@@ -170,7 +171,7 @@ export class FlagLenses implements vscode.CodeLensProvider {
           title += ` · collecting data · n=${n}`;
         }
         if (phantomVariants(results, feature).length) title += " · $(warning) phantom arm";
-        const stop = stopProgress(this.store.lock?.experiments.find((x) => x.id === experiment.id), n);
+        const stop = stopProgress(this.store.lock?.experiments.find((x) => x.id === experiment.id), n, new Date(), recentRate(results));
         if (stop) title += ` · ${stop.reached ? "$(check)" : "$(watch)"} ${stop.text}`;
       }
       lenses.push(new vscode.CodeLens(range, { title, command: "petri.openExperiment", arguments: [experiment.id] }));

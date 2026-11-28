@@ -353,7 +353,7 @@ deciding early on a good-looking number is how experiments lie. flagsmith's dash
 npx petri-check lock . --stop-at 2026-11-29t13:00+05:30 --stop-n 3600   # or: petri: pre-register when to decide
 ```
 
-from then on the codelens shows progress (`⏱ pre-regi"><h3>The decision rule</h3><p>One deterministic rule: when to ship, keep running, keep control or investigate.</p></a><a class="doc-card" href="../docs/copilot/" data-search="experiment copilot the experiment copilot: idea to running experiment to cleanup, with every change approved. # experiment copilot
+**sized from your own data:** `npx petri-check lock ."><h3>The decision rule</h3><p>One deterministic rule: when to ship, keep running, keep control or investigate.</p></a><a class="doc-card" href="../docs/copilot/" data-search="experiment copilot the experiment copilot: idea to running experiment to cleanup, with every change approved. # experiment copilot
 
 the copilot is an agent inside the petri sidebar that takes an experiment from idea to cleanup:
 
@@ -799,6 +799,10 @@ follow [semantic versioning](https://semver.org/).
 
 ### added
 
+- **sample size and eta**: `petri-check lock --mde 20%` sizes the planned
+  stop from the control rate (two-proportion power, 80%, bonferroni across
+  variants). the codelens and `experiments` line show progress and an eta from
+  the current enrolment rate.
 - **offline event checks from the lock**: with a committed `petri.lock.json`,
   ci catches a renamed metric event (petri002) or a metric nothing sends any
   more (petri003) without a flagsmith key.
@@ -862,11 +866,7 @@ extension only; the `petri-check` cli is unchanged at 0.1.3.
   serving it (written on start, released on completion; also `petri-check lock`
   and **petri: lock running experiments**). changing what a running experiment
   serves is flagged in the editor as you type, in ci offline from the committed
-  lockfile, and against live flagsmith (variant values, split, metrics).
-- **measured comparison** ([docs/eval.md](docs/eval.md), harness in `eval/`):
-  with petri an agent fixed the same 6 planted bugs with 48% fewer tokens,
-  53% fewer turns and 42% less time; both conditions fixed 6/6.
-- **skill cleanup as "><h3>Changelog</h3><p>Every release and what changed.</p></a></div></div>
+  lockfile, and against live flagsmith (variant value"><h3>Changelog</h3><p>Every release and what changed.</p></a></div></div>
     <p class="docs-empty" id="docsEmpty" hidden>No docs match. Try <a class="text-link" href="../docs/faq/">the FAQ</a>.</p>
   </div>
 </section>

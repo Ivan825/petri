@@ -8,6 +8,10 @@ follow [Semantic Versioning](https://semver.org/).
 
 ### Added
 
+- **Sample size and ETA**: `petri-check lock --mde 20%` sizes the planned
+  stop from the control rate (two-proportion power, 80%, Bonferroni across
+  variants). The CodeLens and `experiments` line show progress and an ETA from
+  the current enrolment rate.
 - **Offline event checks from the lock**: with a committed `petri.lock.json`,
   CI catches a renamed metric event (PETRI002) or a metric nothing sends any
   more (PETRI003) without a Flagsmith key.

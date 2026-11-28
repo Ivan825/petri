@@ -6,7 +6,7 @@ import { join, relative, resolve, extname } from "node:path";
 import { FlagsmithClient, normaliseApiUrl, type Experiment, type ResultsPayload } from "./api.ts";
 import { scan, fileFacts } from "./scanner.ts";
 import { parseEnvFile } from "./envfile.ts";
-import { analyse, summarise, recommend, phantomVariants, srmCheck, type Finding, type Snapshot } from "./insights.ts";
+import { analyse, summarise, recommend, phantomVariants, srmCheck, requiredPerArm, type Finding, type Snapshot } from "./insights.ts";
 import { codeDrift, definitionDrift, lockEntry, lockEventChecks, newLock, stopProgress, TREATMENT_CODE, type TreatmentLock } from "./treatment.ts";
 import { watch, blame, armsAndSplit, type CommitRef, type WatchAlert } from "./watch.ts";
 import { execFileSync } from "node:child_process";
@@ -26,6 +26,8 @@ export const RANK = { error: 3, warning: 2, info: 1, hint: 0 } as const;
 export interface CheckOptions {
   /** `lock` only: pre-register when to decide (ISO time and/or sample size). */
   stop?: { at?: string; n?: number };
+  /** `lock` only: minimum effect to detect (relative, e.g. 0.2); sets the planned stop's sample size. */
+  mde?: number;
   root: string;
   apiUrl?: string;
   environment?: string;
@@ -214,7 +216,7 @@ export async function experimentStatus(o: CheckOptions): Promise<ExperimentStatu
         const relevant = files.filter((f) => scan(f.text).some((r) => r.name === feature.name || r.kind === "event") || fileFacts(f.text).initLine !== null).map((f) => f.path);
         return watch(results, arms, split, { asOf: snap.asOf?.get(e.id) ?? null, metricNames: names }).map((a) => ({ ...a, commit: blame(a, commits, relevant) }));
       })(),
-      stop: stopProgress(lock?.experiments.find((x) => x.id === e.id), summaries[0]?.arms.reduce((n, a) => n + a.n, 0) ?? 0),
+      stop: stopProgress(lock?.experiments.find((x) => x.id === e.id), summaries[0]?.arms.reduce((n, a) => n + a.n, 0) ?? 0, new Date(), recentRate(results)),
       treatmentChanges: (() => {
         const l = lock?.experiments.find((x) => x.id === e.id);
         if (!l || !feature || e.status === "completed") return [];
@@ -240,7 +242,15 @@ export async function writeLockFor(o: CheckOptions): Promise<TreatmentLock> {
     const f = snap.features.find((x) => x.id === (typeof e.feature === "number" ? e.feature : e.feature.id));
     if (!f) return [];
     const previous = readLock(c.root)?.experiments.find((x) => x.id === e.id)?.plannedStop;
-    const stop = o.stop && (o.stop.at || o.stop.n) ? o.stop : previous;
+    let stop: { at?: string; n?: number; mde?: number } | undefined = o.stop && (o.stop.at || o.stop.n) ? { ...o.stop } : previous;
+    if (o.mde) {
+      // Power from the experiment's own control rate on the primary metric.
+      const res = snap.results.get(e.id);
+      const control = res ? summarise(res, e, snap.metrics)[0]?.arms.find((a) => a.key === "control") : undefined;
+      if (!control || control.n < 50 || control.mean <= 0) throw new Error(`Experiment #${e.id} has no control baseline yet; pass --stop-n instead of --mde.`);
+      const variants = f.multivariate_options.length;
+      stop = { ...(stop ?? {}), n: requiredPerArm(control.mean, o.mde, variants) * (variants + 1), mde: o.mde };
+    }
     return [{ ...lockEntry(e, f, snap.metrics, files), ...(stop ? { plannedStop: stop } : {}) }];
   });
   const lock = { ...newLock(c.envKey, entries), decisions: readLock(c.root)?.decisions ?? [] };
@@ -259,4 +269,12 @@ export async function refreshRunning(o: CheckOptions): Promise<void> {
     await client.send(client.plan.refreshResults(c.envKey, e.id)).catch(() => undefined);
   }
   await new Promise((r) => setTimeout(r, 15_000));
+}
+
+/** New users per hour over the last 3 complete hours of the exposure timeline. */
+export function recentRate(results: ResultsPayload | null): number | undefined {
+  const pts = results?.exposures_timeseries?.points ?? [];
+  const last = pts.slice(-4, -1);
+  if (!last.length) return undefined;
+  return last.reduce((s, p) => s + Object.values(p.new_identities).reduce((a, b) => a + b, 0), 0) / last.length;
 }

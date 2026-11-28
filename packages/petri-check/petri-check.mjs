@@ -732,6 +732,25 @@ function recommend(summaries, srm, phantoms) {
 }
 var pct = (x) => `${Math.round(x * 100)}%`;
 var fmtLift = (x) => `${x >= 0 ? "+" : "\u2212"}${Math.abs(x * 100).toFixed(1)}%`;
+function normalQuantile(p) {
+  const a = [-39.69683028665376, 220.9460984245205, -275.9285104469687, 138.357751867269, -30.66479806614716, 2.506628277459239];
+  const b = [-54.47609879822406, 161.5858368580409, -155.6989798598866, 66.80131188771972, -13.28068155288572];
+  const c = [-0.007784894002430293, -0.3223964580411365, -2.400758277161838, -2.549732539343734, 4.374664141464968, 2.938163982698783];
+  const d = [0.007784695709041462, 0.3224671290700398, 2.445134137142996, 3.754408661907416];
+  const lo = 0.02425;
+  if (p < lo) {
+    const q2 = Math.sqrt(-2 * Math.log(p));
+    return (((((c[0] * q2 + c[1]) * q2 + c[2]) * q2 + c[3]) * q2 + c[4]) * q2 + c[5]) / ((((d[0] * q2 + d[1]) * q2 + d[2]) * q2 + d[3]) * q2 + 1);
+  }
+  if (p > 1 - lo) return -normalQuantile(1 - p);
+  const q = p - 0.5, r = q * q;
+  return (((((a[0] * r + a[1]) * r + a[2]) * r + a[3]) * r + a[4]) * r + a[5]) * q / (((((b[0] * r + b[1]) * r + b[2]) * r + b[3]) * r + b[4]) * r + 1);
+}
+function requiredPerArm(baseline, mde, variants = 1, alpha = 0.05, power = 0.8) {
+  const p1 = baseline, p2 = Math.min(0.999, baseline * (1 + mde));
+  const z = normalQuantile(1 - alpha / variants / 2) + normalQuantile(power);
+  return Math.ceil(z * z * (p1 * (1 - p1) + p2 * (1 - p2)) / (p2 - p1) ** 2);
+}
 
 // src/treatment.ts
 var TREATMENT_CODE = "PETRI013";
@@ -927,14 +946,20 @@ function definitionDrift(locked, e, f, metrics) {
   return out;
 }
 var fmtSplit = (s) => Object.entries(s).map(([k, v]) => `${k} ${v}%`).join(" / ");
-function stopProgress(locked, n, now = /* @__PURE__ */ new Date()) {
+function stopProgress(locked, n, now = /* @__PURE__ */ new Date(), usersPerHour) {
   const stop = locked?.plannedStop;
   if (!stop || !stop.at && !stop.n) return null;
   const parts = [];
   let reached = true;
   if (stop.n) {
-    parts.push(`${n.toLocaleString("en-IN")} / ${stop.n.toLocaleString("en-IN")} users`);
-    if (n < stop.n) reached = false;
+    parts.push(`${n.toLocaleString("en-IN")} / ${stop.n.toLocaleString("en-IN")} users${stop.mde ? ` (enough for ${stop.mde > 0 ? "+" : ""}${Math.round(stop.mde * 100)}%)` : ""}`);
+    if (n < stop.n) {
+      reached = false;
+      if (usersPerHour && usersPerHour > 0) {
+        const h = (stop.n - n) / usersPerHour;
+        parts.push(`ETA ${h >= 48 ? `${Math.round(h / 24)} days` : `${Math.max(1, Math.round(h))} h`} at ${Math.round(usersPerHour)}/h`);
+      }
+    }
   }
   if (stop.at) {
     const at = new Date(stop.at);
@@ -1268,7 +1293,7 @@ async function experimentStatus(o2) {
         const relevant = files2.filter((f) => scan(f.text).some((r) => r.name === feature.name || r.kind === "event") || fileFacts(f.text).initLine !== null).map((f) => f.path);
         return watch(results, arms, split, { asOf: snap.asOf?.get(e.id) ?? null, metricNames: names }).map((a) => ({ ...a, commit: blame(a, commits, relevant) }));
       })(),
-      stop: stopProgress(lock?.experiments.find((x) => x.id === e.id), summaries[0]?.arms.reduce((n, a) => n + a.n, 0) ?? 0),
+      stop: stopProgress(lock?.experiments.find((x) => x.id === e.id), summaries[0]?.arms.reduce((n, a) => n + a.n, 0) ?? 0, /* @__PURE__ */ new Date(), recentRate(results)),
       treatmentChanges: (() => {
         const l = lock?.experiments.find((x) => x.id === e.id);
         if (!l || !feature || e.status === "completed") return [];
@@ -1297,7 +1322,14 @@ async function writeLockFor(o2) {
     const f = snap.features.find((x) => x.id === (typeof e.feature === "number" ? e.feature : e.feature.id));
     if (!f) return [];
     const previous = readLock(c.root)?.experiments.find((x) => x.id === e.id)?.plannedStop;
-    const stop = o2.stop && (o2.stop.at || o2.stop.n) ? o2.stop : previous;
+    let stop = o2.stop && (o2.stop.at || o2.stop.n) ? { ...o2.stop } : previous;
+    if (o2.mde) {
+      const res = snap.results.get(e.id);
+      const control = res ? summarise(res, e, snap.metrics)[0]?.arms.find((a) => a.key === "control") : void 0;
+      if (!control || control.n < 50 || control.mean <= 0) throw new Error(`Experiment #${e.id} has no control baseline yet; pass --stop-n instead of --mde.`);
+      const variants = f.multivariate_options.length;
+      stop = { ...stop ?? {}, n: requiredPerArm(control.mean, o2.mde, variants) * (variants + 1), mde: o2.mde };
+    }
     return [{ ...lockEntry(e, f, snap.metrics, files2), ...stop ? { plannedStop: stop } : {} }];
   });
   const lock = { ...newLock(c.envKey, entries), decisions: readLock(c.root)?.decisions ?? [] };
@@ -1314,6 +1346,12 @@ async function refreshRunning(o2) {
     await client.send(client.plan.refreshResults(c.envKey, e.id)).catch(() => void 0);
   }
   await new Promise((r) => setTimeout(r, 15e3));
+}
+function recentRate(results) {
+  const pts = results?.exposures_timeseries?.points ?? [];
+  const last = pts.slice(-4, -1);
+  if (!last.length) return void 0;
+  return last.reduce((s, p) => s + Object.values(p.new_identities).reduce((a, b) => a + b, 0), 0) / last.length;
 }
 
 // src/rules.ts
@@ -1443,6 +1481,7 @@ var { values: o, positionals } = parseArgs({
     "self-hosted": { type: "boolean" },
     "stop-at": { type: "string" },
     refresh: { type: "boolean" },
+    mde: { type: "string" },
     "stop-n": { type: "string" },
     format: { type: "string" },
     "fail-on": { type: "string" },
@@ -1454,7 +1493,7 @@ if (o.help) {
 
 Usage: petri-check [dir] [options]
        petri-check experiments [dir]   every experiment with Petri's verdict, one line each
-       petri-check lock [dir] [--stop-at ISO-TIME] [--stop-n USERS]   record running experiments in petri.lock.json (PETRI013), optionally with a pre-registered stop
+       petri-check lock [dir] [--stop-at ISO-TIME] [--stop-n USERS | --mde 20%]   record running experiments in petri.lock.json (PETRI013), optionally with a pre-registered stop
        petri-check watch [dir] [--refresh]   alert (exit 1) if a running experiment's measurement broke, and blame the commit
        petri-check mcp        MCP server (stdio) for coding agents: claude mcp add petri -- npx -y petri-check mcp
 
@@ -1492,6 +1531,7 @@ var options = {
   apiUrl,
   environment: o.environment ?? input("environment"),
   selfHosted: Boolean(o["self-hosted"] || input("self_hosted") === "true"),
+  mde: o.mde ? Number(String(o.mde).replace("%", "")) / (String(o.mde).includes("%") || Number(o.mde) > 1 ? 100 : 1) : void 0,
   stop: o["stop-at"] || o["stop-n"] ? { at: o["stop-at"] ? new Date(o["stop-at"]).toISOString() : void 0, n: o["stop-n"] ? Number(o["stop-n"]) : void 0 } : void 0
 };
 var pctx = (x, d = 1) => x === null ? "?" : `${(x * 100).toFixed(d)}%`;

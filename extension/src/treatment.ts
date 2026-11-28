@@ -31,7 +31,7 @@ export interface LockedExperiment {
   metrics: string[];                  // "event (aggregation, expected)"
   code: { file: string; fn: string; fingerprint: string }[];
   /** Pre-registered stop: decide only at this time and/or sample size. */
-  plannedStop?: { at?: string; n?: number };
+  plannedStop?: { at?: string; n?: number; mde?: number };
 }
 
 export interface TreatmentLock {
@@ -291,14 +291,17 @@ export function decisionAnchors(text: string, decisions: Decision[]): { line: nu
 // ---- pre-registered stop
 
 /** Progress towards a locked experiment's planned stop. Display only: it never changes the verdict. */
-export function stopProgress(locked: LockedExperiment | undefined, n: number, now = new Date()): { reached: boolean; text: string } | null {
+export function stopProgress(locked: LockedExperiment | undefined, n: number, now = new Date(), usersPerHour?: number): { reached: boolean; text: string } | null {
   const stop = locked?.plannedStop;
   if (!stop || (!stop.at && !stop.n)) return null;
   const parts: string[] = [];
   let reached = true;
   if (stop.n) {
-    parts.push(`${n.toLocaleString("en-IN")} / ${stop.n.toLocaleString("en-IN")} users`);
-    if (n < stop.n) reached = false;
+    parts.push(`${n.toLocaleString("en-IN")} / ${stop.n.toLocaleString("en-IN")} users${stop.mde ? ` (enough for ${stop.mde > 0 ? "+" : ""}${Math.round(stop.mde * 100)}%)` : ""}`);
+    if (n < stop.n) {
+      reached = false;
+      if (usersPerHour && usersPerHour > 0) { const h = (stop.n - n) / usersPerHour; parts.push(`ETA ${h >= 48 ? `${Math.round(h / 24)} days` : `${Math.max(1, Math.round(h))} h`} at ${Math.round(usersPerHour)}/h`); }
+    }
   }
   if (stop.at) {
     const at = new Date(stop.at);
