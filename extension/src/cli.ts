@@ -69,7 +69,7 @@ Rules: https://github.com/Ivan825/petri/blob/main/docs/diagnostics.md`);
 
 // `petri-check mcp`: serve the same checks to coding agents over MCP (stdio).
 if (positionals[0] === "mcp") {
-  serveMcp("0.1.3");
+  serveMcp("0.1.4");
   await new Promise(() => {}); // runs until stdin closes
 }
 

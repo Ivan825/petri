@@ -6,7 +6,7 @@ follow [Semantic Versioning](https://semver.org/).
 
 ## 0.1.5 (2026-11-28)
 
-Extension 0.1.5 and `petri-check` 0.1.3 (CLI, MCP, Action).
+Extension 0.1.5 and `petri-check` 0.1.4 (CLI, MCP, Action).
 
 ### Added
 
