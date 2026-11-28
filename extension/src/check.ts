@@ -2,7 +2,7 @@
 // repo, load live Flagsmith data when there are credentials, run the same
 // rules as the extension, and report experiments with Petri's verdict.
 import { readFileSync, readdirSync, statSync, existsSync, writeFileSync } from "node:fs";
-import { join, relative, resolve, extname } from "node:path";
+import { join, relative, resolve, extname, dirname } from "node:path";
 import { FlagsmithClient, normaliseApiUrl, type Experiment, type ResultsPayload } from "./api.ts";
 import { scan, fileFacts } from "./scanner.ts";
 import { parseEnvFile } from "./envfile.ts";
@@ -10,11 +10,12 @@ import { analyse, summarise, recommend, phantomVariants, srmCheck, requiredPerAr
 import { codeDrift, definitionDrift, lockEntry, lockEventChecks, newLock, stopProgress, TREATMENT_CODE, type TreatmentLock } from "./treatment.ts";
 import { watch, blame, armsAndSplit, type CommitRef, type WatchAlert } from "./watch.ts";
 import { healthChecks, sequentialTest, type HealthCheck, type SequentialResult } from "./health.ts";
+import { sdkFindings } from "./sdk.ts";
 import { execFileSync } from "node:child_process";
 
 const EXTENSIONS = new Set([".js", ".jsx", ".ts", ".tsx", ".mjs", ".cjs", ".py", ".go", ".rb", ".java", ".kt", ".swift", ".dart", ".php", ".cs", ".rs", ".vue", ".svelte"]);
 const SKIP_DIRS = new Set(["node_modules", "dist", "build", "out", ".git", "vendor", "coverage", ".next", "__pycache__", "venv", ".venv"]);
-export const OFFLINE_CODES = new Set(["PETRI007", "PETRI008", "PETRI012", "PETRI013", "PETRI014", "PETRI015"]);
+export const OFFLINE_CODES = new Set(["PETRI007", "PETRI008", "PETRI012", "PETRI013", "PETRI014", "PETRI015", "PETRI016"]);
 export const LOCK_FILE = "petri.lock.json";
 
 export function readLock(root: string): TreatmentLock | null {
@@ -164,6 +165,18 @@ export async function runCheck(o: CheckOptions): Promise<CheckReport> {
       if (!online && !OFFLINE_CODES.has(finding.code)) continue;
       findings.push({ ...finding, file: relative(process.cwd(), f.path) });
     }
+  }
+  // PETRI016: SDK versions, for every package.json next to code that uses the experiment API.
+  const usesExperiments = files.some((f) => scan(f.text).some((r) => r.kind === "experiment" || r.kind === "event" || r.kind === "exposure"));
+  for (const dir of new Set([c.root, ...files.map((f) => dirname(f.path))])) {
+    const pj = join(dir, "package.json");
+    if (!existsSync(pj)) continue;
+    const installed: Record<string, string | undefined> = {};
+    for (const pkg of ["@flagsmith/nodejs", "@flagsmith/flagsmith", "flagsmith", "flagsmith-nodejs"]) {
+      const ip = join(dir, "node_modules", ...pkg.split("/"), "package.json");
+      if (existsSync(ip)) { try { installed[pkg] = JSON.parse(readFileSync(ip, "utf8")).version; } catch { /* ignore */ } }
+    }
+    for (const d of sdkFindings(readFileSync(pj, "utf8"), installed, usesExperiments)) findings.push({ ...d, file: relative(process.cwd(), pj) });
   }
   findings.sort((a, b) => RANK[b.severity] - RANK[a.severity] || a.file.localeCompare(b.file) || a.line - b.line);
   const counts = { error: 0, warning: 0, info: 0, hint: 0 };

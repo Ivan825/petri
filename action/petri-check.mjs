@@ -7,7 +7,7 @@ import { parseArgs } from "node:util";
 
 // src/check.ts
 import { readFileSync, readdirSync, statSync, existsSync, writeFileSync } from "node:fs";
-import { join, relative, resolve, extname } from "node:path";
+import { join, relative, resolve, extname, dirname } from "node:path";
 
 // src/api.ts
 var FlagsmithError = class _FlagsmithError extends Error {
@@ -389,7 +389,8 @@ var CODES = {
   eventsToCloud: "PETRI012",
   treatmentChanged: "PETRI013",
   identityMismatch: "PETRI014",
-  freshIdentity: "PETRI015"
+  freshIdentity: "PETRI015",
+  sdkTooOld: "PETRI016"
 };
 function activeExperimentFor(snap, featureName) {
   const feature = snap.features.find((f) => f.name === featureName);
@@ -1223,11 +1224,67 @@ function sequentialTest(results, arms, alpha = 0.05) {
   });
 }
 
+// src/sdk.ts
+var SDK_MINIMUM = {
+  "@flagsmith/nodejs": "9.1.0",
+  "@flagsmith/flagsmith": "12.1.0",
+  "flagsmith": null,
+  // legacy browser package: no experiment API
+  "flagsmith-nodejs": null
+  // legacy server package: no experiment API
+};
+var REPLACEMENT = { "flagsmith": "@flagsmith/flagsmith \u2265 12.1.0", "flagsmith-nodejs": "@flagsmith/nodejs \u2265 9.1.0" };
+function minVersion(range) {
+  return /(\d+)\.(\d+)\.(\d+)/.exec(range)?.slice(0, 1)[0] ?? (/(\d+)\.(\d+)/.exec(range) ? `${/(\d+)\.(\d+)/.exec(range)[0]}.0` : null);
+}
+function older(a, b) {
+  const x = a.split(".").map(Number), y = b.split(".").map(Number);
+  for (let i = 0; i < 3; i++) if ((x[i] ?? 0) !== (y[i] ?? 0)) return (x[i] ?? 0) < (y[i] ?? 0);
+  return false;
+}
+function sdkFindings(packageJson, installed, usesExperiments) {
+  if (!usesExperiments) return [];
+  let deps = {};
+  try {
+    const j = JSON.parse(packageJson);
+    deps = { ...j.dependencies, ...j.devDependencies };
+  } catch {
+    return [];
+  }
+  const lines = packageJson.split("\n");
+  const out = [];
+  for (const [pkg, min] of Object.entries(SDK_MINIMUM)) {
+    if (!(pkg in deps)) continue;
+    const line = Math.max(0, lines.findIndex((l) => l.includes(`"${pkg}"`)));
+    if (min === null) {
+      out.push({
+        code: "PETRI016",
+        severity: "error",
+        line,
+        start: 0,
+        end: 200,
+        message: `"${pkg}" is the legacy Flagsmith SDK and has no experiment API (getExperimentFlag, trackEvent), so no exposure or event is sent. Switch to ${REPLACEMENT[pkg]}.`
+      });
+      continue;
+    }
+    const have = installed[pkg] ?? minVersion(deps[pkg]);
+    if (have && older(have, min)) out.push({
+      code: "PETRI016",
+      severity: "error",
+      line,
+      start: 0,
+      end: 200,
+      message: `${pkg} ${have}${installed[pkg] ? " is installed" : " is allowed by the range"}, but experiments need ${min} or later: older versions have no getExperimentFlag or trackEvent, so nothing is recorded. Upgrade to ^${min}.`
+    });
+  }
+  return out;
+}
+
 // src/check.ts
 import { execFileSync } from "node:child_process";
 var EXTENSIONS = /* @__PURE__ */ new Set([".js", ".jsx", ".ts", ".tsx", ".mjs", ".cjs", ".py", ".go", ".rb", ".java", ".kt", ".swift", ".dart", ".php", ".cs", ".rs", ".vue", ".svelte"]);
 var SKIP_DIRS = /* @__PURE__ */ new Set(["node_modules", "dist", "build", "out", ".git", "vendor", "coverage", ".next", "__pycache__", "venv", ".venv"]);
-var OFFLINE_CODES = /* @__PURE__ */ new Set(["PETRI007", "PETRI008", "PETRI012", "PETRI013", "PETRI014", "PETRI015"]);
+var OFFLINE_CODES = /* @__PURE__ */ new Set(["PETRI007", "PETRI008", "PETRI012", "PETRI013", "PETRI014", "PETRI015", "PETRI016"]);
 var LOCK_FILE = "petri.lock.json";
 function readLock(root2) {
   const p = join(root2, LOCK_FILE);
@@ -1345,6 +1402,22 @@ async function runCheck(o2) {
       if (!online2 && !OFFLINE_CODES.has(finding.code)) continue;
       findings2.push({ ...finding, file: relative(process.cwd(), f.path) });
     }
+  }
+  const usesExperiments = files2.some((f) => scan(f.text).some((r) => r.kind === "experiment" || r.kind === "event" || r.kind === "exposure"));
+  for (const dir of /* @__PURE__ */ new Set([c.root, ...files2.map((f) => dirname(f.path))])) {
+    const pj = join(dir, "package.json");
+    if (!existsSync(pj)) continue;
+    const installed = {};
+    for (const pkg of ["@flagsmith/nodejs", "@flagsmith/flagsmith", "flagsmith", "flagsmith-nodejs"]) {
+      const ip = join(dir, "node_modules", ...pkg.split("/"), "package.json");
+      if (existsSync(ip)) {
+        try {
+          installed[pkg] = JSON.parse(readFileSync(ip, "utf8")).version;
+        } catch {
+        }
+      }
+    }
+    for (const d of sdkFindings(readFileSync(pj, "utf8"), installed, usesExperiments)) findings2.push({ ...d, file: relative(process.cwd(), pj) });
   }
   findings2.sort((a, b) => RANK[b.severity] - RANK[a.severity] || a.file.localeCompare(b.file) || a.line - b.line);
   const counts2 = { error: 0, warning: 0, info: 0, hint: 0 };
@@ -1519,7 +1592,8 @@ var RULES = {
   PETRI012: "A self-hosted SDK sends events to Flagsmith Cloud because eventsApiUrl isn't set; the experiment gets no data and nothing errors.",
   PETRI013: "Treatment changed while the experiment runs: a code path serving it, or its variants, split or metrics in Flagsmith, differ from petri.lock.json. The results mix two treatments.",
   PETRI014: "A conversion is tracked under a different identity than the exposure (user.email vs user.id), so it is never joined to an arm.",
-  PETRI015: "A new random identity on every call (randomUUID(), Math.random()\u2026): each visit is a new user, enrolment repeats and conversions don't join."
+  PETRI015: "A new random identity on every call (randomUUID(), Math.random()\u2026): each visit is a new user, enrolment repeats and conversions don't join.",
+  PETRI016: "The installed Flagsmith SDK predates the experiment API (@flagsmith/nodejs < 9.1, @flagsmith/flagsmith < 12.1, or a legacy package): nothing is recorded."
 };
 
 // src/mcp.ts
@@ -1528,7 +1602,7 @@ import { createInterface } from "node:readline";
 var TOOLS = [
   {
     name: "petri_check",
-    description: "Run Petri's experiment diagnostics on a repository: broken Flagsmith experiment wiring such as events sent to Flagsmith Cloud from a self-hosted SDK, case-mismatched event names, reads that skip the exposure, missing identities. Without Flagsmith credentials only the code-only rules run (PETRI007, 008, 012, 014, 015, and 013 against a committed petri.lock.json); with them (flagsmith.env, FLAGSMITH_API_KEY_<host>, or flagsmith.json + key) all 15 run against live flags, metrics and results.",
+    description: "Run Petri's experiment diagnostics on a repository: broken Flagsmith experiment wiring such as events sent to Flagsmith Cloud from a self-hosted SDK, case-mismatched event names, reads that skip the exposure, missing identities. Without Flagsmith credentials only the code-only rules run (PETRI007, 008, 012, 014, 015, 016, and 013 against a committed petri.lock.json); with them (flagsmith.env, FLAGSMITH_API_KEY_<host>, or flagsmith.json + key) all 16 run against live flags, metrics and results.",
     inputSchema: { type: "object", properties: {
       path: { type: "string", description: "Repository or folder to check (default: the server's working directory)." },
       self_hosted: { type: "boolean", description: "Offline only: treat the code as talking to self-hosted Flagsmith." },
@@ -1574,7 +1648,7 @@ async function call(name, args) {
     const r = await runCheck({ root: root2, environment: str(args.environment), apiUrl: str(args.api_url), selfHosted: args.self_hosted === true });
     const lines = r.findings.map((f) => `${f.file}:${f.line + 1}  ${f.severity.toUpperCase()} ${f.code}  ${f.message}`);
     return [
-      `${r.files} files checked ${r.online ? "against live Flagsmith (all 15 rules)" : "offline (code-only rules)"}: ${r.counts.error} errors, ${r.counts.warning} warnings, ${r.counts.info + r.counts.hint} notes.`,
+      `${r.files} files checked ${r.online ? "against live Flagsmith (all 16 rules)" : "offline (code-only rules)"}: ${r.counts.error} errors, ${r.counts.warning} warnings, ${r.counts.info + r.counts.hint} notes.`,
       ...lines,
       r.findings.length ? "Details: https://github.com/Ivan825/petri/blob/main/docs/diagnostics.md" : "No problems found."
     ].join("\n");
@@ -1684,7 +1758,7 @@ Usage: petri-check [dir] [options]
   --fail-on LEVEL        error | warning | never (default: error)
 
 Without FLAGSMITH_API_KEY and an environment, only the code-only rules run
-(PETRI007, PETRI008, PETRI012, PETRI014, PETRI015, and PETRI013 against petri.lock.json). With them, all 15 run against live Flagsmith data.
+(PETRI007, PETRI008, PETRI012, PETRI014, PETRI015, PETRI016, and PETRI013 against petri.lock.json). With them, all 16 run against live Flagsmith data.
 Rules: https://github.com/Ivan825/petri/blob/main/docs/diagnostics.md`);
   process.exit(0);
 }
@@ -1803,7 +1877,7 @@ if (format === "json") {
   const icon = { error: "\u2716", warning: "\u26A0", info: "\u2139", hint: "\xB7" };
   for (const f of findings) console.log(`${f.file}:${f.line + 1}:${f.start + 1}  ${icon[f.severity]} ${f.code}  ${f.message}`);
   console.log(`
-${files.length} files checked ${online ? "against Flagsmith" : "offline (code-only rules; set FLAGSMITH_API_KEY and an environment for all 15)"} \xB7 ${counts.error} errors \xB7 ${counts.warning} warnings \xB7 ${counts.info + counts.hint} notes`);
+${files.length} files checked ${online ? "against Flagsmith" : "offline (code-only rules; set FLAGSMITH_API_KEY and an environment for all 16)"} \xB7 ${counts.error} errors \xB7 ${counts.warning} warnings \xB7 ${counts.info + counts.hint} notes`);
 }
 var threshold = failOn === "never" ? Infinity : RANK[failOn];
 process.exit(findings.some((f) => RANK[f.severity] >= threshold) ? 1 : 0);

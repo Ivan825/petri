@@ -84,7 +84,7 @@
 <p>The server has <strong>no tool that changes Flagsmith or code</strong>. An agent can check wiring and read experiments, but it can&#39;t start, stop, complete or roll out anything through it. Changes stay in the editor, where every Flagsmith write shows the exact request and every code change a diff before you approve it (<a href="../../docs/copilot/">Copilot</a>), or behind the ⛔ gates of the <a href="../../docs/agent-skill/">Agent Skill</a>.</p>
 <h2 id="tools"><a class="anchor" href="#tools" aria-hidden="true">#</a>Tools</h2>
 <h3 id="petri_check"><a class="anchor" href="#petri_check" aria-hidden="true">#</a><code>petri_check</code></h3>
-<p>Runs the 15 diagnostics on a repository and returns one line per finding.</p>
+<p>Runs the 16 diagnostics on a repository and returns one line per finding.</p>
 <div class="table-wrap"><table>
 <thead>
 <tr>
@@ -109,7 +109,7 @@
 <td>Flagsmith API URL (default: <code>flagsmith.json</code>, then Cloud)</td>
 </tr>
 </tbody></table></div>
-<p>Without credentials it runs the code-only rules (<code>PETRI007</code>, <code>PETRI008</code>, <code>PETRI012</code>, <code>PETRI014</code>, <code>PETRI015</code>, and <code>PETRI013</code> against a committed <code>petri.lock.json</code>); with them, all fifteen against live data.</p>
+<p>Without credentials it runs the code-only rules (<code>PETRI007</code>, <code>PETRI008</code>, <code>PETRI012</code>, <code>PETRI014</code>, <code>PETRI015</code>, <code>PETRI016</code>, and <code>PETRI013</code> against a committed <code>petri.lock.json</code>); with them, all sixteen against live data.</p>
 <h3 id="petri_experiments"><a class="anchor" href="#petri_experiments" aria-hidden="true">#</a><code>petri_experiments</code></h3>
 <p>Every experiment in the environment, as JSON: status, hypothesis, per-metric and per-arm results (lift, 95% interval, chance to win, expected loss), the sample-ratio check, and Petri&#39;s verdict with its reasons and the <code>variantId</code> to roll out. Needs a key and an environment (<a href="../../docs/configuration/">Configuration</a>).</p>
 <h3 id="petri_rule"><a class="anchor" href="#petri_rule" aria-hidden="true">#</a><code>petri_rule</code></h3>

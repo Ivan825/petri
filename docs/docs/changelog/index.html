@@ -83,6 +83,9 @@ follow <a href="https://semver.org/" rel="noopener">Semantic Versioning</a>.</p>
 <h2 id="unreleased"><a class="anchor" href="#unreleased" aria-hidden="true">#</a>Unreleased</h2>
 <h3 id="added"><a class="anchor" href="#added" aria-hidden="true">#</a>Added</h3>
 <ul>
+<li><strong>PETRI016</strong>: the installed Flagsmith SDK predates the experiment API
+(<code>@flagsmith/nodejs</code> &lt; 9.1.0, <code>@flagsmith/flagsmith</code> &lt; 12.1.0, or a legacy
+package), so nothing is recorded. Offline; points at <code>package.json</code>.</li>
 <li><strong>End-to-end CI on self-hosted Flagsmith</strong>: every push boots Flagsmith with
 experimentation, runs the bootstrap, creates the experiment, and runs
 <code>petri-check</code> live (clean, then a planted bug caught), plus lock, report and

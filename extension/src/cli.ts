@@ -6,7 +6,7 @@
 // events disabled (PETRI007), events never flushed (PETRI008) and self-hosted
 // SDKs sending events to Flagsmith Cloud (PETRI012). With FLAGSMITH_API_KEY and
 // an environment (flag or flagsmith.json) it loads the live flags, experiments,
-// metrics and results and runs all fifteen rules, exactly as the extension does.
+// metrics and results and runs all sixteen rules, exactly as the extension does.
 
 import { resolve } from "node:path";
 import { parseArgs } from "node:util";
@@ -53,7 +53,7 @@ Usage: petri-check [dir] [options]
   --fail-on LEVEL        error | warning | never (default: error)
 
 Without FLAGSMITH_API_KEY and an environment, only the code-only rules run
-(PETRI007, PETRI008, PETRI012, PETRI014, PETRI015, and PETRI013 against petri.lock.json). With them, all 15 run against live Flagsmith data.
+(PETRI007, PETRI008, PETRI012, PETRI014, PETRI015, PETRI016, and PETRI013 against petri.lock.json). With them, all 16 run against live Flagsmith data.
 Rules: https://github.com/Ivan825/petri/blob/main/docs/diagnostics.md`);
   process.exit(0);
 }
@@ -172,7 +172,7 @@ if (format === "json") {
 } else {
   const icon = { error: "✖", warning: "⚠", info: "ℹ", hint: "·" };
   for (const f of findings) console.log(`${f.file}:${f.line + 1}:${f.start + 1}  ${icon[f.severity]} ${f.code}  ${f.message}`);
-  console.log(`\n${files.length} files checked ${online ? "against Flagsmith" : "offline (code-only rules; set FLAGSMITH_API_KEY and an environment for all 15)"} · ${counts.error} errors · ${counts.warning} warnings · ${counts.info + counts.hint} notes`);
+  console.log(`\n${files.length} files checked ${online ? "against Flagsmith" : "offline (code-only rules; set FLAGSMITH_API_KEY and an environment for all 16)"} · ${counts.error} errors · ${counts.warning} warnings · ${counts.info + counts.hint} notes`);
 }
 
 const threshold = failOn === "never" ? Infinity : RANK[failOn];

@@ -44,6 +44,7 @@ export const CODES = {
   treatmentChanged: "PETRI013",
   identityMismatch: "PETRI014",
   freshIdentity: "PETRI015",
+  sdkTooOld: "PETRI016",
 } as const;
 
 export function activeExperimentFor(snap: Snapshot, featureName: string): Experiment | undefined {

@@ -21,6 +21,7 @@ Findings appear in the Problems panel with the source `Petri` and a code. Where 
 | [PETRI013](#petri013-treatment-changed-while-running) | error / warning | What a running experiment serves changed since `petri.lock.json` recorded it | Revert, or finish and restart |
 | [PETRI014](#petri014-conversion-tracked-under-a-different-identity) | warning | The conversion is tracked under a different identity than the exposure | Use the same id |
 | [PETRI015](#petri015-a-new-random-identity-on-every-call) | error | The flag is read with a new random id each call | Use a stable id |
+| [PETRI016](#petri016-flagsmith-sdk-too-old-for-experiments) | error | The installed Flagsmith SDK has no experiment API | Upgrade |
 
 Methods recognised: `getExperimentFlag`, `useExperiment`, `getValue`, `getFeatureValue`, `hasFeature`, `isFeatureEnabled`, `trackEvent` and their snake_case and PascalCase forms, across JavaScript, TypeScript, Python, Go, Ruby, Java, Kotlin, Swift, Dart, PHP, C#, Rust, Vue and Svelte files (`petri.include`).
 
@@ -149,6 +150,15 @@ await flagsmith.getExperimentFlag("checkout_cta", randomUUID());   // ✖ PETRI0
 ```
 
 A fresh `randomUUID()`, `uuid4()`, `nanoid()` or `Math.random()` per call makes every visit a new user. The same person is enrolled again and again, possibly in different arms, and their conversion can't be joined to their exposure. Keep a stable visitor id, for example in a cookie, as the demo shop does.
+
+### PETRI016: Flagsmith SDK too old for experiments
+
+The code calls `getExperimentFlag` / `trackEvent`, but the SDK in `package.json` predates them, so no exposure or event is ever sent. From the published packages:
+- `@flagsmith/nodejs` added the experiment API in **9.1.0**;
+- `@flagsmith/flagsmith` (browser and React) added it in **12.1.0**;
+- the legacy `flagsmith` and `flagsmith-nodejs` packages never had it.
+
+Petri prefers the version actually installed in `node_modules`, and otherwise uses the lowest version the range allows. The finding points at the dependency's line in `package.json`. It runs offline.
 
 ## Proposing a rule
 

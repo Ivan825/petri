@@ -8,6 +8,9 @@ follow [Semantic Versioning](https://semver.org/).
 
 ### Added
 
+- **PETRI016**: the installed Flagsmith SDK predates the experiment API
+  (`@flagsmith/nodejs` < 9.1.0, `@flagsmith/flagsmith` < 12.1.0, or a legacy
+  package), so nothing is recorded. Offline; points at `package.json`.
 - **End-to-end CI on self-hosted Flagsmith**: every push boots Flagsmith with
   experimentation, runs the bootstrap, creates the experiment, and runs
   `petri-check` live (clean, then a planted bug caught), plus lock, report and
