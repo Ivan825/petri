@@ -2,7 +2,7 @@
   "name": "petri",
   "displayName": "Petri — Experiments for Flagsmith",
   "description": "Run Flagsmith experiments where the code lives. Turn a selection into an experiment, catch broken measurement live, read honest results inline, then ship the winner and delete the losing code — with an AI copilot that asks before every change. Built for self-hosted Flagsmith.",
-  "version": "0.1.4",
+  "version": "0.1.5",
   "publisher": "ivan825",
   "license": "MIT",
   "icon": "media/icon.png",
