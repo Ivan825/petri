@@ -63,7 +63,7 @@ Flagsmith's Experiments API is new, and so is the hard part of it: an experiment
 - A variant without a key creates a **phantom arm** that splits off part of your traffic.
 - The experiment ends, and the losing branch lives in the code forever.
 
-Other Flagsmith editor tools show **flag state**. Petri runs **the experiment**. It puts all of that in the editor, next to the line that causes it. It **runs the experiment's whole lifecycle from the editor**: it wires the code, starts the experiment, catches broken measurement as you type, locks what each arm serves while it runs, judges the result by one conservative rule, ships the winner and deletes the losing code. Every step that changes something waits for your approval.
+Other Flagsmith editor tools show **flag state**. Petri runs **the experiment**. It puts all of that in the editor, next to the line that causes it. It **runs the experiment's whole lifecycle from the editor**: it wires the code, starts the experiment, catches broken measurement as you type, locks what each arm serves while it runs, judges the result by one conservative rule, ships the winner and deletes the losing code, then runs your tests and undoes the edit if they fail. Every step that changes something waits for your approval.
 
 ## What it does
 

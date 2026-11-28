@@ -75,7 +75,7 @@
     <p class="crumbs"><a href="../../docs/">docs</a> / use petri</p>
     <h1 class="doc-title">Experiment Copilot</h1>
     <p class="doc-summary">The Experiment Copilot: idea to running experiment to cleanup, with every change approved.</p>
-    <details class="toc-mobile"><summary>On this page</summary><ul><li class="d2"><a href="#you-approve-every-change">You approve every change</a></li><li class="d2"><a href="#ways-to-start-it">Ways to start it</a></li><li class="d2"><a href="#tools">Tools</a></li><li class="d2"><a href="#launch-gate">Launch gate</a></li><li class="d2"><a href="#approvals-are-code-and-tested">Approvals are code, and tested</a></li><li class="d2"><a href="#the-decision-rule">The decision rule</a></li><li class="d2"><a href="#model-and-key">Model and key</a></li><li class="d2"><a href="#what-it-sends">What it sends</a></li></ul></details>
+    <details class="toc-mobile"><summary>On this page</summary><ul><li class="d2"><a href="#you-approve-every-change">You approve every change</a></li><li class="d2"><a href="#ways-to-start-it">Ways to start it</a></li><li class="d2"><a href="#tools">Tools</a></li><li class="d2"><a href="#verified-edits">Verified edits</a></li><li class="d2"><a href="#launch-gate">Launch gate</a></li><li class="d2"><a href="#approvals-are-code-and-tested">Approvals are code, and tested</a></li><li class="d2"><a href="#the-decision-rule">The decision rule</a></li><li class="d2"><a href="#model-and-key">Model and key</a></li><li class="d2"><a href="#what-it-sends">What it sends</a></li></ul></details>
     <div class="doc" id="doc-body">
 <p>The copilot is an agent inside the Petri sidebar that takes an experiment from idea to cleanup:</p>
 <div class="code-block"><div class="code-label">text<button class="copy" type="button">copy</button></div><pre><code>idea / selection
@@ -188,6 +188,8 @@
 <td>Store events in the Flagsmith database for this environment</td>
 </tr>
 </tbody></table></div>
+<h2 id="verified-edits"><a class="anchor" href="#verified-edits" aria-hidden="true">#</a>Verified edits</h2>
+<p>After you approve a code edit, such as the copilot removing a losing branch, Petri proves the project still works. It runs the project&#39;s own checks (<code>petri.verifyCommand</code>, or <code>npm test</code> when the nearest <code>package.json</code> defines a test script). If they fail, <strong>Petri puts the file back exactly as it was</strong>, tells you, and gives the copilot the failing output so it fixes its proposal instead of claiming success.</p>
 <h2 id="launch-gate"><a class="anchor" href="#launch-gate" aria-hidden="true">#</a>Launch gate</h2>
 <p>Before Petri starts an experiment, from the tree, the results panel or the copilot, it runs the diagnostics over the workspace <strong>as if the experiment were already running</strong>: events going to Cloud, events disabled, case-mismatched events, reads that skip the exposure, missing identities, keyless variants, no event storage. If any would make it record wrong or no data, the approval says so, names each file and line, and the button reads <strong>Start anyway</strong>. A measurement bug is caught before a single user is enrolled, not a week later.</p>
 <h2 id="approvals-are-code-and-tested"><a class="anchor" href="#approvals-are-code-and-tested" aria-hidden="true">#</a>Approvals are code, and tested</h2>
@@ -225,7 +227,7 @@
       <a class="next" href="../../docs/cli/"><span>next →</span>CLI and CI</a>
     </nav>
   </article>
-  <aside class="docs-toc"><nav class="sticky" aria-label="On this page"><p>On this page</p><ul><li class="d2"><a href="#you-approve-every-change">You approve every change</a></li><li class="d2"><a href="#ways-to-start-it">Ways to start it</a></li><li class="d2"><a href="#tools">Tools</a></li><li class="d2"><a href="#launch-gate">Launch gate</a></li><li class="d2"><a href="#approvals-are-code-and-tested">Approvals are code, and tested</a></li><li class="d2"><a href="#the-decision-rule">The decision rule</a></li><li class="d2"><a href="#model-and-key">Model and key</a></li><li class="d2"><a href="#what-it-sends">What it sends</a></li></ul></nav></aside>
+  <aside class="docs-toc"><nav class="sticky" aria-label="On this page"><p>On this page</p><ul><li class="d2"><a href="#you-approve-every-change">You approve every change</a></li><li class="d2"><a href="#ways-to-start-it">Ways to start it</a></li><li class="d2"><a href="#tools">Tools</a></li><li class="d2"><a href="#verified-edits">Verified edits</a></li><li class="d2"><a href="#launch-gate">Launch gate</a></li><li class="d2"><a href="#approvals-are-code-and-tested">Approvals are code, and tested</a></li><li class="d2"><a href="#the-decision-rule">The decision rule</a></li><li class="d2"><a href="#model-and-key">Model and key</a></li><li class="d2"><a href="#what-it-sends">What it sends</a></li></ul></nav></aside>
 </div>
 </main>
 

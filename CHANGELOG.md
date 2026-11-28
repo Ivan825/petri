@@ -8,6 +8,9 @@ follow [Semantic Versioning](https://semver.org/).
 
 ### Added
 
+- **Verified edits**: after an approved copilot edit (such as removing the
+  losing code), Petri runs the project's tests (`petri.verifyCommand` or
+  `npm test`) and restores the file if they fail.
 - **Petri Watch**: reads running experiments' hourly per-arm timelines and
   alerts when an arm stops converting or enrolling, enrolment stops, or the
   split breaks (Poisson and chi-square tests, complete hours only), blaming

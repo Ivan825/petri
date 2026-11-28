@@ -5,6 +5,7 @@ import type { Operations } from "../operations";
 import { scan } from "../scanner";
 import type { Store } from "../store";
 import { featureOf } from "../api";
+import { verifyCommand, runVerify } from "../verify";
 
 type Tool = Anthropic.Beta.BetaTool;
 
@@ -182,10 +183,13 @@ export class ToolBox {
       }
       case "propose_code_edit": {
         const uri = this.resolve(s("path"));
+        const before = await vscode.workspace.fs.readFile(uri).then((b) => b, () => null);
         const ok = await this.approvals.approveEdit({ actor: "copilot", title: `Edit ${s("path")}`, uri, newText: s("new_content"), why: s("summary") });
         if (!ok) return "The user rejected this edit. Ask what they'd like changed before trying again.";
+        // Prove the project still works with the edit; undo it if not.
+        const verified = await this.verifyAfterEdit(uri, before);
         await this.store.scanWorkspaceEvents();
-        return `Applied the edit to ${s("path")}.`;
+        return verified ? `Applied the edit to ${s("path")}. ${verified}` : `Applied the edit to ${s("path")}.`;
       }
       case "enable_event_storage":
         await this.ops.enableWarehouse("copilot");
@@ -193,6 +197,29 @@ export class ToolBox {
       default:
         throw new Error(`Unknown tool ${name}`);
     }
+  }
+
+  /** Runs the project's own checks after an edit; on failure restores the file. Returns a note for the copilot, or "" if there is nothing to run. */
+  private async verifyAfterEdit(uri: vscode.Uri, before: Uint8Array | null): Promise<string> {
+    const root = vscode.workspace.workspaceFolders?.[0]?.uri;
+    if (!root) return "";
+    // The nearest package.json between the file and the workspace root.
+    let dir = vscode.Uri.joinPath(uri, "..");
+    let pkg: string | null = null;
+    for (let i = 0; i < 10; i++) {
+      pkg = await vscode.workspace.fs.readFile(vscode.Uri.joinPath(dir, "package.json")).then((b) => new TextDecoder().decode(b), () => null);
+      if (pkg || dir.path === root.path || dir.path.length <= root.path.length) break;
+      dir = vscode.Uri.joinPath(dir, "..");
+    }
+    const cmd = verifyCommand(pkg, vscode.workspace.getConfiguration("petri").get<string>("verifyCommand"));
+    if (!cmd) return "No test command to verify with (set petri.verifyCommand to add one).";
+    const cwd = pkg ? dir.fsPath : root.fsPath;
+    const result = await vscode.window.withProgress({ location: vscode.ProgressLocation.Notification, title: `Petri: verifying the edit (${cmd})…` }, async () => runVerify(cmd, cwd));
+    if (result.ok) return `Verified: \`${cmd}\` passes with the edit.`;
+    if (before) await vscode.workspace.fs.writeFile(uri, before);
+    else await vscode.workspace.fs.delete(uri).then(undefined, () => undefined);
+    void vscode.window.showWarningMessage(`Petri reverted the edit to ${vscode.workspace.asRelativePath(uri)}: \`${cmd}\` failed with it.`);
+    return `BUT \`${cmd}\` failed with the edit, so Petri reverted the file. Output:\n${result.tail}\nFix the proposal and try again; don't claim the change was made.`;
   }
 
   private resolve(path: string): vscode.Uri {

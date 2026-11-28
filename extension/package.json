@@ -259,6 +259,11 @@
           "default": "claude-opus-5-5",
           "description": "Claude model used by the Experiment Copilot"
         },
+        "petri.verifyCommand": {
+          "type": "string",
+          "default": "",
+          "markdownDescription": "Command run after the copilot edits code, to prove the project still works; the edit is reverted if it fails. Empty: `npm test` when the nearest `package.json` defines a test script."
+        },
         "petri.autoRefreshSeconds": {
           "type": "number",
           "default": 60,

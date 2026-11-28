@@ -3,6 +3,12 @@
   "private": true,
   "type": "module",
   "description": "Demo shop for Petri: a checkout page whose buy button is an experiment",
-  "scripts": { "start": "node server.mjs", "simulate": "node simulate.mjs" },
-  "dependencies": { "@flagsmith/nodejs": "^9.1.0" }
+  "scripts": {
+    "start": "node server.mjs",
+    "simulate": "node simulate.mjs",
+    "test": "node --check server.mjs && node --check simulate.mjs && node --check report.mjs"
+  },
+  "dependencies": {
+    "@flagsmith/nodejs": "^9.1.0"
+  }
 }

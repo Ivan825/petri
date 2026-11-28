@@ -50,6 +50,10 @@ The one exception is asking Flagsmith to recompute results, which changes nothin
 | `propose_code_edit` | approval (diff) | New contents for one file |
 | `enable_event_storage` | approval | Store events in the Flagsmith database for this environment |
 
+## Verified edits
+
+After you approve a code edit, such as the copilot removing a losing branch, Petri proves the project still works. It runs the project's own checks (`petri.verifyCommand`, or `npm test` when the nearest `package.json` defines a test script). If they fail, **Petri puts the file back exactly as it was**, tells you, and gives the copilot the failing output so it fixes its proposal instead of claiming success.
+
 ## Launch gate
 
 Before Petri starts an experiment, from the tree, the results panel or the copilot, it runs the diagnostics over the workspace **as if the experiment were already running**: events going to Cloud, events disabled, case-mismatched events, reads that skip the exposure, missing identities, keyless variants, no event storage. If any would make it record wrong or no data, the approval says so, names each file and line, and the button reads **Start anyway**. A measurement bug is caught before a single user is enrolled, not a week later.
