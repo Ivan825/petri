@@ -1,0 +1,296 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Petri playground: Flagsmith experiment checks in your browser</title>
+<meta name="description" content="Paste Flagsmith SDK code and see the experiment bugs Petri catches: all 12 diagnostics and the decision rule, running in your browser. No install, no account.">
+<link rel="icon" href="playground/logo-dark.svg">
+<style>
+  :root{
+    --bg:#fafafa; --panel:#ffffff; --ink:#18181b; --muted:#52525b; --faint:#a1a1aa; --line:#e4e4e7; --code:#f4f4f5;
+    --accent:#7c3aed; --accent-soft:#ede9fe; --teal:#0d9488; --teal-soft:#ccfbf1;
+    --err:#dc2626; --err-soft:#fee2e2; --warn:#b45309; --warn-soft:#fef3c7; --info:#2563eb; --info-soft:#dbeafe;
+  }
+  @media (prefers-color-scheme: dark){
+    :root{
+      --bg:#09090b; --panel:#18181b; --ink:#f4f4f5; --muted:#a1a1aa; --faint:#71717a; --line:#27272a; --code:#111113;
+      --accent:#a78bfa; --accent-soft:#2e1065; --teal:#2dd4bf; --teal-soft:#042f2e;
+      --err:#f87171; --err-soft:#450a0a; --warn:#fbbf24; --warn-soft:#451a03; --info:#60a5fa; --info-soft:#172554;
+    }
+  }
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif}
+  a{color:var(--accent)}
+  header{max-width:1240px;margin:0 auto;padding:28px 24px 8px;display:flex;gap:20px;align-items:center;flex-wrap:wrap}
+  header img{height:44px}
+  header .logo-light{display:none}
+  @media (prefers-color-scheme: light){ header .logo-dark{display:none} header .logo-light{display:block} }
+  header h1{font-size:22px;margin:0;font-weight:650;letter-spacing:-.01em}
+  header p{margin:2px 0 0;color:var(--muted)}
+  header nav{margin-left:auto;display:flex;gap:10px;flex-wrap:wrap}
+  .btn{display:inline-flex;align-items:center;gap:6px;padding:8px 14px;border-radius:9px;border:1px solid var(--line);background:var(--panel);color:var(--ink);text-decoration:none;font:inherit;font-size:14px;cursor:pointer}
+  .btn.primary{background:var(--accent);border-color:var(--accent);color:#fff}
+  @media (prefers-color-scheme: dark){ .btn.primary{color:#18181b} }
+  main{max-width:1240px;margin:0 auto;padding:12px 24px 40px;display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:20px;align-items:start}
+  @media (max-width:900px){ main{grid-template-columns:1fr} }
+  section{background:var(--panel);border:1px solid var(--line);border-radius:14px;overflow:hidden}
+  section h2{font-size:13px;text-transform:uppercase;letter-spacing:.06em;color:var(--muted);margin:0;padding:12px 16px;border-bottom:1px solid var(--line);font-weight:600;display:flex;align-items:center;gap:8px}
+  .presets{display:flex;gap:6px;flex-wrap:wrap;padding:10px 12px;border-bottom:1px solid var(--line)}
+  .presets button{font:inherit;font-size:13px;padding:5px 10px;border-radius:999px;border:1px solid var(--line);background:transparent;color:var(--muted);cursor:pointer}
+  .presets button[aria-pressed="true"]{background:var(--accent-soft);border-color:var(--accent);color:var(--ink)}
+  .editor{display:grid;grid-template-columns:auto 1fr;background:var(--code);font:13px/20px ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;max-height:560px;overflow:auto}
+  .gutter{padding:12px 0;text-align:right;color:var(--faint);user-select:none;min-width:44px}
+  .gutter div{padding:0 10px 0 8px;height:20px;position:relative}
+  .gutter div.error{color:var(--err);font-weight:700}
+  .gutter div.warning{color:var(--warn);font-weight:700}
+  .gutter div.info,.gutter div.hint{color:var(--info);font-weight:700}
+  .gutter div.error::before,.gutter div.warning::before,.gutter div.info::before,.gutter div.hint::before{content:"";position:absolute;left:0;top:4px;width:3px;height:12px;border-radius:2px;background:currentColor}
+  textarea{border:0;outline:0;resize:none;background:transparent;color:var(--ink);font:inherit;padding:12px 12px 12px 4px;white-space:pre;overflow-x:auto;overflow-y:hidden;min-height:420px;tab-size:2;width:100%}
+  .findings{list-style:none;margin:0;padding:0}
+  .findings li{padding:12px 16px;border-bottom:1px solid var(--line);display:grid;grid-template-columns:auto 1fr;gap:4px 10px}
+  .findings li:last-child{border-bottom:0}
+  .sev{font:600 11px/1 ui-monospace,Menlo,monospace;padding:4px 6px;border-radius:5px;align-self:start;margin-top:2px}
+  .sev.error{background:var(--err-soft);color:var(--err)} .sev.warning{background:var(--warn-soft);color:var(--warn)} .sev.info,.sev.hint{background:var(--info-soft);color:var(--info)}
+  .findings .head{font-weight:600}
+  .findings .head a{color:inherit;text-decoration-color:var(--faint)}
+  .findings .msg{grid-column:2;color:var(--muted);font-size:14px}
+  .findings .fix{grid-column:2;font-size:13px;color:var(--teal)}
+  .empty{padding:18px 16px;color:var(--muted)}
+  .empty b{color:var(--teal)}
+  .world{display:grid;grid-template-columns:1fr 1fr;gap:2px 14px;padding:10px 16px 14px}
+  .world label{display:flex;gap:8px;align-items:flex-start;font-size:14px;cursor:pointer;padding:4px 0}
+  .world input{accent-color:var(--accent);margin-top:4px}
+  .world small{display:block;color:var(--faint);font-size:12px}
+  .right{display:flex;flex-direction:column;gap:20px}
+  table{border-collapse:collapse;width:100%;font-size:13.5px}
+  th,td{padding:7px 12px;text-align:right;border-bottom:1px solid var(--line);font-variant-numeric:tabular-nums}
+  th:first-child,td:first-child{text-align:left}
+  th{color:var(--muted);font-weight:500;font-size:12px}
+  .verdicts{display:grid;grid-template-columns:1fr 1fr;gap:10px;padding:14px 16px}
+  .verdict{border-radius:10px;padding:10px 12px;font-size:14px}
+  .verdict b{display:block;font-size:12px;text-transform:uppercase;letter-spacing:.05em;margin-bottom:3px}
+  .verdict.flagsmith{background:var(--code);color:var(--muted)}
+  .verdict.petri{background:var(--accent-soft)}
+  .verdict.petri.investigate{background:var(--err-soft)}
+  .reasons{padding:0 16px 14px;margin:0;color:var(--muted);font-size:13px}
+  .reasons li{margin:3px 0}
+  .count{margin-left:auto;font-weight:600;text-transform:none;letter-spacing:0;color:var(--ink)}
+  footer{max-width:1240px;margin:0 auto;padding:0 24px 40px;color:var(--muted);font-size:14px}
+  footer code{background:var(--code);padding:2px 6px;border-radius:5px;font-size:13px;word-break:break-all}
+  .install{display:flex;gap:16px;flex-wrap:wrap;margin:8px 0 16px}
+  .install div{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:10px 14px;flex:1;min-width:240px}
+  .install b{display:block;color:var(--ink);font-size:13px;margin-bottom:4px}
+</style>
+</head>
+<body>
+<header>
+  <img class="logo-dark" src="playground/logo-dark.svg" alt="Petri">
+  <img class="logo-light" src="playground/logo-light.svg" alt="Petri">
+  <div>
+    <h1>Playground: find the bugs that quietly wreck Flagsmith experiments</h1>
+    <p>Paste SDK code. Petri's 12 diagnostics and its decision rule run right here in your browser, the same code as the VS Code extension. No install, no account, nothing leaves the page.</p>
+  </div>
+  <nav>
+    <a class="btn primary" href="https://github.com/Ivan825/petri#install">Install Petri</a>
+    <a class="btn" href="https://github.com/Ivan825/petri">GitHub</a>
+  </nav>
+</header>
+
+<main>
+  <section aria-label="Code">
+    <h2>Your code <span class="count" id="where"></span></h2>
+    <div class="presets" role="group" aria-label="Examples" id="presets"></div>
+    <div class="editor" id="editor">
+      <div class="gutter" id="gutter" aria-hidden="true"></div>
+      <textarea id="code" spellcheck="false" autocapitalize="off" autocomplete="off" aria-label="Flagsmith SDK code"></textarea>
+    </div>
+  </section>
+
+  <div class="right">
+    <section aria-label="Findings">
+      <h2>What Petri finds <span class="count" id="count"></span></h2>
+      <ul class="findings" id="findings"></ul>
+    </section>
+
+    <section aria-label="Flagsmith project">
+      <h2>The Flagsmith project it checks against</h2>
+      <div class="world" id="world"></div>
+    </section>
+
+    <section aria-label="Results and verdict">
+      <h2>Results and the decision rule</h2>
+      <table id="arms"></table>
+      <div class="verdicts">
+        <div class="verdict flagsmith"><b>Flagsmith's dashboard says</b><span id="banner"></span></div>
+        <div class="verdict petri" id="petriVerdict"><b>Petri's rule says</b><span id="verdict"></span></div>
+      </div>
+      <ul class="reasons" id="reasons"></ul>
+      <p class="reasons" style="padding-top:0">Try <i>Traffic split went wrong</i>: Flagsmith's banner still says "confirmed", but the comparison is no longer fair, and Petri refuses to ship.</p>
+    </section>
+  </div>
+</main>
+
+<footer>
+  <div class="install">
+    <div><b>VS Code</b><code>curl -fsSL -o petri.vsix https://github.com/Ivan825/petri/releases/latest/download/petri.vsix && code --install-extension petri.vsix</code></div>
+    <div><b>Cursor, VSCodium, Windsurf</b>Search <b style="display:inline">Petri</b> in Extensions (<a href="https://open-vsx.org/extension/ivan825/petri">Open VSX</a>)</div>
+    <div><b>Terminal and CI</b><code>npx petri-check .</code> or <code>uses: Ivan825/petri@v0.1.1</code></div>
+  </div>
+  In the editor, Petri also runs the experiment: start, pause and complete it, read results above each flag, and let an approval-gated copilot set it up and delete the losing code. The results here are the real Petri Coffee experiment on self-hosted Flagsmith (28 Nov 2026, 2,028 shoppers). <a href="https://github.com/Ivan825/petri/blob/main/docs/experiment.md">Read the write-up</a>.
+</footer>
+
+<script src="playground/petri-rules.js"></script>
+<script>
+const DOCS = "https://github.com/Ivan825/petri/blob/main/docs/diagnostics.md#";
+const ANCHORS = {"PETRI001":"petri001-unknown-flag","PETRI002":"petri002-event-doesnt-match-a-metric","PETRI003":"petri003-metric-never-tracked","PETRI004":"petri004-variant-without-a-key","PETRI005":"petri005-read-without-exposure","PETRI006":"petri006-no-identity","PETRI007":"petri007-events-disabled","PETRI008":"petri008-events-never-flushed","PETRI009":"petri009-phantom-arm","PETRI010":"petri010-decided-flag","PETRI011":"petri011-no-event-storage","PETRI012":"petri012-self-hosted-events-sent-to-cloud"};
+
+const PRESETS = [
+  { name: "Self-hosted shop (the silent one)", code:
+`// server.mjs: flags work, so nobody notices the experiment gets no data.
+import { Flagsmith } from "@flagsmith/nodejs";
+
+const flagsmith = new Flagsmith({
+  environmentKey: process.env.FLAGSMITH_ENVIRONMENT_KEY,
+  apiUrl: "https://flags.internal.example.com/api/v1/",
+  enableEvents: true,
+});
+
+export async function buyButton(shopperId) {
+  const flag = await flagsmith.getExperimentFlag("checkout_cta", shopperId);
+  return flag.value ?? "Buy now";
+}
+
+export function checkout(shopperId, qty) {
+  flagsmith.trackEvent("checkout_completed", { identifier: shopperId });
+  flagsmith.trackEvent("order_value", { identifier: shopperId, value: 499 * qty });
+}
+
+process.on("SIGTERM", () => flagsmith.close());
+` },
+  { name: "Browser checkout", code:
+`// checkout.js in the browser
+import flagsmith from "flagsmith";
+
+flagsmith.init({ environmentID: "<environment key>" });
+
+export function renderCheckout(button) {
+  const label = flagsmith.getValue("checkout_cta");
+  button.textContent = label ?? "Buy now";
+  button.onclick = () => flagsmith.trackEvent("Checkout_Completed");
+  if (flagsmith.hasFeature("express_chekout")) showExpressPay();
+}
+` },
+  { name: "Server, no identity", code:
+`// api.js: Express handler on the Node server SDK
+import { Flagsmith } from "@flagsmith/nodejs";
+
+const flagsmith = new Flagsmith({
+  environmentKey: process.env.FLAGSMITH_ENVIRONMENT_KEY,
+  enableEvents: true,
+  eventProcessorConfig: { eventsApiUrl: "https://flags.internal.example.com/api/" },
+});
+
+app.get("/product", async (req, res) => {
+  const flag = await flagsmith.getExperimentFlag("checkout_cta");
+  res.render("product", { cta: flag.value });
+});
+
+app.post("/checkout", (req, res) => {
+  flagsmith.trackEvent("checkout_completed", { identifier: req.user.id });
+  res.sendStatus(204);
+});
+` },
+  { name: "Fixed (what Petri ships)", code:
+`// server.mjs: the shop after Petri's fixes
+import { Flagsmith } from "@flagsmith/nodejs";
+
+const API = process.env.FLAGSMITH_API_URL;
+const flagsmith = new Flagsmith({
+  environmentKey: process.env.FLAGSMITH_ENVIRONMENT_KEY,
+  apiUrl: API,
+  enableEvents: true,
+  // Self-hosted: send events to our own Flagsmith, not Flagsmith Cloud.
+  eventProcessorConfig: { eventsApiUrl: API.replace(/v1\\/?$/, "") },
+});
+
+export async function buyButton(shopperId) {
+  const flag = await flagsmith.getExperimentFlag("checkout_cta", shopperId);
+  return flag.value ?? "Buy now";
+}
+
+export function checkout(shopperId, qty) {
+  flagsmith.trackEvent("checkout_completed", { identifier: shopperId });
+  flagsmith.trackEvent("order_value", { identifier: shopperId, value: 499 * qty });
+}
+
+process.on("SIGTERM", () => flagsmith.close());
+` },
+];
+
+const WORLD = [
+  ["selfHosted", "Self-hosted Flagsmith", "your own server, not Cloud"],
+  ["warehouse", "Event storage connected", "off: events are rejected (404)"],
+  ["variantKeys", "Variants have keys", "off: exposures can't be matched"],
+  ["phantomArm", "An exposure sent the label, not the key", "a phantom arm in the results"],
+  ["skewedSplit", "Traffic split went wrong", "760 / 598 / 670 on a 33/33/33 split"],
+  ["finished", "Experiment finished", "free_shipping shipped; the rest is dead code"],
+];
+
+const $ = (id) => document.getElementById(id);
+const code = $("code"), gutter = $("gutter");
+const world = { ...Petri.defaultWorld };
+let active = 0;
+
+function esc(s){ return s.replace(/[&<>"]/g, (c) => ({ "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;" }[c])); }
+
+function renderPresets(){
+  $("presets").innerHTML = PRESETS.map((p, i) => `<button type="button" data-i="${i}" aria-pressed="${i === active}">${esc(p.name)}</button>`).join("");
+}
+function renderWorld(){
+  $("world").innerHTML = WORLD.map(([k, label, hint]) => `<label><input type="checkbox" data-k="${k}" ${world[k] ? "checked" : ""}><span>${label}<small>${hint}</small></span></label>`).join("");
+}
+
+function run(){
+  const r = Petri.check(code.value, world);
+  const lines = code.value.split("\n");
+  const worst = {};
+  const rank = { error: 3, warning: 2, info: 1, hint: 1 };
+  for (const f of r.findings) if (!worst[f.line] || rank[f.severity] > rank[worst[f.line]]) worst[f.line] = f.severity;
+  gutter.innerHTML = lines.map((_, i) => `<div class="${worst[i] ?? ""}">${i + 1}</div>`).join("");
+  code.style.height = (lines.length * 20 + 24) + "px";
+  const sev = { error: 0, warning: 0, other: 0 };
+  for (const f of r.findings) f.severity === "error" ? sev.error++ : f.severity === "warning" ? sev.warning++ : sev.other++;
+  const n = (k, w) => `${k} ${w}${k === 1 ? "" : "s"}`;
+  $("count").textContent = r.findings.length ? [n(sev.error, "error"), n(sev.warning, "warning"), sev.other ? n(sev.other, "note") : ""].filter(Boolean).join(" · ") : "";
+  $("where").textContent = `${r.refs.length} Flagsmith calls found`;
+  $("findings").innerHTML = r.findings.length
+    ? r.findings.map((f) => `<li><span class="sev ${f.severity}">${f.code}</span><span class="head"><a href="${DOCS}${ANCHORS[f.code] ?? ""}" target="_blank" rel="noopener">Line ${f.line + 1}</a></span><span class="msg">${esc(f.message)}</span>${f.fix ? `<span class="fix">Quick fix in the editor: ${esc(f.fix.title)}</span>` : ""}</li>`).join("")
+    : `<li class="empty">${r.refs.length ? "<b>No problems.</b> This experiment's wiring is sound. Try a toggle below to break the Flagsmith side." : "No Flagsmith SDK calls found yet. Pick an example above or paste your own."}</li>`;
+  $("arms").innerHTML = `<tr><th>arm</th><th>shoppers</th><th>converted</th><th>lift</th><th>95% interval</th><th>chance to win</th></tr>` +
+    r.arms.map((a) => `<tr><td>${esc(a.key)}</td><td>${a.n.toLocaleString("en-IN")}</td><td>${a.rate}</td><td>${a.lift}</td><td>${a.ci}</td><td>${a.chance}</td></tr>`).join("");
+  $("banner").textContent = world.finished ? "Completed: free_shipping rolled out." : r.flagsmithBanner + " Sample-ratio p-value: not reported.";
+  const v = r.verdict;
+  const label = { ship: `Ship ${v.variantKey}`, keep_control: "Keep control", keep_running: "Keep running", investigate: "Don't trust this yet: investigate" }[v.verdict];
+  $("verdict").textContent = world.finished ? "Finished. The losing code paths are dead code (PETRI010)." : label;
+  $("petriVerdict").className = "verdict petri " + v.verdict;
+  const srm = r.srm.p === null ? "Sample-ratio check: not enough matched exposures." : `Sample-ratio check: p = ${r.srm.p < 0.001 ? r.srm.p.toExponential(1) : r.srm.p.toFixed(3)} (${r.srm.source === "petri" ? "Petri's own chi-square; Flagsmith reports none while an experiment runs, Flagsmith#9128" : "Flagsmith"}).`;
+  $("reasons").innerHTML = [srm, ...v.reasons].map((x) => `<li>${esc(x)}</li>`).join("");
+}
+
+$("presets").addEventListener("click", (e) => {
+  const b = e.target.closest("button"); if (!b) return;
+  active = Number(b.dataset.i); code.value = PRESETS[active].code; renderPresets(); run();
+});
+$("world").addEventListener("change", (e) => { world[e.target.dataset.k] = e.target.checked; run(); });
+code.addEventListener("input", () => { active = -1; renderPresets(); run(); });
+code.addEventListener("keydown", (e) => {
+  if (e.key === "Tab") { e.preventDefault(); const s = code.selectionStart; code.setRangeText("  ", s, code.selectionEnd, "end"); run(); }
+});
+$("editor").addEventListener("click", () => code.focus());
+
+code.value = PRESETS[0].code;
+renderPresets(); renderWorld(); run();
+</script>
+</body>
+</html>
