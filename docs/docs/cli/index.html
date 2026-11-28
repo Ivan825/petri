@@ -75,10 +75,60 @@
     <p class="crumbs"><a href="../../docs/">docs</a> / automate</p>
     <h1 class="doc-title">CLI and CI</h1>
     <p class="doc-summary">petri-check in the terminal and in CI: modes, flags, output formats and the GitHub Action.</p>
-    <details class="toc-mobile"><summary>On this page</summary><ul><li class="d2"><a href="#two-modes">Two modes</a></li><li class="d2"><a href="#options">Options</a></li><li class="d3"><a href="#--format-brief">--format brief</a></li><li class="d2"><a href="#reading-experiments-petri-check-experiments">Reading experiments: petri-check experiments</a></li><li class="d2"><a href="#github-action">GitHub Action</a></li><li class="d2"><a href="#decision-record-petri-check-report">Decision record: petri-check report</a></li><li class="d2"><a href="#prove-it-before-launch-petri-check-rehearse">Prove it before launch: petri-check rehearse</a></li></ul></details>
+    <details class="toc-mobile"><summary>On this page</summary><ul><li class="d2"><a href="#commands">Commands</a></li><li class="d2"><a href="#two-modes">Two modes</a></li><li class="d2"><a href="#options">Options</a></li><li class="d3"><a href="#--format-brief">--format brief</a></li><li class="d2"><a href="#reading-experiments-petri-check-experiments">Reading experiments: petri-check experiments</a></li><li class="d2"><a href="#github-action">GitHub Action</a></li><li class="d2"><a href="#treatment-lock-petri-check-lock">Treatment lock: petri-check lock</a></li><li class="d2"><a href="#decision-record-petri-check-report">Decision record: petri-check report</a></li><li class="d2"><a href="#prove-it-before-launch-petri-check-rehearse">Prove it before launch: petri-check rehearse</a></li></ul></details>
     <div class="doc" id="doc-body">
 <p><code>petri-check</code> runs Petri&#39;s diagnostics without an editor: in a terminal, in CI, or for an agent. It is the same rule engine as the extension, bundled into one file with no dependencies.</p>
 <div class="code-block"><div class="code-label">sh<button class="copy" type="button">copy</button></div><pre><code>npx petri-check .</code></pre></div>
+<h2 id="commands"><a class="anchor" href="#commands" aria-hidden="true">#</a>Commands</h2>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Command</th>
+<th>What it does</th>
+<th>Details</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><code>petri-check [dir]</code></td>
+<td>The diagnostics on a repository (offline or connected)</td>
+<td><a href="#two-modes">below</a></td>
+</tr>
+<tr>
+<td><code>petri-check experiments [dir]</code></td>
+<td>Every experiment, one line each, with Petri&#39;s verdict</td>
+<td><a href="#reading-experiments-petri-check-experiments">below</a></td>
+</tr>
+<tr>
+<td><code>petri-check lock [dir]</code></td>
+<td>Records running experiments in <code>petri.lock.json</code> (treatment lock), optionally with a pre-registered stop</td>
+<td><a href="#treatment-lock-petri-check-lock">below</a></td>
+</tr>
+<tr>
+<td><code>petri-check watch [dir] [--refresh]</code></td>
+<td>Alerts (exit 1) when a running experiment&#39;s measurement broke, and blames the commit</td>
+<td><a href="../../docs/watch/">Watch</a></td>
+</tr>
+<tr>
+<td><code>petri-check report [id] [dir]</code></td>
+<td>A Markdown decision record with the health scorecard</td>
+<td><a href="#decision-record-petri-check-report">below</a></td>
+</tr>
+<tr>
+<td><code>petri-check rehearse [dir] --url …</code></td>
+<td>Real visitors through your app, then a recount of what Flagsmith stored (development environments only)</td>
+<td><a href="#prove-it-before-launch-petri-check-rehearse">below</a></td>
+</tr>
+<tr>
+<td><code>petri-check apply [dir] [--dry-run]</code></td>
+<td>Applies <code>petri.plan.json</code>: experiments as pull requests, including staged <code>ramp</code> rollouts</td>
+<td><a href="../../docs/gitops/">Pull requests</a></td>
+</tr>
+<tr>
+<td><code>petri-check mcp</code></td>
+<td>MCP server for coding agents</td>
+<td><a href="../../docs/mcp/">MCP</a></td>
+</tr>
+</tbody></table></div>
 <h2 id="two-modes"><a class="anchor" href="#two-modes" aria-hidden="true">#</a>Two modes</h2>
 <p><strong>Offline</strong> (no Flagsmith key): only the rules that need nothing but the code run.</p>
 <div class="table-wrap"><table>
@@ -99,6 +149,38 @@
 <tr>
 <td><code>PETRI012</code></td>
 <td>A self-hosted SDK sends its events to Flagsmith Cloud because <code>eventsApiUrl</code> isn&#39;t set</td>
+</tr>
+<tr>
+<td><code>PETRI013</code></td>
+<td>A running experiment&#39;s code path changed since it started (needs a committed <code>petri.lock.json</code>)</td>
+</tr>
+<tr>
+<td><code>PETRI014</code></td>
+<td>The flag is read with one identity and the conversion tracked with another</td>
+</tr>
+<tr>
+<td><code>PETRI015</code></td>
+<td>A random identity per request, so nobody keeps their variant</td>
+</tr>
+<tr>
+<td><code>PETRI016</code></td>
+<td>An SDK version without the experiment API (<code>package.json</code>)</td>
+</tr>
+<tr>
+<td><code>PETRI017</code></td>
+<td>The variant is rendered into a cached or static response</td>
+</tr>
+<tr>
+<td><code>PETRI018</code></td>
+<td>A browser conversion is lost because the page navigates away before the flush</td>
+</tr>
+<tr>
+<td><code>PETRI019</code></td>
+<td>Python <code>max_buffer_items=1</code> sends one request per event</td>
+</tr>
+<tr>
+<td><code>PETRI020</code></td>
+<td>The file&#39;s language has no Flagsmith SDK that sends experiment events</td>
 </tr>
 </tbody></table></div>
 <p>A file counts as self-hosted when you pass <code>--self-hosted</code>, when <code>flagsmith.json</code> points at a non-Cloud URL, or when the SDK is created with a literal non-Cloud <code>apiUrl</code>.</p>
@@ -206,6 +288,10 @@ jobs:
 </tbody></table></div>
 <p>Findings appear as annotations on the pull request&#39;s changed lines. A real run: <a href="https://github.com/Ivan825/petri/pull/1" rel="noopener">PR #1</a> removes <code>eventsApiUrl</code> from the demo shop, and the check fails with <code>PETRI012</code> on the line that creates the client.</p>
 <p>The Action runs the committed bundle <code>action/petri-check.mjs</code> on Node 24, so it installs nothing.</p>
+<h2 id="treatment-lock-petri-check-lock"><a class="anchor" href="#treatment-lock-petri-check-lock" aria-hidden="true">#</a>Treatment lock: <code>petri-check lock</code></h2>
+<p>Writes <code>petri.lock.json</code> for every running experiment: its variants, split and metrics, and a fingerprint of each code path that serves the flag. Commit it, and <code>PETRI013</code> then fails any change to those paths, offline, in the editor and in CI. Optionally pre-register when to decide:</p>
+<div class="code-block"><div class="code-label">sh<button class="copy" type="button">copy</button></div><pre><code>npx petri-check lock . --stop-at 2026-11-29T13:00+05:30   # or --stop-n 3600, or --mde 20% (sample size from your baseline)</code></pre></div>
+<p>A SHIP verdict before the planned stop is marked provisional. Completing the experiment releases the lock and keeps the decision and its evidence. <a href="../../docs/diagnostics/#petri013-treatment-changed-while-running">Details →</a></p>
 <h2 id="decision-record-petri-check-report"><a class="anchor" href="#decision-record-petri-check-report" aria-hidden="true">#</a>Decision record: <code>petri-check report</code></h2>
 <div class="code-block"><div class="code-label">sh<button class="copy" type="button">copy</button></div><pre><code>npx petri-check report 2 .        # experiment #2; without an id, the running one</code></pre></div>
 <p>Prints a Markdown record of one experiment:</p>
@@ -235,7 +321,7 @@ Measurement is broken: fix it before real users arrive.</code></pre></div>
       <a class="next" href="../../docs/mcp/"><span>next →</span>MCP server</a>
     </nav>
   </article>
-  <aside class="docs-toc"><nav class="sticky" aria-label="On this page"><p>On this page</p><ul><li class="d2"><a href="#two-modes">Two modes</a></li><li class="d2"><a href="#options">Options</a></li><li class="d3"><a href="#--format-brief">--format brief</a></li><li class="d2"><a href="#reading-experiments-petri-check-experiments">Reading experiments: petri-check experiments</a></li><li class="d2"><a href="#github-action">GitHub Action</a></li><li class="d2"><a href="#decision-record-petri-check-report">Decision record: petri-check report</a></li><li class="d2"><a href="#prove-it-before-launch-petri-check-rehearse">Prove it before launch: petri-check rehearse</a></li></ul></nav></aside>
+  <aside class="docs-toc"><nav class="sticky" aria-label="On this page"><p>On this page</p><ul><li class="d2"><a href="#commands">Commands</a></li><li class="d2"><a href="#two-modes">Two modes</a></li><li class="d2"><a href="#options">Options</a></li><li class="d3"><a href="#--format-brief">--format brief</a></li><li class="d2"><a href="#reading-experiments-petri-check-experiments">Reading experiments: petri-check experiments</a></li><li class="d2"><a href="#github-action">GitHub Action</a></li><li class="d2"><a href="#treatment-lock-petri-check-lock">Treatment lock: petri-check lock</a></li><li class="d2"><a href="#decision-record-petri-check-report">Decision record: petri-check report</a></li><li class="d2"><a href="#prove-it-before-launch-petri-check-rehearse">Prove it before launch: petri-check rehearse</a></li></ul></nav></aside>
 </div>
 </main>
 

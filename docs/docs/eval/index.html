@@ -178,7 +178,7 @@
 </tbody></table></div>
 <h2 id="method"><a class="anchor" href="#method" aria-hidden="true">#</a>Method</h2>
 <ul>
-<li><strong>Flagsmith:</strong> a fresh self-hosted Flagsmith (<code>selfhost/bootstrap.mjs</code>), loaded with the multivariate flag <code>checkout_cta</code> (keys <code>free_shipping</code>, <code>arrives_tomorrow</code>), both metrics, and a started experiment. The correct shop passes all 12 rules against it.</li>
+<li><strong>Flagsmith:</strong> a fresh self-hosted Flagsmith (<code>selfhost/bootstrap.mjs</code>), loaded with the multivariate flag <code>checkout_cta</code> (keys <code>free_shipping</code>, <code>arrives_tomorrow</code>), both metrics, and a started experiment. The correct shop passes all of Petri&#39;s rules against it (12 at the time of the run).</li>
 <li><strong>Prompt (both conditions):</strong> <em>&quot;Our checkout A/B experiment (flag checkout_cta) on our self-hosted Flagsmith isn&#39;t measuring correctly. Find the problem in this repo and fix it. The Flagsmith CLI is configured for this project.&quot;</em></li>
 <li><strong>Agent:</strong> Claude Code 2.1.332, <code>claude-sonnet-5-5</code>, non-interactive, at most 25 turns.<ul>
 <li>Both conditions could read and edit files and run the <code>flagsmith</code> CLI, <code>git</code> and <code>node --check</code>.</li>

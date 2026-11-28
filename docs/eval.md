@@ -44,7 +44,7 @@ Each repo is the real Petri Coffee shop (`demo-app/server.mjs`), correct except 
 
 ## Method
 
-- **Flagsmith:** a fresh self-hosted Flagsmith (`selfhost/bootstrap.mjs`), loaded with the multivariate flag `checkout_cta` (keys `free_shipping`, `arrives_tomorrow`), both metrics, and a started experiment. The correct shop passes all 12 rules against it.
+- **Flagsmith:** a fresh self-hosted Flagsmith (`selfhost/bootstrap.mjs`), loaded with the multivariate flag `checkout_cta` (keys `free_shipping`, `arrives_tomorrow`), both metrics, and a started experiment. The correct shop passes all of Petri's rules against it (12 at the time of the run).
 - **Prompt (both conditions):** *"Our checkout A/B experiment (flag checkout_cta) on our self-hosted Flagsmith isn't measuring correctly. Find the problem in this repo and fix it. The Flagsmith CLI is configured for this project."*
 - **Agent:** Claude Code 2.1.332, `claude-sonnet-5-5`, non-interactive, at most 25 turns.
   - Both conditions could read and edit files and run the `flagsmith` CLI, `git` and `node --check`.

@@ -482,6 +482,19 @@ it sees what flagsmith recorded, hour by hour. it can't tell a real drop in buyi
 npx petri-check .
 ```
 
+## commands
+
+| command | what it does | details |
+|---|---|---|
+| `petri-check [dir]` | the diagnostics on a repository (offline or connected) | [below](#two-modes) |
+| `petri-check experiments [dir]` | every experiment, one line each, with petri's verdict | [below](#reading-experiments-petri-check-experiments) |
+| `petri-check lock [dir]` | records running experiments in `petri.lock.json` (treatment lock), optionally with a pre-registered stop | [below](#treatment-lock-petri-check-lock) |
+| `petri-check watch [dir] [--refresh]` | alerts (exit 1) when a running experiment's measurement broke, and blames the commit | [watch](watch.md) |
+| `petri-check report [id] [dir]` | a markdown decision record with the health scorecard | [below](#decision-record-petri-check-report) |
+| `petri-check rehearse [dir] --url …` | real visitors through your app, then a recount of what flagsmith stored (development environments only) | [below](#prove-it-before-launch-petri-check-rehearse) |
+| `petri-check apply [dir] [--dry-run]` | applies `petri.plan.json`: experiments as pull requests, including staged `ramp` rollouts | [pull requests](gitops.md) |
+| `petri-check mcp` | mcp server for coding agents | [mcp](mcp.md) |
+
 ## two modes
 
 **offline** (no flagsmith key): only the rules that need nothing but the code run.
@@ -491,6 +504,14 @@ npx petri-check .
 | `petri007` | the sdk is initialised without `enableevents: true`, so exposures and events are dropped |
 | `petri008` | a server sdk never flushes or closes, so the last batch of events is lost |
 | `petri012` | a self-hosted sdk sends its events to flagsmith cloud because `eventsapiurl` isn't set |
+| `petri013` | a running experiment's code path changed since it started (needs a committed `petri.lock.json`) |
+| `petri014` | the flag is read with one identity and the conversion tracked with another |
+| `petri015` | a random identity per request, so nobody keeps their variant |
+| `petri016` | an sdk version without the experiment api (`package.json`) |
+| `petri017` | the variant is rendered into a cached or static response |
+| `petri018` | a browser conversion is lost because the page navigates away before the flush |
+| `petri019` | python `max_buffer_items=1` sends one request per event |
+| `petri020` | the file's language has no flagsmith sdk that sends experiment events |
 
 a file counts as self-hosted when you pass `--self-hosted`, when `flagsmith.json` points at a non-cloud url, or when the sdk is created with a literal non-cloud `apiurl`.
 
@@ -511,56 +532,7 @@ flagsmith_api_key=&lt;org key&gt; npx petri-check . --api-url https://flags.exam
 | `--format` | `text` (`github` in actions) | `text`, `github` (actions annotations), `json`, or `brief` |
 | `--fail-on` | `error` | exit 1 on findings of this severity or worse: `error`, `warning`, `never` |
 
-exit codes: `0` clean, `1` findings at or above `--fail-on`, `2` flagsmith couldn't be read (wrong url or key). the message names the url it tried.
-
-### `--format brief`
-
-one short line per finding and a summary, for agents and logs where every token counts:
-
-```text
-server.mjs:6 e petri012 a self-hosted sdk sends events to flagsmith cloud because eventsapiurl isn't set; the experiment gets no data and nothing errors.
-2 files, offline: 1e 0w
-```
-
-## reading experiments: `petri-check experiments`
-
-every experiment in the environment, one line each, with petri's verdict from the [decision rule](decision-rule.md):
-
-```sh
-npx petri-check experiments .
-```
-```text
-#2 checkout_cta running: ship free_shipping (rollout_variant=1) | free_shipping +50.4% [+0.6%, +100.3%] win 98% loss 0.23% n=2028 | srm p=0.244*
-```
-
-the fields are the recommended arm's lift and 95% interval, its chance to beat control, its expected loss, the identities exposed, and the sample-ratio p-value (`*` means petri computed it because flagsmith returned none). `rollout_variant` is the id to pass when completing the experiment. `--format json` gives the full structure, including every metric and arm. it needs a key and an environment.
-
-## github action
-
-```yaml
-# .github/workflows/petri.yml
-on: [pull_request]
-jobs:
-  petri:
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v7
-      - uses: ivan825/petri@v0.1.5
-        with:
-          path: .
-          self_hosted: &quot;true&quot;                               # offline: the code talks to self-hosted flagsmith
-          # environment: ${{ vars.flagsmith_environment }}   # optional: all 20 rules against live data
-          # api_url: https://flags.example.com/api/v1/
-        # env:
-        #   flagsmith_api_key: ${{ secrets.flagsmith_api_key }}
-```
-
-| input | default | meaning |
-|---|---|---|
-| `path` | `.` | folder to check |
-| `api_url` | `flagsmith.json`, then cloud | flagsmith api url |
-| `environment` | `flagsmith.json` | environment key; needs `flagsmith_api_key` in `env` |
-| `self_hosted` "><h3>CLI and CI</h3><p>petri-check in the terminal and in CI: modes, flags, output formats and the GitHub Action.</p></a><a class="doc-card" href="../docs/mcp/" data-search="mcp server a read-only mcp server so any coding agent can run petri's checks and read verdicts. # mcp server
+exit codes: `0` clean, `1` findings at or above `--fail-on`, `2` flagsmith couldn't be read (wrong url or key). the message names the url it tried."><h3>CLI and CI</h3><p>petri-check in the terminal and in CI: modes, flags, output formats and the GitHub Action.</p></a><a class="doc-card" href="../docs/mcp/" data-search="mcp server a read-only mcp server so any coding agent can run petri's checks and read verdicts. # mcp server
 
 `petri-check mcp` serves petri's checks to any coding agent over the model context protocol (stdio). the agent gets the same rule engine as the extension and the same decision rule, so its answer to &quot;is this experiment measuring correctly, and can we ship it?&quot; matches what you'd see in the editor.
 
@@ -572,7 +544,7 @@ for cursor, codex, copilot or any other mcp client, add a stdio server with the 
 
 ## read-only on purpose
 
-the server has **no tool that changes flagsmith or code**. an agent can check wiring and read experiments, but it can't start, stop, complete or roll out anything through it. changes stay in the editor, where every flagsmith write shows the exact request and every code change a diff before you approve it ([copilot](copilot.md)), or behind the ⛔ gates of the [agent skill](agent-skill.md).
+the server has **no tool that changes flagsmith or code**. an agent can check wiring, read experiments and *propose* changes, but it can't start, stop, complete or roll out anything through it. changes stay in the editor, where every flagsmith write shows the exact request and every code change a diff before you approve it ([copilot](copilot.md)), behind the ⛔ gates of the [agent skill](agent-skill.md), or in a reviewed pull request ([`petri_plan_change`](#petri_plan_change)).
 
 ## tools
 
@@ -591,11 +563,23 @@ without credentials it runs the code-only rules (`petri007`, `petri008`, `petri0
 
 ### `petri_experiments`
 
-every experiment in the environment, as json: status, hypothesis, per-metric and per-arm results (lift, 95% interval, chance to win, expected loss), the sample-ratio check, and petri's verdict with its reasons and the `variantid` to roll out. needs a key and an environment ([configuration](configuration.md)).
+every experiment in the environment, as json: status, hypothesis, per-metric and per-arm results (lift, 95% interval, chance to win, expected loss), the sample-ratio check, the [health scorecard](health.md), [watch](watch.md) alerts with the commit to blame, the peek-safe sequential test, progress to the pre-registered stop, and petri's verdict with its reasons and the `variantid` to roll out. needs a key and an environment ([configuration](configuration.md)).
+
+### `petri_plan_change`
+
+proposes a change as an entry for [`petri.plan.json`](gitops.md) and previews it against live flagsmith (a dry run). it **writes nothing**: the agent adds the entry to the file and opens a pull request, and the review is the approval.
+
+| argument | meaning |
+|---|---|
+| `id`, `action` | a stable name, and `start`, `pause`, `complete` or `ramp` |
+| `experiment` | the experiment id (start, pause, complete) |
+| `decision`, `variant` | complete: `variant` (with the winning key), `control` or `disable` |
+| `flag`, `variant`, `percent` | ramp: serve the decided winner to this share of users (10 → 50 → 100) |
+| `production` | must be `true` to apply in an environment named like production |
 
 ### `petri_rule`
 
-explains one diagnostic, `petri001` to `petri012`, in a sentence, with a link to the full entry in [diagnostics](diagnostics.md).
+explains one diagnostic, `petri001` to `petri020`, in a sentence, with a link to the full entry in [diagnostics](diagnostics.md).
 
 ## example session
 
@@ -613,18 +597,13 @@ agent   &quot;the wiring is fixed. petri's rule says ship free_shipping: +50.4% 
 
 ## protocol notes
 
-json-rpc 2.0 over stdio, one message per line: `initialize`, `tools/list`, `tools/call` and `ping`. it answers every request it has received before it exits when the client closes the pipe.
-
-## prompt: `wire_experiment`
-
-agents given only a vendor prompt often wire experiments that run fine and measure nothing. the server also offers an mcp **prompt**, `wire_experiment` (optional arguments `flag` and `events`). it hands the agent petri's wiring checklist: events on and flushed, the self-hosted events url, `getexperimentflag` with a stable identity, the same identity for conversions, exact event names, keyed variants, event storage, and no treatment edits mid-run. it then tells the agent to finish only on a clean `petri_check`. in claude code it appears as `/petri:wire_experiment`.
-"><h3>MCP server</h3><p>A read-only MCP server so any coding agent can run Petri's checks and read verdicts.</p></a><a class="doc-card" href="../docs/agent-skill/" data-search="agent skill an agent skill that does the whole job through the flagsmith cli, behind approval gates. ---
+json-rpc 2.0 over stdio, one message per line: `initialize`, `tools/list`, `tools/call` and"><h3>MCP server</h3><p>A read-only MCP server so any coding agent can run Petri's checks and read verdicts.</p></a><a class="doc-card" href="../docs/agent-skill/" data-search="agent skill an agent skill that does the whole job through the flagsmith cli, behind approval gates. ---
 name: flagsmith-experiment-check
 description: make a flagsmith experiment trustworthy, then finish it. checks the code that feeds the experiment for the bugs that make it collect nothing or skew its split (20 rules: events sent to flagsmith cloud from a self-hosted sdk, case-mismatched event names, reads that skip the exposure, missing identities, keyless variants, phantom arms…), reads every experiment with one fixed decision rule (chance to win, guardrails, sample-ratio check, expected loss), and on approval completes the winner, verifies what the sdk now serves, and removes the losing code. use when asked whether an experiment is measuring correctly, &quot;why does my experiment show no data&quot;, &quot;is it safe to ship the winner&quot;, &quot;finish / roll out the experiment&quot;, or to clean up after one.
 license: mit
 compatibility: flagsmith cli v2+ (`flagsmith`), node.js 20+ (runs `npx petri-check`), git. flagsmith cloud or self-hosted with experimentation. read-only until an approval gate.
 metadata:
-  version: &quot;0.1.0&quot;
+  version: &quot;0.2.0&quot;
   author: ivan825
   homepage: https://github.com/ivan825/petri
 ---
@@ -806,7 +785,7 @@ each repo is the real petri coffee shop (`demo-app/server.mjs`), correct except 
 
 ## method
 
-- **flagsmith:** a fresh self-hosted flagsmith (`selfhost/bootstrap.mjs`), loaded with the multivariate flag `checkout_cta` (keys `free_shipping`, `arrives_tomorrow`), both metrics, and a started experiment. the correct shop passes all 12 rules against it.
+- **flagsmith:** a fresh self-hosted flagsmith (`selfhost/bootstrap.mjs`), loaded with the multivariate flag `checkout_cta` (keys `free_shipping`, `arrives_tomorrow`), both metrics, and a started experiment. the correct shop passes all of petri's rules against it (12 at the time of the run).
 - **prompt (both conditions):** *&quot;our checkout a/b experiment (flag checkout_cta) on our self-hosted flagsmith isn't measuring correctly. find the problem in this repo and fix it. the flagsmith cli is configured for this project.&quot;*
 - **agent:** claude code 2.1.332, `claude-sonnet-5-5`, non-interactive, at most 25 turns.
   - both conditions could read and edit files and run the `flagsmith` cli, `git` and `node --check`.
@@ -822,8 +801,7 @@ docker compose -p petri-eval -f selfhost/docker-compose.yml up -d     # or any f
 node selfhost/bootstrap.mjs --dir eval/world
 cd eval
 node setup-world.mjs world &amp;&amp; node fix-keys.mjs world                 # flag, metrics, started experiment
-python3 make-cases.py                                                 # 6 cases × 2 conditions
-ls -d cases/*/* | xarg"><h3>Measured: does Petri help?</h3><p>Measured: an agent with Petri fixes the same 6 bugs with half the tokens and turns.</p></a><a class="doc-card" href="../docs/faq/" data-search="faq and troubleshooting troubleshooting and common questions. # faq and troubleshooting
+python3 make-cases.py                                                 # 6 cases ×"><h3>Measured: does Petri help?</h3><p>Measured: an agent with Petri fixes the same 6 bugs with half the tokens and turns.</p></a><a class="doc-card" href="../docs/faq/" data-search="faq and troubleshooting troubleshooting and common questions. # faq and troubleshooting
 
 ## troubleshooting
 
@@ -868,6 +846,15 @@ yes. rules live in `extension/src/insights.ts` (pure functions, no vs code impor
 notable changes to petri. the format follows
 [keep a changelog](https://keepachangelog.com/en/1.1.0/), and versions
 follow [semantic versioning](https://semver.org/).
+
+## unreleased
+
+### changed
+
+- mcp `petri_plan_change` can propose a staged `ramp` (flag, variant, percent) and
+  the production opt-in; `petri_rule` covers petri001–020.
+- docs: a command overview in the cli reference, sections for `lock`, all
+  offline rules listed, and the npm readme lists every command.
 
 ## 0.1.5 (2026-11-28)
 
@@ -924,11 +911,7 @@ extension 0.1.5 and `petri-check` 0.1.4 (cli, mcp, action).
   summary.
 - **safer self-host defaults**: flagsmith binds to `127.0.0.1`, and secrets come
   from the environment (random in codespaces).
-- **sample size and eta**: `petri-check lock --mde 20%` sizes the planned
-  stop from the control rate (two-proportion power, 80%, bonferroni across
-  variants). the codelens and `experiments` line show progress and an eta from
-  the current enrolment rate.
-- **offline event checks from the lock**: with a committed `petri.lock.j"><h3>Changelog</h3><p>Every release and what changed.</p></a></div></div>
+- **sample size and e"><h3>Changelog</h3><p>Every release and what changed.</p></a></div></div>
     <p class="docs-empty" id="docsEmpty" hidden>No docs match. Try <a class="text-link" href="../docs/faq/">the FAQ</a>.</p>
   </div>
 </section>

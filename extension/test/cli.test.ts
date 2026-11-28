@@ -1,7 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
-import { mkdtempSync, writeFileSync } from "node:fs";
+import { existsSync, mkdtempSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 
@@ -73,6 +73,8 @@ test("petri-check mcp: initialize, list tools, run a check, answer every request
     req(2, "tools/list"),
     req(3, "tools/call", { name: "petri_check", arguments: { path: dir } }),
     req(4, "tools/call", { name: "petri_rule", arguments: { code: "PETRI999" } }),
+    req(5, "tools/call", { name: "petri_plan_change", arguments: { path: dir, id: "ramp-10", action: "ramp", flag: "checkout_cta", variant: "free_shipping", percent: 10 } }),
+    req(6, "tools/call", { name: "petri_rule", arguments: { code: "PETRI020" } }),
   ].join("\n") + "\n";
   const out = execFileSync(process.execPath, [CLI, "mcp"], { env, input, encoding: "utf8" });
   const byId = new Map(out.trim().split("\n").map((l) => JSON.parse(l)).map((m) => [m.id, m]));
@@ -80,6 +82,12 @@ test("petri-check mcp: initialize, list tools, run a check, answer every request
   assert.deepEqual(byId.get(2).result.tools.map((t: { name: string }) => t.name), ["petri_check", "petri_experiments", "petri_plan_change", "petri_rule"]);
   assert.match(byId.get(3).result.content[0].text, /PETRI012/);
   assert.equal(byId.get(4).result.isError, true);
+  // An agent can propose a staged ramp; it gets the entry back and nothing is written.
+  const plan = byId.get(5).result.content[0].text as string;
+  assert.match(plan, /"action": "ramp"[\s\S]*"flag": "checkout_cta"[\s\S]*"percent": 10/);
+  assert.doesNotMatch(plan, /"experiment"/);
+  assert.equal(existsSync(join(dir, "petri.plan.json")), false);
+  assert.match(byId.get(6).result.content[0].text, /^PETRI020:/);
 });
 
 test("--format brief: one short line per finding plus a summary", () => {

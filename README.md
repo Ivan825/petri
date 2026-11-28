@@ -26,10 +26,15 @@ A VS Code extension for <b>self-hosted Flagsmith</b>. It turns a selection into 
   <a href="docs/diagnostics.md">Diagnostics</a> ·
   <a href="docs/copilot.md">Copilot</a> ·
   <a href="docs/self-hosting.md">Self-hosting</a> ·
+  <a href="docs/watch.md">Watch</a> ·
+  <a href="docs/health.md">Health</a> ·
+  <a href="docs/gitops.md">Pull requests</a> ·
+  <a href="docs/cli.md">CLI</a> ·
+  <a href="docs/eval.md">Measured</a> ·
   <a href="docs/experiment.md">The Petri Coffee experiment</a>
 </p>
 
-<p align="center"><b>▶ <a href="https://ivan825.github.io/petri/">Try it in your browser</a></b>: paste Flagsmith SDK code and watch all 12 diagnostics and the decision rule run. No install, no account.</p>
+<p align="center"><b>▶ <a href="https://ivan825.github.io/petri/">Try it in your browser</a></b>: paste Flagsmith SDK code and watch 17 of the 20 diagnostics and the decision rule run (the other three need a repo: the lockfile, `package.json` and the file's language). No install, no account.</p>
 
 | 20 | 56 s · 4 approvals | 0 | 3 ways in |
 |:---:|:---:|:---:|:---:|
@@ -66,14 +71,25 @@ Flagsmith's Experiments API is new, and so is the hard part of it: an experiment
 
 Other Flagsmith editor tools show **flag state**. Petri runs **the experiment**. It puts all of that in the editor, next to the line that causes it. It **runs the experiment's whole lifecycle from the editor**: it wires the code, starts the experiment, catches broken measurement as you type, locks what each arm serves while it runs, judges the result by one conservative rule, ships the winner and deletes the losing code, then runs your tests and undoes the edit if they fail. Every step that changes something waits for your approval.
 
+## Before, during and after
+
+Most tools check one moment. Petri guards an experiment for its whole life:
+
+| | What Petri does | |
+|---|---|---|
+| **Before it starts** | 20 diagnostics as you type; a **launch gate** that runs them as if the experiment were live; **audience checks** (overlapping experiments, segment overrides); **`rehearse`**, real visitors through your app with a recount of what Flagsmith stored; a sample size from your own baseline. | [Diagnostics](docs/diagnostics.md) · [Rehearse](docs/cli.md#prove-it-before-launch-petri-check-rehearse) |
+| **While it runs** | The **treatment lock** (`PETRI013`) flags changes to what an arm serves; a **pre-registered stop** marks an early SHIP as provisional; **Petri Watch** catches an arm that stops converting or enrolling and blames the commit; a **health scorecard**; a **peek-safe sequential test**. | [Treatment lock](#treatment-lock-catch-an-experiment-being-changed-while-it-runs) · [Watch](docs/watch.md) · [Health](docs/health.md) |
+| **After it ends** | One **decision rule** with expected loss; the winner shipped behind an approval, or **ramped** in reviewed steps; the losing code removed and **verified by your tests**; **decision memory** above the shipped code; a **`report`** for the record. | [Decision rule](docs/decision-rule.md) · [Pull requests](docs/gitops.md) |
+
 ## What it does
 
 | | |
 |---|---|
 | **See** | A sidebar of flags and experiments for the selected environment. **CodeLens** above every flag read shows status, lift and chance to win. **Hovers** show the live experiment split and per-arm results. The **results panel** plots each arm's 95% credible interval. |
 | **Catch** | **20 diagnostics** (`PETRI001`–`PETRI020`) in the Problems panel, each a way an experiment silently loses or skews data, with quick fixes where a safe one exists. [List →](docs/diagnostics.md) |
-| **Decide** | One deterministic **decision rule**, shared by the UI and the copilot: ship only at ≥ 95% chance to win on the primary metric, with no guardrail likely hurt, no sample-ratio mismatch (Petri runs its own chi-square when Flagsmith reports none) and no phantom arms. Otherwise *keep running*, *keep control* or *investigate*. |
-| **Act** | Start, pause and complete an experiment (ship a variant, keep control, or turn the flag off) from the tree, the panel or the command palette. Then **remove the losing code path**. |
+| **Decide** | One deterministic **decision rule**, shared by the UI and the copilot: ship only at ≥ 95% chance to win on the primary metric, with no guardrail likely hurt, no sample-ratio mismatch (Petri runs its own chi-square when Flagsmith reports none) and no phantom arms. Otherwise *keep running* (with how many more users would decide it), *keep control* or *investigate*. A ship verdict states the **expected loss** and the Bonferroni bar; a **peek-safe sequential test** is reported alongside. [Rule →](docs/decision-rule.md) |
+| **Watch** | **Petri Watch** reads Flagsmith's hourly per-arm timelines and alerts when an arm stops converting or enrolling or the split breaks, naming the commit that caused it. A **health scorecard** (split, arms, missing data, storage, freshness, novelty) sits next to every result. [Watch →](docs/watch.md) |
+| **Act** | Start, pause and complete an experiment (ship a variant, keep control, or turn the flag off) from the tree, the panel or the command palette, or as **pull requests** (`petri.plan.json`, applied on merge, with a staged `ramp`). Then **remove the losing code path**; your tests run after the edit and it's undone if they fail. |
 | **Delegate** | The **Experiment Copilot** (Claude, via the Anthropic API) takes an idea all the way through: plan → flag, metrics and code → start → watch → judge → ship → delete dead code. [How it works →](docs/copilot.md) |
 | **Trust** | Every write to Flagsmith shows the **exact HTTP request**, and every code change shows a **diff**, in a modal. Nothing happens without your approval, whether you clicked it or the copilot proposed it. Every decision is appended to `.petri/audit.jsonl`. |
 | **Self-host** | `Petri: Start Self-Hosted Flagsmith (Docker)` brings up Flagsmith with experimentation enabled, and Petri reads the Flagsmith CLI's `flagsmith.json` and credentials so a bound repo connects with no setup. |
@@ -194,7 +210,13 @@ For teams, the approval can be a code review. Experiment changes (start, pause, 
 claude mcp add petri -- npx -y petri-check mcp     # Claude Code; same command for Cursor, Codex, Copilot via their MCP config
 ```
 
-A prompt, `wire_experiment`, gives an agent Petri's wiring checklist before it writes code. Three tools: `petri_check` (the 20 diagnostics on a repo), `petri_experiments` (every experiment with per-arm lift, interval, chance to win, expected loss, the sample-ratio check and Petri's verdict) and `petri_rule` (explain a diagnostic). It's **read-only by design**: no tool can start, stop or ship an experiment, so an agent can't change production through it. Changes stay in the editor, behind Petri's approval dialogs.
+A prompt, `wire_experiment`, gives an agent Petri's wiring checklist before it writes code. Four tools:
+- `petri_check`: the 20 diagnostics on a repo.
+- `petri_experiments`: every experiment with per-arm lift, interval, chance to win, expected loss, the health scorecard, Watch alerts, the peek-safe test and Petri's verdict.
+- `petri_plan_change`: proposes a `petri.plan.json` entry plus a dry run, and changes nothing.
+- `petri_rule`: explains a diagnostic.
+
+It's **read-only towards Flagsmith by design**: no tool can start, stop or ship an experiment, so an agent can't change production through it. Changes go through the editor's approval dialogs or a reviewed pull request.
 
 ## Agent Skill
 
@@ -226,6 +248,7 @@ flowchart LR
 - `extension/src/api.ts`: Flagsmith Admin API and Experiments API client. Every write is a `PlannedRequest` built first and sent only after approval.
 - `extension/src/insights.ts`: diagnostics and the decision rule. Pure logic, no `vscode` import, unit-tested.
 - `extension/src/copilot/`: the agent loop on the official `@anthropic-ai/sdk`, with 12 tools that go through the same `Operations` and approvals as the buttons.
+- `extension/src/treatment.ts` (lock, decision memory, planned stop), `watch.ts` (Watch), `health.ts` (scorecard, novelty, sequential test), `plan.ts` (pull requests, ramp), `rehearse.ts`: all pure or headless, shared by the extension, the CLI, the Action and the MCP server (`check.ts`, `cli.ts`, `mcp.ts`).
 
 ## Flagsmith quirks Petri works around
 
@@ -240,7 +263,7 @@ We hit these while building and confirmed them on self-hosted Flagsmith. All thr
 ```sh
 cd extension
 npm ci
-npm run typecheck && npm test && npm run build   # 32 tests: every diagnostic rule, the decision rule, the scanner, the CLI
+npm run typecheck && npm test && npm run build   # 82 tests: every diagnostic, the decision rule and stats, Watch, health, the lock, plans, the approval policy, the CLI and MCP server
 ```
 
 Press F5 in VS Code with the `extension/` folder open to launch a development host. See [CONTRIBUTING.md](CONTRIBUTING.md) for the rules every change follows (no write without approval, no claim the data doesn't support) and how to add a diagnostic.

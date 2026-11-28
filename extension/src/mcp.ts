@@ -39,17 +39,19 @@ const TOOLS = [
   },
   {
     name: "petri_plan_change",
-    description: "Propose a change to an experiment (start, pause, or complete with a decision) as an entry for petri.plan.json, and preview what applying it would do against live Flagsmith (a dry run). Changes nothing: write the returned entry into petri.plan.json yourself and open a pull request; the review is the approval, and `petri-check apply` (or the Action with command: apply) applies it on merge.",
+    description: "Propose a change to an experiment (start, pause, complete with a decision, or ramp a decided winner to a share of users) as an entry for petri.plan.json, and preview what applying it would do against live Flagsmith (a dry run). Changes nothing: write the returned entry into petri.plan.json yourself and open a pull request; the review is the approval, and `petri-check apply` (or the Action with command: apply) applies it on merge.",
     inputSchema: { type: "object", properties: {
       path: { type: "string", description: "Folder holding flagsmith.json / petri.plan.json (default: the working directory)." },
       id: { type: "string", description: "A stable name for the change, e.g. start-checkout-cta." },
-      experiment: { type: "number" }, action: { type: "string", enum: ["start", "pause", "complete"] },
-      decision: { type: "string", enum: ["variant", "control", "disable"] }, variant: { type: "string" }, why: { type: "string" },
-    }, required: ["id", "experiment", "action"] },
+      experiment: { type: "number", description: "Experiment id (start, pause, complete)." }, action: { type: "string", enum: ["start", "pause", "complete", "ramp"] },
+      decision: { type: "string", enum: ["variant", "control", "disable"] }, variant: { type: "string", description: "complete with decision variant, or ramp: the variant key." }, why: { type: "string" },
+      flag: { type: "string", description: "ramp: the flag name." }, percent: { type: "number", description: "ramp: share of users (0-100) who get the variant; ramp in steps, e.g. 10, 50, 100." },
+      production: { type: "boolean", description: "Must be true for the change to apply in an environment named like production." },
+    }, required: ["id", "action"] },
   },
   {
     name: "petri_rule",
-    description: "Explain one of Petri's diagnostics (PETRI001 to PETRI012): what goes wrong and why it silently breaks an experiment.",
+    description: "Explain one of Petri's diagnostics (PETRI001 to PETRI020): what goes wrong and why it silently breaks an experiment.",
     inputSchema: { type: "object", properties: { code: { type: "string", enum: Object.values(CODES) } }, required: ["code"] },
   },
 ];
@@ -93,7 +95,7 @@ async function call(name: string, args: Args): Promise<string> {
     return list.length ? JSON.stringify(list, null, 2) : "No experiments in this environment.";
   }
   if (name === "petri_plan_change") {
-    const change: PlannedChange = { id: String(args.id), experiment: Number(args.experiment), action: args.action as PlannedChange["action"], ...(args.decision ? { decision: args.decision as PlannedChange["decision"] } : {}), ...(args.variant ? { variant: String(args.variant) } : {}), ...(args.why ? { why: String(args.why) } : {}) };
+    const change: PlannedChange = { id: String(args.id), action: args.action as PlannedChange["action"], ...(args.experiment !== undefined ? { experiment: Number(args.experiment) } : {}), ...(args.flag ? { flag: String(args.flag) } : {}), ...(args.percent !== undefined ? { percent: Number(args.percent) } : {}), ...(args.production === true ? { production: true } : {}), ...(args.decision ? { decision: args.decision as PlannedChange["decision"] } : {}), ...(args.variant ? { variant: String(args.variant) } : {}), ...(args.why ? { why: String(args.why) } : {}) };
     const file = join(root, "petri.plan.json");
     const plan = proposeChange(existsSync(file) ? JSON.parse(readFileSync(file, "utf8")) : null, change);
     const preview = await applyPlan({ root }, true, { ...plan, changes: [change] }).catch((e: Error) => ({ steps: [], error: e.message }));
@@ -101,7 +103,7 @@ async function call(name: string, args: Args): Promise<string> {
   }
   if (name === "petri_rule") {
     const code = String(args.code ?? "").toUpperCase();
-    if (!RULES[code]) throw new Error(`Unknown rule ${code}. Rules are PETRI001 to PETRI012.`);
+    if (!RULES[code]) throw new Error(`Unknown rule ${code}. Rules are PETRI001 to PETRI020.`);
     return `${code}: ${RULES[code]}\nMore, with the fix: https://github.com/Ivan825/petri/blob/main/docs/diagnostics.md`;
   }
   throw new Error(`Unknown tool ${name}`);

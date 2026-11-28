@@ -4,7 +4,7 @@ description: Make a Flagsmith experiment trustworthy, then finish it. Checks the
 license: MIT
 compatibility: Flagsmith CLI v2+ (`flagsmith`), Node.js 20+ (runs `npx petri-check`), git. Flagsmith Cloud or self-hosted with Experimentation. Read-only until an approval gate.
 metadata:
-  version: "0.1.0"
+  version: "0.2.0"
   author: Ivan825
   homepage: https://github.com/Ivan825/petri
 ---

@@ -6,6 +6,19 @@
 npx petri-check .
 ```
 
+## Commands
+
+| Command | What it does | Details |
+|---|---|---|
+| `petri-check [dir]` | The diagnostics on a repository (offline or connected) | [below](#two-modes) |
+| `petri-check experiments [dir]` | Every experiment, one line each, with Petri's verdict | [below](#reading-experiments-petri-check-experiments) |
+| `petri-check lock [dir]` | Records running experiments in `petri.lock.json` (treatment lock), optionally with a pre-registered stop | [below](#treatment-lock-petri-check-lock) |
+| `petri-check watch [dir] [--refresh]` | Alerts (exit 1) when a running experiment's measurement broke, and blames the commit | [Watch](watch.md) |
+| `petri-check report [id] [dir]` | A Markdown decision record with the health scorecard | [below](#decision-record-petri-check-report) |
+| `petri-check rehearse [dir] --url …` | Real visitors through your app, then a recount of what Flagsmith stored (development environments only) | [below](#prove-it-before-launch-petri-check-rehearse) |
+| `petri-check apply [dir] [--dry-run]` | Applies `petri.plan.json`: experiments as pull requests, including staged `ramp` rollouts | [Pull requests](gitops.md) |
+| `petri-check mcp` | MCP server for coding agents | [MCP](mcp.md) |
+
 ## Two modes
 
 **Offline** (no Flagsmith key): only the rules that need nothing but the code run.
@@ -15,6 +28,14 @@ npx petri-check .
 | `PETRI007` | The SDK is initialised without `enableEvents: true`, so exposures and events are dropped |
 | `PETRI008` | A server SDK never flushes or closes, so the last batch of events is lost |
 | `PETRI012` | A self-hosted SDK sends its events to Flagsmith Cloud because `eventsApiUrl` isn't set |
+| `PETRI013` | A running experiment's code path changed since it started (needs a committed `petri.lock.json`) |
+| `PETRI014` | The flag is read with one identity and the conversion tracked with another |
+| `PETRI015` | A random identity per request, so nobody keeps their variant |
+| `PETRI016` | An SDK version without the experiment API (`package.json`) |
+| `PETRI017` | The variant is rendered into a cached or static response |
+| `PETRI018` | A browser conversion is lost because the page navigates away before the flush |
+| `PETRI019` | Python `max_buffer_items=1` sends one request per event |
+| `PETRI020` | The file's language has no Flagsmith SDK that sends experiment events |
 
 A file counts as self-hosted when you pass `--self-hosted`, when `flagsmith.json` points at a non-Cloud URL, or when the SDK is created with a literal non-Cloud `apiUrl`.
 
@@ -90,6 +111,16 @@ jobs:
 Findings appear as annotations on the pull request's changed lines. A real run: [PR #1](https://github.com/Ivan825/petri/pull/1) removes `eventsApiUrl` from the demo shop, and the check fails with `PETRI012` on the line that creates the client.
 
 The Action runs the committed bundle `action/petri-check.mjs` on Node 24, so it installs nothing.
+
+## Treatment lock: `petri-check lock`
+
+Writes `petri.lock.json` for every running experiment: its variants, split and metrics, and a fingerprint of each code path that serves the flag. Commit it, and `PETRI013` then fails any change to those paths, offline, in the editor and in CI. Optionally pre-register when to decide:
+
+```sh
+npx petri-check lock . --stop-at 2026-11-29T13:00+05:30   # or --stop-n 3600, or --mde 20% (sample size from your baseline)
+```
+
+A SHIP verdict before the planned stop is marked provisional. Completing the experiment releases the lock and keeps the decision and its evidence. [Details →](diagnostics.md#petri013-treatment-changed-while-running)
 
 ## Decision record: `petri-check report`
 

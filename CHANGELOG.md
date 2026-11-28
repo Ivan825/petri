@@ -4,6 +4,15 @@ Notable changes to Petri. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and versions
 follow [Semantic Versioning](https://semver.org/).
 
+## Unreleased
+
+### Changed
+
+- MCP `petri_plan_change` can propose a staged `ramp` (flag, variant, percent) and
+  the production opt-in; `petri_rule` covers PETRI001–020.
+- Docs: a command overview in the CLI reference, sections for `lock`, all
+  offline rules listed, and the npm README lists every command.
+
 ## 0.1.5 (2026-11-28)
 
 Extension 0.1.5 and `petri-check` 0.1.4 (CLI, MCP, Action).

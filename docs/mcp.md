@@ -10,7 +10,7 @@ For Cursor, Codex, Copilot or any other MCP client, add a stdio server with the 
 
 ## Read-only on purpose
 
-The server has **no tool that changes Flagsmith or code**. An agent can check wiring and read experiments, but it can't start, stop, complete or roll out anything through it. Changes stay in the editor, where every Flagsmith write shows the exact request and every code change a diff before you approve it ([Copilot](copilot.md)), or behind the ⛔ gates of the [Agent Skill](agent-skill.md).
+The server has **no tool that changes Flagsmith or code**. An agent can check wiring, read experiments and *propose* changes, but it can't start, stop, complete or roll out anything through it. Changes stay in the editor, where every Flagsmith write shows the exact request and every code change a diff before you approve it ([Copilot](copilot.md)), behind the ⛔ gates of the [Agent Skill](agent-skill.md), or in a reviewed pull request ([`petri_plan_change`](#petri_plan_change)).
 
 ## Tools
 
@@ -29,11 +29,23 @@ Without credentials it runs the code-only rules (`PETRI007`, `PETRI008`, `PETRI0
 
 ### `petri_experiments`
 
-Every experiment in the environment, as JSON: status, hypothesis, per-metric and per-arm results (lift, 95% interval, chance to win, expected loss), the sample-ratio check, and Petri's verdict with its reasons and the `variantId` to roll out. Needs a key and an environment ([Configuration](configuration.md)).
+Every experiment in the environment, as JSON: status, hypothesis, per-metric and per-arm results (lift, 95% interval, chance to win, expected loss), the sample-ratio check, the [health scorecard](health.md), [Watch](watch.md) alerts with the commit to blame, the peek-safe sequential test, progress to the pre-registered stop, and Petri's verdict with its reasons and the `variantId` to roll out. Needs a key and an environment ([Configuration](configuration.md)).
+
+### `petri_plan_change`
+
+Proposes a change as an entry for [`petri.plan.json`](gitops.md) and previews it against live Flagsmith (a dry run). It **writes nothing**: the agent adds the entry to the file and opens a pull request, and the review is the approval.
+
+| Argument | Meaning |
+|---|---|
+| `id`, `action` | A stable name, and `start`, `pause`, `complete` or `ramp` |
+| `experiment` | The experiment id (start, pause, complete) |
+| `decision`, `variant` | complete: `variant` (with the winning key), `control` or `disable` |
+| `flag`, `variant`, `percent` | ramp: serve the decided winner to this share of users (10 → 50 → 100) |
+| `production` | Must be `true` to apply in an environment named like production |
 
 ### `petri_rule`
 
-Explains one diagnostic, `PETRI001` to `PETRI012`, in a sentence, with a link to the full entry in [Diagnostics](diagnostics.md).
+Explains one diagnostic, `PETRI001` to `PETRI020`, in a sentence, with a link to the full entry in [Diagnostics](diagnostics.md).
 
 ## Example session
 

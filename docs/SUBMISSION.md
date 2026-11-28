@@ -10,7 +10,7 @@ Prepared answers for the WeMakeDevs × Flagsmith submission form, kept in the re
 
 **Repository:** https://github.com/Ivan825/petri
 
-**Live demo or deployment:** https://ivan825.github.io/petri/ (the playground runs the 12 checks and the decision rule in the browser; nothing to install)
+**Live demo or deployment:** https://ivan825.github.io/petri/ (the playground runs 17 of the 20 checks and the decision rule in the browser; nothing to install)
 
 **Flagsmith parts used:** Feature flags · Experimentation (A/B tests) · Flagsmith API · Self-hosted Flagsmith · Flagsmith CLI (Petri and `petri-check` read the CLI's `flagsmith.json` binding and credential variables; the Agent Skill drives `flagsmith api`, `evaluate`, `config` and `feature`)
 
@@ -63,8 +63,8 @@ See [docs/experiment.md](experiment.md) for the full write-up and screenshots.
 - **Rehearse before launch:** `petri-check rehearse` sends real visitors through the app on a dev environment and recounts what Flagsmith stored. It caught an untracked checkout route (15 conversions sent, 7 counted) that every static rule passes.
 - **Running Flagsmith:** Docker Compose, Flagsmith's own file trimmed to what experiments need (Postgres, API/UI, task processor, `EXPERIMENTATION_ENABLED`). One command from the editor (**Petri: Start Self-Hosted Flagsmith**) or `docker compose -f selfhost/docker-compose.yml up -d`, then `node selfhost/bootstrap.mjs` creates the admin, project, API key and event storage with no dashboard clicks, and Petri connects by itself. GitHub Codespaces does all of it in one click. Events are stored in the same Postgres.
 - **Built around it:** a VS Code extension (tree view, CodeLens, hovers, 20 diagnostics with quick fixes, results panel, lifecycle commands, approval-gated AI copilot), plus a headless CLI and a GitHub Action running the same rules in CI. Self-hosted-specific checks include events sent to Cloud (`PETRI012`) and missing event storage (`PETRI011`).
-- **Try it first:** [online playground](https://ivan825.github.io/petri/) runs all 12 diagnostics and the decision rule in the browser, no install.
-- **Reuse:** install from [Open VSX](https://open-vsx.org/extension/ivan825/petri) (Cursor, VSCodium, Windsurf) or the one-line `.vsix` from [Releases](https://github.com/Ivan825/petri/releases/latest) (VS Code), or build from source; it connects to any Flagsmith (self-hosted or Cloud), and reads the Flagsmith CLI's `flagsmith.json` and credential variables, so a CLI-bound repo needs no setup. The same diagnostics run headless with `npx petri-check .` ([npm](https://www.npmjs.com/package/petri-check)) or `uses: Ivan825/petri@v0.1.5` in a workflow. MIT licensed, with CI, 32 tests, docs for every rule and a contribution guide for adding rules.
+- **Try it first:** [online playground](https://ivan825.github.io/petri/) runs 17 of the 20 diagnostics and the decision rule in the browser, no install.
+- **Reuse:** install from [Open VSX](https://open-vsx.org/extension/ivan825/petri) (Cursor, VSCodium, Windsurf) or the one-line `.vsix` from [Releases](https://github.com/Ivan825/petri/releases/latest) (VS Code), or build from source; it connects to any Flagsmith (self-hosted or Cloud), and reads the Flagsmith CLI's `flagsmith.json` and credential variables, so a CLI-bound repo needs no setup. The same diagnostics run headless with `npx petri-check .` ([npm](https://www.npmjs.com/package/petri-check)) or `uses: Ivan825/petri@v0.1.5` in a workflow. MIT licensed, with CI, 82 tests, docs for every rule and a contribution guide for adding rules.
 
 ## Track 4: what does your skill do?
 

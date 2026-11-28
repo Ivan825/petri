@@ -80,7 +80,7 @@ Layout:
 |---|---|
 | `extension/src/api.ts` | typed Flagsmith Admin and SDK API client, including the Experiments API; every write is a `PlannedRequest` |
 | `extension/src/scanner.ts` | finds flag reads, exposures and `trackEvent` calls in source text; facts about SDK setup (no `vscode` import) |
-| `extension/src/insights.ts` | the PETRI001 to PETRI012 diagnostics and the decision rule (no `vscode` import) |
+| `extension/src/insights.ts` | the PETRI001 to PETRI020 diagnostics and the decision rule (no `vscode` import) |
 | `extension/src/editor.ts` | sidebar tree, CodeLens, hover, Problems entries and quick fixes |
 | `extension/src/panels/results.ts` | the results webview with the credible-interval plot |
 | `extension/src/approval.ts` | approval modals, proposed-edit diffs, the audit log |
@@ -88,7 +88,13 @@ Layout:
 | `extension/src/store.ts` | connection, selected environment, periodic refresh, workspace event scan |
 | `extension/src/copilot/` | the Experiment Copilot: agent loop, tools, chat view |
 | `extension/src/selfhost.ts` | the one-command Docker Compose for self-hosted Flagsmith |
-| `extension/test/` | unit tests for the scanner and insights |
+| `extension/src/treatment.ts` | treatment lock (PETRI013), decision memory, pre-registered stop (pure) |
+| `extension/src/watch.ts`, `health.ts` | Petri Watch, the health scorecard, novelty and the peek-safe sequential test (pure) |
+| `extension/src/plan.ts`, `rehearse.ts` | experiments as pull requests and staged ramps; rehearse and recount |
+| `extension/src/check.ts`, `cli.ts`, `mcp.ts` | the headless engine shared by `petri-check`, the GitHub Action and the MCP server |
+| `extension/test/` | 82 unit tests: every rule, the decision rule and stats, Watch, health, the lock, plans, the approval policy, the CLI and MCP |
+| `action/`, `packages/petri-check/` | the bundled CLI for the Action and npm (rebuilt by `node esbuild.mjs`) |
+| `eval/` | the with/without-Petri agent eval and the A/A simulation |
 | `demo-app/` | Petri Coffee, a demo shop, and its traffic simulator |
 
 ## Adding a diagnostic rule
