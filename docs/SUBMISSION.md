@@ -6,7 +6,7 @@ Prepared answers for the WeMakeDevs × Flagsmith submission form, kept in the re
 
 **Tracks:** Track 3 (Build on Open Source Flagsmith) · Track 2 (AI Agents and Feature Flags) · Track 1 (Test Something Real) · Track 4 (Flagsmith Agent Skills)
 
-**Demo video:** _YouTube link_
+**Demo video:** https://youtu.be/cok3yUfnNRI
 
 **Repository:** https://github.com/Ivan825/petri
 

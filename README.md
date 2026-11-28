@@ -44,7 +44,7 @@ A VS Code extension for <b>self-hosted Flagsmith</b>. It turns a selection into 
 
 ![The Experiment Copilot turns a plain buy button into a running experiment, asking for approval at each step](docs/media/copilot.gif)
 
-<sub>Above: select code → describe the idea → approve each request and diff → the experiment is running, and the self-hosted measurement bug is fixed on the way (3× speed). 📺 Demo video: _link added on submission_.</sub>
+<sub>Above: select code → describe the idea → approve each request and diff → the experiment is running, and the self-hosted measurement bug is fixed on the way (3× speed). 📺 [Demo video (3 min)](https://youtu.be/cok3yUfnNRI).</sub>
 
 ## For judges
 
