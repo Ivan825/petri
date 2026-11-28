@@ -345,9 +345,13 @@ where μ is flagsmith's lift and σ comes from its 95% interval (a normal approx
 
 you can still complete an experiment any way you like. if the decision goes against the rule (for example, shipping a variant at 80%), or there are no results yet, the approval dialog says so in a warning before you confirm.
 
+## how much longer?
+
+when the verdict is *keep running* and the lift points the right way, petri says how many more users per arm would decide it if the current lift held: the standard error shrinks with 1/√n, so the bar needs about n × (1.645 / z)², where z is the lift over its standard error. a smaller true effect needs more, and the reason says so.
+
 ## pre-registered stop
 
-deciding early on a good-looking number is how experiments lie. [measured](eval.md#how-often-each-way-of-deciding-ships-a-variant-thats-no-better): over 2,000 simulated a/a experiments shaped like ours, peeking hourly and shipping at the first ≥ 95% ships a do-nothing variant **36.5%** of the time. petri's one look at the planned stop ships **8.0%**, and **4.1%** with the bonferroni bar. flagsmith's dashboard said &quot;94% winne"><h3>The decision rule</h3><p>One deterministic rule: when to ship, keep running, keep control or investigate.</p></a><a class="doc-card" href="../docs/copilot/" data-search="experiment copilot the experiment copilot: idea to running experiment to cleanup, with every change approved. # experiment copilot
+deciding early on a good-looking number is how experiments lie. [measured"><h3>The decision rule</h3><p>One deterministic rule: when to ship, keep running, keep control or investigate.</p></a><a class="doc-card" href="../docs/copilot/" data-search="experiment copilot the experiment copilot: idea to running experiment to cleanup, with every change approved. # experiment copilot
 
 the copilot is an agent inside the petri sidebar that takes an experiment from idea to cleanup:
 
@@ -793,6 +797,8 @@ follow [semantic versioning](https://semver.org/).
 
 ### added
 
+- **&quot;how much longer?&quot;**: a keep-running verdict says how many more users per
+  arm would decide it at the current lift.
 - **false-ship eval** (`eval/aa.mjs`): 2,000 simulated a/a experiments. peeking
   ships a do-nothing variant 36.5% of the time, petri's single look 8.0% (4.1%
   with the bonferroni bar), and a real +39% winner is found 99.7% of the time.
@@ -858,9 +864,7 @@ extension only; the `petri-check` cli is unchanged at 0.1.3.
   cases where it is worse, so &quot;98% to win&quot; comes with the size of the
   downside.
 - **`petri-check` reads `flagsmith.env`**, so after `selfhost/bootstrap.mjs`
-  the cli runs all 12 rules with no flags or variables.
-
-- **approval policy test**: every copilot tool runs against a recor"><h3>Changelog</h3><p>Every release and what changed.</p></a></div></div>
+  t"><h3>Changelog</h3><p>Every release and what changed.</p></a></div></div>
     <p class="docs-empty" id="docsEmpty" hidden>No docs match. Try <a class="text-link" href="../docs/faq/">the FAQ</a>.</p>
   </div>
 </section>

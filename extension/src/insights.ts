@@ -381,7 +381,7 @@ export function recommend(summaries: MetricSummary[], srm: number | null, phanto
     return { verdict: "ship", variantKey: best.key, reasons };
   }
   if (winProb <= 0.05) return { verdict: "keep_control", variantKey: null, reasons };
-  return { verdict: "keep_running", variantKey: null, reasons: [...reasons, "Not conclusive yet: the bar is 95% chance to win."] };
+  return { verdict: "keep_running", variantKey: null, reasons: [...reasons, "Not conclusive yet: the bar is 95% chance to win.", ...usersToDecide(primary, best, winProb)] };
 }
 
 export const pct = (x: number) => `${Math.round(x * 100)}%`;
@@ -436,4 +436,22 @@ export function requiredPerArm(baseline: number, mde: number, variants = 1, alph
   const p1 = baseline, p2 = Math.min(0.999, baseline * (1 + mde));
   const z = normalQuantile(1 - alpha / variants / 2) + normalQuantile(power);
   return Math.ceil((z * z * (p1 * (1 - p1) + p2 * (1 - p2))) / ((p2 - p1) ** 2));
+}
+
+/**
+ * "How much more traffic until it's decided?" If the current lift held, the
+ * standard error shrinks with 1/√n, so reaching 95% needs n × (1.645 / z)²
+ * users per arm, where z is the current lift over its standard error (from
+ * the 95% interval). Only when the lift points the expected way.
+ */
+function usersToDecide(primary: MetricSummary, best: ArmSummary, winProb: number): string[] {
+  const inf = best.inference!;
+  const se = (inf.ci_high - inf.ci_low) / (2 * 1.959964);
+  const lift = primary.expected === "decrease" ? -inf.lift : inf.lift;
+  if (!(se > 0) || lift <= 0 || winProb >= 0.95) return [];
+  const z = lift / se;
+  const perArm = Math.min(best.n, primary.arms.find((a) => a.key === "control")?.n ?? best.n);
+  const more = Math.ceil(perArm * ((1.644854 / z) ** 2 - 1));
+  if (!(more > 0) || !Number.isFinite(more)) return [];
+  return [`If the current ${fmtLift(inf.lift)} lift holds, about ${more.toLocaleString("en-IN")} more users per arm would decide it (${(perArm + more).toLocaleString("en-IN")} in all). A smaller true effect needs more.`];
 }

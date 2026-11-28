@@ -728,7 +728,7 @@ function recommend(summaries, srm, phantoms) {
     return { verdict: "ship", variantKey: best.key, reasons };
   }
   if (winProb <= 0.05) return { verdict: "keep_control", variantKey: null, reasons };
-  return { verdict: "keep_running", variantKey: null, reasons: [...reasons, "Not conclusive yet: the bar is 95% chance to win."] };
+  return { verdict: "keep_running", variantKey: null, reasons: [...reasons, "Not conclusive yet: the bar is 95% chance to win.", ...usersToDecide(primary, best, winProb)] };
 }
 var pct = (x) => `${Math.round(x * 100)}%`;
 var fmtLift = (x) => `${x >= 0 ? "+" : "\u2212"}${Math.abs(x * 100).toFixed(1)}%`;
@@ -750,6 +750,17 @@ function requiredPerArm(baseline, mde, variants = 1, alpha = 0.05, power = 0.8) 
   const p1 = baseline, p2 = Math.min(0.999, baseline * (1 + mde));
   const z = normalQuantile(1 - alpha / variants / 2) + normalQuantile(power);
   return Math.ceil(z * z * (p1 * (1 - p1) + p2 * (1 - p2)) / (p2 - p1) ** 2);
+}
+function usersToDecide(primary, best, winProb) {
+  const inf = best.inference;
+  const se = (inf.ci_high - inf.ci_low) / (2 * 1.959964);
+  const lift = primary.expected === "decrease" ? -inf.lift : inf.lift;
+  if (!(se > 0) || lift <= 0 || winProb >= 0.95) return [];
+  const z = lift / se;
+  const perArm = Math.min(best.n, primary.arms.find((a) => a.key === "control")?.n ?? best.n);
+  const more = Math.ceil(perArm * ((1.644854 / z) ** 2 - 1));
+  if (!(more > 0) || !Number.isFinite(more)) return [];
+  return [`If the current ${fmtLift(inf.lift)} lift holds, about ${more.toLocaleString("en-IN")} more users per arm would decide it (${(perArm + more).toLocaleString("en-IN")} in all). A smaller true effect needs more.`];
 }
 
 // src/treatment.ts

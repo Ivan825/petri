@@ -45,6 +45,10 @@ where μ is Flagsmith's lift and σ comes from its 95% interval (a normal approx
 
 You can still complete an experiment any way you like. If the decision goes against the rule (for example, shipping a variant at 80%), or there are no results yet, the approval dialog says so in a warning before you confirm.
 
+## How much longer?
+
+When the verdict is *keep running* and the lift points the right way, Petri says how many more users per arm would decide it if the current lift held: the standard error shrinks with 1/√n, so the bar needs about n × (1.645 / z)², where z is the lift over its standard error. A smaller true effect needs more, and the reason says so.
+
 ## Pre-registered stop
 
 Deciding early on a good-looking number is how experiments lie. [Measured](eval.md#how-often-each-way-of-deciding-ships-a-variant-thats-no-better): over 2,000 simulated A/A experiments shaped like ours, peeking hourly and shipping at the first ≥ 95% ships a do-nothing variant **36.5%** of the time. Petri's one look at the planned stop ships **8.0%**, and **4.1%** with the Bonferroni bar. Flagsmith's dashboard said "94% Winner Probability Confirmed" three hours into our 24-hour test. `petri.lock.json` can record when you planned to decide, as a time and/or a sample size:

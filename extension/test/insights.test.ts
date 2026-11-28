@@ -158,3 +158,10 @@ test("sample size: the textbook z values and our own pre-registered power calcul
   // Two variants share α (Bonferroni), so each needs more.
   assert.ok(requiredPerArm(0.09, 0.125 / 0.09 - 1, 2) > n);
 });
+
+test("keep running says how many more users would decide it at the current lift", () => {
+  const s = (r: ResultsPayload) => summarise(r, experiment, metrics);
+  // lift +40% with interval −40% … +120%: se ≈ 0.41, z ≈ 0.98 → (1.645/0.98)² ≈ 2.8× the users per arm.
+  const noisy = recommend(s(results(0.8)).map((m, i) => i ? m : { ...m, best: m.best && { ...m.best, inference: { ...m.best.inference!, ci_low: -0.4, ci_high: 1.2 } } }), 0.4, []);
+  assert.match(noisy.reasons.join(" "), /about [\d,]+ more users per arm would decide it/);
+});

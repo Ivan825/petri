@@ -8,6 +8,8 @@ follow [Semantic Versioning](https://semver.org/).
 
 ### Added
 
+- **"How much longer?"**: a keep-running verdict says how many more users per
+  arm would decide it at the current lift.
 - **False-ship eval** (`eval/aa.mjs`): 2,000 simulated A/A experiments. Peeking
   ships a do-nothing variant 36.5% of the time, Petri's single look 8.0% (4.1%
   with the Bonferroni bar), and a real +39% winner is found 99.7% of the time.
