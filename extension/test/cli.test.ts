@@ -46,3 +46,19 @@ test("--fail-on warning turns a missing flush into a failure", () => {
   assert.equal(check({ "job.mjs": src }).code, 0);
   assert.equal(check({ "job.mjs": src }, ["--fail-on", "warning"]).code, 1);
 });
+
+test("flagsmith.env supplies the credential; an unreachable Flagsmith exits 2 with a clear message", () => {
+  const dir = mkdtempSync(join(tmpdir(), "petri-cli-"));
+  writeFileSync(join(dir, "flagsmith.env"), "FLAGSMITH_API_KEY_127_0_0_1_9=ser.test\n");
+  writeFileSync(join(dir, "flagsmith.json"), JSON.stringify({ apiUrl: "http://127.0.0.1:9", environment: "abc" }));
+  writeFileSync(join(dir, "server.mjs"), selfHosted);
+  try {
+    execFileSync(process.execPath, [CLI, dir], { env, encoding: "utf8", stdio: "pipe" });
+    assert.fail("expected exit 2");
+  } catch (err) {
+    const e = err as { status: number; stderr: string };
+    assert.equal(e.status, 2);
+    assert.match(e.stderr, /couldn't read Flagsmith at http:\/\/127\.0\.0\.1:9/);
+    assert.doesNotMatch(e.stderr, /at .*undici/);
+  }
+});

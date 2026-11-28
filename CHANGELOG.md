@@ -15,6 +15,13 @@ follow [Semantic Versioning](https://semver.org/).
   ship verdicts: how much worse than control an arm is on average in the
   cases where it is worse, so "98% to win" comes with the size of the
   downside.
+- **`petri-check` reads `flagsmith.env`**, so after `selfhost/bootstrap.mjs`
+  the CLI runs all 12 rules with no flags or variables.
+
+### Fixed
+
+- `petri-check` no longer crashes with a stack trace when Flagsmith is
+  unreachable: it names the URL and exits 2.
 
 ## 0.1.2 (2026-11-28)
 

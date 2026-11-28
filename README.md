@@ -111,7 +111,7 @@ Or download [`petri.vsix`](https://github.com/Ivan825/petri/releases/latest) and
 | Organisation API key (entered in **Connect**, kept in VS Code SecretStorage) | extension | Reading flags, experiments and results; approved writes |
 | `FLAGSMITH_API_KEY_localhost_8000` / `FLAGSMITH_API_KEY` | extension, CLI | Optional: the Flagsmith CLI's credential variables, so a CLI-bound repo connects without prompts |
 | `flagsmith.json` (from `flagsmith init` or `bootstrap.mjs`) | extension, CLI | Optional: picks the project and environment automatically |
-| `flagsmith.env` (from `selfhost/bootstrap.mjs`, gitignored) | extension | Optional: the same credential variables in a file, so Petri connects with no prompt |
+| `flagsmith.env` (from `selfhost/bootstrap.mjs`, gitignored) | extension, CLI | Optional: the same credential variables in a file, so Petri connects with no prompt |
 | Anthropic API key (**Petri: Set Anthropic API Key**) or `ANTHROPIC_API_KEY` | copilot only | Everything else works without it |
 | `FLAGSMITH_API_KEY` + `--environment` | `petri-check` | Optional: run all 12 rules against live data instead of the 3 code-only ones |
 

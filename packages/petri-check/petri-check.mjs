@@ -321,6 +321,17 @@ function levenshtein(a, b) {
   return dp[b.length];
 }
 
+// src/envfile.ts
+function parseEnvFile(text) {
+  const out = {};
+  for (const raw of text.split(/\r?\n/)) {
+    const m = /^\s*(?:export\s+)?([A-Za-z_][A-Za-z0-9_]*)\s*=\s*(.*?)\s*$/.exec(raw);
+    if (!m || raw.trimStart().startsWith("#")) continue;
+    out[m[1]] = m[2].replace(/^(["'])(.*)\1$/, "$2");
+  }
+  return out;
+}
+
 // src/insights.ts
 var CODES = {
   unknownFlag: "PETRI001",
@@ -541,6 +552,7 @@ if (o.help) {
 Usage: petri-check [dir] [options]
 
   --api-url URL          Flagsmith API (default: flagsmith.json, then Flagsmith Cloud)
+                         Credentials: FLAGSMITH_API_KEY, FLAGSMITH_API_KEY_<host>, or flagsmith.env in [dir]
   --environment KEY      Environment to check against (default: flagsmith.json)
   --self-hosted          Offline: treat the code as talking to self-hosted Flagsmith
   --format FORMAT        text | github | json (default: text, github in Actions)
@@ -555,13 +567,15 @@ var root = resolve(positionals[0] ?? input("path") ?? ".");
 var format = o.format ?? input("format") ?? (process.env.GITHUB_ACTIONS ? "github" : "text");
 var failOn = o["fail-on"] ?? input("fail_on") ?? "error";
 var binding = existsSync(join(root, "flagsmith.json")) ? JSON.parse(readFileSync(join(root, "flagsmith.json"), "utf8")) : {};
-var apiUrl = o["api-url"] ?? input("api_url") ?? process.env.FLAGSMITH_API_URL ?? binding.apiUrl ?? "https://api.flagsmith.com";
-var envKey = o.environment ?? input("environment") ?? process.env.FLAGSMITH_ENVIRONMENT ?? binding.environment;
-var credential = process.env.FLAGSMITH_API_KEY ?? cliCredential(apiUrl);
+var envFile = existsSync(join(root, "flagsmith.env")) ? parseEnvFile(readFileSync(join(root, "flagsmith.env"), "utf8")) : {};
+var env = (name) => process.env[name] ?? envFile[name];
+var apiUrl = o["api-url"] ?? input("api_url") ?? env("FLAGSMITH_API_URL") ?? binding.apiUrl ?? "https://api.flagsmith.com";
+var envKey = o.environment ?? input("environment") ?? env("FLAGSMITH_ENVIRONMENT") ?? binding.environment;
+var credential = env("FLAGSMITH_API_KEY") ?? cliCredential(apiUrl);
 var isCloud = (url) => /(^|\.)flagsmith\.com$/.test(new URL(normaliseApiUrl(url)).hostname);
 function cliCredential(url) {
   const host = new URL(normaliseApiUrl(url)).host;
-  return process.env[`FLAGSMITH_API_KEY_${host.replace(/-/g, "--").replace(/[.:]/g, "_")}`];
+  return env(`FLAGSMITH_API_KEY_${host.replace(/-/g, "--").replace(/[.:]/g, "_")}`);
 }
 function* walk(dir) {
   for (const name of readdirSync(dir)) {
@@ -607,7 +621,11 @@ async function liveSnapshot(trackedEvents2) {
 var files = [...walk(root)].map((path) => ({ path, text: readFileSync(path, "utf8") }));
 var trackedEvents = new Set(files.flatMap((f) => scan(f.text).filter((r) => r.kind === "event").map((r) => r.name)));
 var online = Boolean(credential && envKey);
-var snapshot = online ? await liveSnapshot(trackedEvents) : { features: [], states: /* @__PURE__ */ new Map(), experiments: [], metrics: [], results: /* @__PURE__ */ new Map(), warehouseEnabled: null, trackedEvents };
+var snapshot = online ? await liveSnapshot(trackedEvents).catch((err) => {
+  const cause = err.cause?.code;
+  console.error(`petri-check: couldn't read Flagsmith at ${apiUrl} (${cause ?? err.message}). Check --api-url and the API key, or run without credentials for the code-only rules.`);
+  process.exit(2);
+}) : { features: [], states: /* @__PURE__ */ new Map(), experiments: [], metrics: [], results: /* @__PURE__ */ new Map(), warehouseEnabled: null, trackedEvents };
 var findings = [];
 for (const f of files) {
   const refs = scan(f.text);
