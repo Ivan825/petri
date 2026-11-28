@@ -58,7 +58,7 @@
   <p class="docs-group">Automate</p>
   <ul><li><a href="../../docs/cli/">CLI and CI</a></li><li><a href="../../docs/mcp/">MCP server</a></li><li><a href="../../docs/agent-skill/">Agent Skill</a></li></ul>
   <p class="docs-group">Reference</p>
-  <ul><li><a href="../../docs/experiment/">The Petri Coffee experiment</a></li><li><a href="../../docs/eval/">Does Petri help an agent? A measured comparison</a></li><li><a href="../../docs/faq/">FAQ and troubleshooting</a></li><li><a href="../../docs/changelog/" aria-current="page" class="active">Changelog</a></li></ul>
+  <ul><li><a href="../../docs/experiment/">The Petri Coffee experiment</a></li><li><a href="../../docs/eval/">Measured: does Petri help?</a></li><li><a href="../../docs/faq/">FAQ and troubleshooting</a></li><li><a href="../../docs/changelog/" aria-current="page" class="active">Changelog</a></li></ul>
 </nav></div></aside>
   <article class="docs-main">
     <details class="docs-mobile"><summary>All docs</summary><nav aria-label="Docs" class="docs-nav">
@@ -70,7 +70,7 @@
   <p class="docs-group">Automate</p>
   <ul><li><a href="../../docs/cli/">CLI and CI</a></li><li><a href="../../docs/mcp/">MCP server</a></li><li><a href="../../docs/agent-skill/">Agent Skill</a></li></ul>
   <p class="docs-group">Reference</p>
-  <ul><li><a href="../../docs/experiment/">The Petri Coffee experiment</a></li><li><a href="../../docs/eval/">Does Petri help an agent? A measured comparison</a></li><li><a href="../../docs/faq/">FAQ and troubleshooting</a></li><li><a href="../../docs/changelog/" aria-current="page" class="active">Changelog</a></li></ul>
+  <ul><li><a href="../../docs/experiment/">The Petri Coffee experiment</a></li><li><a href="../../docs/eval/">Measured: does Petri help?</a></li><li><a href="../../docs/faq/">FAQ and troubleshooting</a></li><li><a href="../../docs/changelog/" aria-current="page" class="active">Changelog</a></li></ul>
 </nav></details>
     <p class="crumbs"><a href="../../docs/">docs</a> / reference</p>
     <h1 class="doc-title">Changelog</h1>
@@ -83,6 +83,9 @@ follow <a href="https://semver.org/" rel="noopener">Semantic Versioning</a>.</p>
 <h2 id="unreleased"><a class="anchor" href="#unreleased" aria-hidden="true">#</a>Unreleased</h2>
 <h3 id="added"><a class="anchor" href="#added" aria-hidden="true">#</a>Added</h3>
 <ul>
+<li><strong>False-ship eval</strong> (<code>eval/aa.mjs</code>): 2,000 simulated A/A experiments. Peeking
+ships a do-nothing variant 36.5% of the time, Petri&#39;s single look 8.0% (4.1%
+with the Bonferroni bar), and a real +39% winner is found 99.7% of the time.</li>
 <li><strong><code>petri-check report</code></strong>: a Markdown decision record (pre-registration,
 per-arm results with intervals and expected loss, sample ratio, treatment
 lock, Watch, planned stop, verdict, decision), also written to the GitHub job

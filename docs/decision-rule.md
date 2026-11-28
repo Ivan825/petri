@@ -47,7 +47,7 @@ You can still complete an experiment any way you like. If the decision goes agai
 
 ## Pre-registered stop
 
-Deciding early on a good-looking number is how experiments lie. Flagsmith's dashboard said "94% Winner Probability Confirmed" three hours into our 24-hour test. `petri.lock.json` can record when you planned to decide, as a time and/or a sample size:
+Deciding early on a good-looking number is how experiments lie. [Measured](eval.md#how-often-each-way-of-deciding-ships-a-variant-thats-no-better): over 2,000 simulated A/A experiments shaped like ours, peeking hourly and shipping at the first ≥ 95% ships a do-nothing variant **36.5%** of the time. Petri's one look at the planned stop ships **8.0%**, and **4.1%** with the Bonferroni bar. Flagsmith's dashboard said "94% Winner Probability Confirmed" three hours into our 24-hour test. `petri.lock.json` can record when you planned to decide, as a time and/or a sample size:
 
 ```sh
 npx petri-check lock . --stop-at 2026-11-29T13:00+05:30 --stop-n 3600   # or: Petri: Pre-register When to Decide

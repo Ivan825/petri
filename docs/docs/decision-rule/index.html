@@ -58,7 +58,7 @@
   <p class="docs-group">Automate</p>
   <ul><li><a href="../../docs/cli/">CLI and CI</a></li><li><a href="../../docs/mcp/">MCP server</a></li><li><a href="../../docs/agent-skill/">Agent Skill</a></li></ul>
   <p class="docs-group">Reference</p>
-  <ul><li><a href="../../docs/experiment/">The Petri Coffee experiment</a></li><li><a href="../../docs/eval/">Does Petri help an agent? A measured comparison</a></li><li><a href="../../docs/faq/">FAQ and troubleshooting</a></li><li><a href="../../docs/changelog/">Changelog</a></li></ul>
+  <ul><li><a href="../../docs/experiment/">The Petri Coffee experiment</a></li><li><a href="../../docs/eval/">Measured: does Petri help?</a></li><li><a href="../../docs/faq/">FAQ and troubleshooting</a></li><li><a href="../../docs/changelog/">Changelog</a></li></ul>
 </nav></div></aside>
   <article class="docs-main">
     <details class="docs-mobile"><summary>All docs</summary><nav aria-label="Docs" class="docs-nav">
@@ -70,7 +70,7 @@
   <p class="docs-group">Automate</p>
   <ul><li><a href="../../docs/cli/">CLI and CI</a></li><li><a href="../../docs/mcp/">MCP server</a></li><li><a href="../../docs/agent-skill/">Agent Skill</a></li></ul>
   <p class="docs-group">Reference</p>
-  <ul><li><a href="../../docs/experiment/">The Petri Coffee experiment</a></li><li><a href="../../docs/eval/">Does Petri help an agent? A measured comparison</a></li><li><a href="../../docs/faq/">FAQ and troubleshooting</a></li><li><a href="../../docs/changelog/">Changelog</a></li></ul>
+  <ul><li><a href="../../docs/experiment/">The Petri Coffee experiment</a></li><li><a href="../../docs/eval/">Measured: does Petri help?</a></li><li><a href="../../docs/faq/">FAQ and troubleshooting</a></li><li><a href="../../docs/changelog/">Changelog</a></li></ul>
 </nav></details>
     <p class="crumbs"><a href="../../docs/">docs</a> / use petri</p>
     <h1 class="doc-title">The decision rule</h1>
@@ -104,7 +104,7 @@
 <h2 id="completing-against-the-rule"><a class="anchor" href="#completing-against-the-rule" aria-hidden="true">#</a>Completing against the rule</h2>
 <p>You can still complete an experiment any way you like. If the decision goes against the rule (for example, shipping a variant at 80%), or there are no results yet, the approval dialog says so in a warning before you confirm.</p>
 <h2 id="pre-registered-stop"><a class="anchor" href="#pre-registered-stop" aria-hidden="true">#</a>Pre-registered stop</h2>
-<p>Deciding early on a good-looking number is how experiments lie. Flagsmith&#39;s dashboard said &quot;94% Winner Probability Confirmed&quot; three hours into our 24-hour test. <code>petri.lock.json</code> can record when you planned to decide, as a time and/or a sample size:</p>
+<p>Deciding early on a good-looking number is how experiments lie. <a href="../../docs/eval/#how-often-each-way-of-deciding-ships-a-variant-thats-no-better">Measured</a>: over 2,000 simulated A/A experiments shaped like ours, peeking hourly and shipping at the first ≥ 95% ships a do-nothing variant <strong>36.5%</strong> of the time. Petri&#39;s one look at the planned stop ships <strong>8.0%</strong>, and <strong>4.1%</strong> with the Bonferroni bar. Flagsmith&#39;s dashboard said &quot;94% Winner Probability Confirmed&quot; three hours into our 24-hour test. <code>petri.lock.json</code> can record when you planned to decide, as a time and/or a sample size:</p>
 <div class="code-block"><div class="code-label">sh<button class="copy" type="button">copy</button></div><pre><code>npx petri-check lock . --stop-at 2026-11-29T13:00+05:30 --stop-n 3600   # or: Petri: Pre-register When to Decide</code></pre></div>
 <p><strong>Sized from your own data:</strong> <code>npx petri-check lock . --mde 20%</code> sets the stop to the sample needed to detect a +20% change at 80% power. It uses a two-proportion test on the experiment&#39;s own control rate, with α split across the variants (Bonferroni). For our experiment, 9% → 12.5% needs 1,226 users per arm, matching the hand calculation in the pre-registration.</p>
 <p>From then on the CodeLens shows progress (<code>⏱ pre-registered: 2,028 / 3,600 users, stops 29 Nov 13:00 (17 h left)</code>), and the copilot and <code>petri-check experiments</code> mark a SHIP before the stop as <strong>provisional</strong>: <em>&quot;wait: the planned stop isn&#39;t reached… don&#39;t complete yet.&quot;</em> The rule&#39;s thresholds don&#39;t change. Completing before the stop is still possible, but never silent: the approval says you&#39;re deciding early and the button reads <strong>Complete early</strong>. The decision memory then carries <em>&quot;decided before its pre-registered stop&quot;</em> for good.</p>

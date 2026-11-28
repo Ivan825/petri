@@ -8,6 +8,9 @@ follow [Semantic Versioning](https://semver.org/).
 
 ### Added
 
+- **False-ship eval** (`eval/aa.mjs`): 2,000 simulated A/A experiments. Peeking
+  ships a do-nothing variant 36.5% of the time, Petri's single look 8.0% (4.1%
+  with the Bonferroni bar), and a real +39% winner is found 99.7% of the time.
 - **`petri-check report`**: a Markdown decision record (pre-registration,
   per-arm results with intervals and expected loss, sample ratio, treatment
   lock, Watch, planned stop, verdict, decision), also written to the GitHub job

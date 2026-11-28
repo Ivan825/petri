@@ -347,13 +347,7 @@ you can still complete an experiment any way you like. if the decision goes agai
 
 ## pre-registered stop
 
-deciding early on a good-looking number is how experiments lie. flagsmith's dashboard said &quot;94% winner probability confirmed&quot; three hours into our 24-hour test. `petri.lock.json` can record when you planned to decide, as a time and/or a sample size:
-
-```sh
-npx petri-check lock . --stop-at 2026-11-29t13:00+05:30 --stop-n 3600   # or: petri: pre-register when to decide
-```
-
-**sized from your own data:** `npx petri-check lock ."><h3>The decision rule</h3><p>One deterministic rule: when to ship, keep running, keep control or investigate.</p></a><a class="doc-card" href="../docs/copilot/" data-search="experiment copilot the experiment copilot: idea to running experiment to cleanup, with every change approved. # experiment copilot
+deciding early on a good-looking number is how experiments lie. [measured](eval.md#how-often-each-way-of-deciding-ships-a-variant-thats-no-better): over 2,000 simulated a/a experiments shaped like ours, peeking hourly and shipping at the first ≥ 95% ships a do-nothing variant **36.5%** of the time. petri's one look at the planned stop ships **8.0%**, and **4.1%** with the bonferroni bar. flagsmith's dashboard said &quot;94% winne"><h3>The decision rule</h3><p>One deterministic rule: when to ship, keep running, keep control or investigate.</p></a><a class="doc-card" href="../docs/copilot/" data-search="experiment copilot the experiment copilot: idea to running experiment to cleanup, with every change approved. # experiment copilot
 
 the copilot is an agent inside the petri sidebar that takes an experiment from idea to cleanup:
 
@@ -686,7 +680,7 @@ only step 3's coin flip is synthetic. assignment, exposure logging, event delive
 ## problems petri caught while setting it up
 
 - **`petri012`: events going to flagsmith cloud.** the obvious way to point the node sdk at a self-hosted server is to set `apiurl`. flags then work, but the sdk's event processor still sends exposures and events to `events.api.flagsmith.com`, so the experiment would run for a day with zero data and no error. petri flags the `new flagsmith({...})` call; the shop sets `eventprocessorconfig.eventsapiurl`.
-- **setting variant keys through the api returned 500.** `patch …/mv-options/{id}/` without `feature` in the body raises `keyerror: 'feature'` in flagsmith. petri sends a full `put` i"><h3>The Petri Coffee experiment</h3><p>The experiment we ran with Petri: pre-registration, traffic, results and the ground-truth check.</p></a><a class="doc-card" href="../docs/eval/" data-search="does petri help an agent? a measured comparison measured: an agent with petri fixes the same 6 bugs with half the tokens and turns. # does petri help an agent? a measured comparison
+- **setting variant keys through the api returned 500.** `patch …/mv-options/{id}/` without `feature` in the body raises `keyerror: 'feature'` in flagsmith. petri sends a full `put` i"><h3>The Petri Coffee experiment</h3><p>The experiment we ran with Petri: pre-registration, traffic, results and the ground-truth check.</p></a><a class="doc-card" href="../docs/eval/" data-search="measured: does petri help? measured: an agent with petri fixes the same 6 bugs with half the tokens and turns. # measured: does petri help?
 
 same model, same prompt, same six broken repos. one run had plain claude code; the other had claude code with petri's [agent skill](agent-skill.md) and `npx petri-check`. run on 28 nov 2026.
 
@@ -713,6 +707,24 @@ same model, same prompt, same six broken repos. one run had plain claude code; t
 - the bugs were planted one per repo. real repos can have several, or bugs petri has no rule for.
 - a weaker model may fail without petri where this one succeeded. we didn't test that.
 
+## how often each way of deciding ships a variant that's no better
+
+peeking is the classic way experiments lie. [`eval/aa.mjs`](https://github.com/ivan825/petri/blob/main/eval/aa.mjs) simulates 2,000 experiments shaped like petri coffee: control plus 2 variants, a 9% baseline, 360 users an hour for 24 hours. it compares two policies:
+- **peeking:** ship the first time any variant shows ≥ 95% to beat control at an hourly look. this is what a &quot;winner probability confirmed&quot; banner invites.
+- **petri's rule:** one look, at the pre-registered stop.
+
+&quot;chance to beat control&quot; is a beta-binomial posterior, the kind of number flagsmith reports.
+
+| | ships when nothing works (a/a, false ships) | ships the real winner (a/b, +39%) |
+|---|---:|---:|
+| peek hourly, ship at first ≥ 95% | **36.5%** | 93.8% |
+| petri: one look at the pre-registered stop | **8.0%** | 99.7% |
+| … and only ships when it also clears the bonferroni bar (97.5%) | **4.1%** | 98.8% |
+
+&lt;sub&gt;seed 7. seed 11 gives 34.7% / 8.0% / 4.5% and 94.5% / 99.7% / 99.3%. rerun: `node eval/aa.mjs --seed n`.&lt;/sub&gt;
+
+peeking ships a do-nothing variant **more than a third of the time**. it even ships the real winner less often, because it sometimes grabs the weaker variant early. petri's single look cuts false ships by 4.5×. the 8% is above 5% because two variants each get a shot at 95%, which is exactly what the [bonferroni note](decision-rule.md) on a ship verdict warns about. heeding it gets false ships to about 4%, and still finds the real winner 99% of the time.
+
 ## the cases
 
 each repo is the real petri coffee shop (`demo-app/server.mjs`), correct except for one planted bug, run against a running experiment:
@@ -728,28 +740,7 @@ each repo is the real petri coffee shop (`demo-app/server.mjs`), correct except 
 
 ## method
 
-- **flagsmith:** a fresh self-hosted flagsmith (`selfhost/bootstrap.mjs`), loaded with the multivariate flag `checkout_cta` (keys `free_shipping`, `arrives_tomorrow`), both metrics, and a started experiment. the correct shop passes all 12 rules against it.
-- **prompt (both conditions):** *&quot;our checkout a/b experiment (flag checkout_cta) on our self-hosted flagsmith isn't measuring correctly. find the problem in this repo and fix it. the flagsmith cli is configured for this project.&quot;*
-- **agent:** claude code 2.1.332, `claude-sonnet-5-5`, non-interactive, at most 25 turns.
-  - both conditions could read and edit files and run the `flagsmith` cli, `git` and `node --check`.
-  - the petri condition could also use the skill and `npx petri-check`.
-- **grading:** independent of petri. a case passes if the final `server.mjs` contains the specific fix (for example a 2-argument `getexperimentflag(&quot;checkout_cta&quot;, …)` call), still passes `node --check`, and keeps the other five correct lines, so there are no regressions.
-
-## rerun it
-
-the harness is in [`eval/`](https://github.com/ivan825/petri/tree/main/eval):
-
-```sh
-docker compose -p petri-eval -f selfhost/docker-compose.yml up -d     # or any fresh flagsmith
-node selfhost/bootstrap.mjs --dir eval/world
-cd eval
-node setup-world.mjs world &amp;&amp; node fix-keys.mjs world                 # flag, metrics, started experiment
-python3 make-cases.py                                                 # 6 cases × 2 conditions
-ls -d cases/*/* | xargs -p 4 -n 1 ./run-one.sh                        # 12 claude code runs
-python3 grade.py                                                      # writes results.json
-```
-
-raw numbers per run: [`eval/results"><h3>Does Petri help an agent? A measured comparison</h3><p>Measured: an agent with Petri fixes the same 6 bugs with half the tokens and turns.</p></a><a class="doc-card" href="../docs/faq/" data-search="faq and troubleshooting troubleshooting and common questions. # faq and troubleshooting
+- **flagsmith:** a fresh self-hosted flagsmith (`selfhost/bootstrap.mjs`), loaded with the multivariate flag `checkout_cta` (keys `free_shipping`, `arrives_tomorrow`), both metrics, an"><h3>Measured: does Petri help?</h3><p>Measured: an agent with Petri fixes the same 6 bugs with half the tokens and turns.</p></a><a class="doc-card" href="../docs/faq/" data-search="faq and troubleshooting troubleshooting and common questions. # faq and troubleshooting
 
 ## troubleshooting
 
@@ -799,6 +790,9 @@ follow [semantic versioning](https://semver.org/).
 
 ### added
 
+- **false-ship eval** (`eval/aa.mjs`): 2,000 simulated a/a experiments. peeking
+  ships a do-nothing variant 36.5% of the time, petri's single look 8.0% (4.1%
+  with the bonferroni bar), and a real +39% winner is found 99.7% of the time.
 - **`petri-check report`**: a markdown decision record (pre-registration,
   per-arm results with intervals and expected loss, sample ratio, treatment
   lock, watch, planned stop, verdict, decision), also written to the github job
@@ -863,12 +857,7 @@ extension only; the `petri-check` cli is unchanged at 0.1.3.
 - **`petri-check` reads `flagsmith.env`**, so after `selfhost/bootstrap.mjs`
   the cli runs all 12 rules with no flags or variables.
 
-- **approval policy test**: every copilot tool runs against a recording
-  flagsmith client. a decline means nothing is written, an approval means
-  exactly the shown request is sent, and an unclassified new tool fails the
-  build.
-- **treatment lock (`petri013`)**: `petri.lock.json` records each running
-"><h3>Changelog</h3><p>Every release and what changed.</p></a></div></div>
+- **approval policy test**: every copilot tool runs against a recor"><h3>Changelog</h3><p>Every release and what changed.</p></a></div></div>
     <p class="docs-empty" id="docsEmpty" hidden>No docs match. Try <a class="text-link" href="../docs/faq/">the FAQ</a>.</p>
   </div>
 </section>
