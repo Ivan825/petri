@@ -4,6 +4,16 @@ Notable changes to Petri. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and versions
 follow [Semantic Versioning](https://semver.org/).
 
+## 0.1.4 (2026-11-28)
+
+Extension only; the `petri-check` CLI is unchanged at 0.1.3.
+
+### Added
+
+- **Launch gate**: before an experiment starts, Petri runs the rules as if it
+  were running. If the code would record wrong or no data, the approval names
+  each file and line and the button reads "Start anyway".
+
 ## 0.1.3 (2026-11-28)
 
 ### Added
@@ -22,9 +32,6 @@ follow [Semantic Versioning](https://semver.org/).
   Flagsmith client. A decline means nothing is written, an approval means
   exactly the shown request is sent, and an unclassified new tool fails the
   build.
-- **Launch gate**: before an experiment starts, Petri runs the rules as if it
-  were running. If the code would record wrong or no data, the approval names
-  each file and line and the button reads "Start anyway".
 - **Treatment lock (`PETRI013`)**: `petri.lock.json` records each running
   experiment's variants, split, metrics and a fingerprint of every code path
   serving it (written on start, released on completion; also `petri-check lock`
