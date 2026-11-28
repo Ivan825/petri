@@ -121,6 +121,15 @@ async function buyButtonLabel(shopperId) {
 
 Completing the experiment removes its entry, after which the code is free to change (and `PETRI010` offers to remove the losing path).
 
+**Decision memory.** Completing also records the decision and its evidence in `petri.lock.json`: the winner, the value it serves, lift, interval, chance to win, expected loss and sample size, captured at completion. Wherever that value appears in code, a lens keeps the evidence above it:
+
+```
+✓ Decided by experiment “Delivery promise on the buy button” on 29 Nov 2026, free_shipping won: +50.4% checkout conversion [+0.6% … +100.3%], 98% to beat control, 2,028 users
+return "Buy now · free shipping";
+```
+
+Six months later, whoever wants to "just change the button text" sees that it was tested and what it won by.
+
 ## Proposing a rule
 
 Found another silent failure? Open a [diagnostic proposal](https://github.com/Ivan825/petri/issues/new?template=diagnostic.yml). Rules live in `extension/src/insights.ts` (`analyse`) and are unit-tested in `extension/test/insights.test.ts`.

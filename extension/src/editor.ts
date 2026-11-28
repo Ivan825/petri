@@ -4,7 +4,7 @@
 import * as vscode from "vscode";
 import { featureOf, variantLabel, type Experiment, type Feature } from "./api";
 import { activeExperimentFor, analyse, describeDecision, fmtLift, pct, phantomVariants, recommend, srmCheck, summarise, type Finding } from "./insights";
-import { codeDrift } from "./treatment";
+import { codeDrift, decisionAnchors, describeEvidence } from "./treatment";
 import { fileFacts, scan } from "./scanner";
 import type { Store } from "./store";
 
@@ -169,6 +169,14 @@ export class FlagLenses implements vscode.CodeLensProvider {
         if (phantomVariants(results, feature).length) title += " · $(warning) phantom arm";
       }
       lenses.push(new vscode.CodeLens(range, { title, command: "petri.openExperiment", arguments: [experiment.id] }));
+    }
+    // Decision memory: the evidence behind a shipped value stays above it.
+    const decisions = this.store.lock?.decisions ?? [];
+    const decided = new Set<number>();
+    for (const { line, decision } of decisionAnchors(doc.getText(), decisions)) {
+      if (decided.has(line)) continue;
+      decided.add(line);
+      lenses.push(new vscode.CodeLens(new vscode.Range(line, 0, line, 0), { title: `$(verified) ${describeEvidence(decision)}`, tooltip: "From petri.lock.json. Changing this value reverses a tested decision; run a new experiment instead.", command: "" }));
     }
     return lenses;
   }

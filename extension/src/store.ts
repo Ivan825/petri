@@ -3,7 +3,7 @@ import { FlagsmithClient, normaliseApiUrl, type Environment, type Project, type 
 import type { Snapshot } from "./insights";
 import { scan } from "./scanner";
 import { parseEnvFile } from "./envfile";
-import { definitionDrift, lockEntry, newLock, type TreatmentLock } from "./treatment";
+import { definitionDrift, lockEntry, newLock, type Decision, type TreatmentLock } from "./treatment";
 
 const SECRET_KEY = "petri.credential";
 
@@ -169,7 +169,7 @@ export class Store implements vscode.Disposable {
     const fresh = this.snapshot.experiments
       .filter((e) => (ids ? ids.includes(e.id) : e.status === "running" || e.status === "paused"))
       .flatMap((e) => { const f = this.snapshot.features.find((x) => x.id === (typeof e.feature === "number" ? e.feature : e.feature.id)); return f ? [lockEntry(e, f, this.snapshot.metrics, files)] : []; });
-    const lock = newLock(this.selection?.environment.api_key ?? "", [...keep, ...fresh].sort((a, b) => a.id - b.id));
+    const lock = { ...newLock(this.selection?.environment.api_key ?? "", [...keep, ...fresh].sort((a, b) => a.id - b.id)), decisions: this.lock?.decisions ?? [] };
     await vscode.workspace.fs.writeFile(uri, new TextEncoder().encode(JSON.stringify(lock, null, 2) + "\n"));
     await this.readLock();
     this.changed.fire();
@@ -181,6 +181,18 @@ export class Store implements vscode.Disposable {
     const cfg = vscode.workspace.getConfiguration("petri");
     const uris = await vscode.workspace.findFiles(cfg.get<string>("include")!, cfg.get<string>("exclude"), 3000);
     return Promise.all(uris.map(async (u) => ({ path: vscode.workspace.asRelativePath(u, false), text: new TextDecoder().decode(await vscode.workspace.fs.readFile(u)) })));
+  }
+
+  /** Keeps a finished experiment's decision and evidence next to the code it decided. */
+  async recordDecision(d: Decision): Promise<void> {
+    const uri = this.lockUri();
+    if (!uri) return;
+    await this.readLock();
+    const base = this.lock ?? newLock(this.selection?.environment.api_key ?? "", []);
+    const lock = { ...base, decisions: [...(base.decisions ?? []).filter((x) => x.id !== d.id), d] };
+    await vscode.workspace.fs.writeFile(uri, new TextEncoder().encode(JSON.stringify(lock, null, 2) + "\n"));
+    await this.readLock();
+    this.changed.fire();
   }
 
   /** A finished experiment no longer constrains its code: drop it from the lock. */

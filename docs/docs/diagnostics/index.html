@@ -218,6 +218,10 @@
 <li>In <code>petri-check experiments</code> and the copilot&#39;s report, the experiment gets a &quot;treatment changed while running&quot; line. The verdict itself is unchanged; you decide what to do with mixed data.</li>
 </ul>
 <p>Completing the experiment removes its entry, after which the code is free to change (and <code>PETRI010</code> offers to remove the losing path).</p>
+<p><strong>Decision memory.</strong> Completing also records the decision and its evidence in <code>petri.lock.json</code>: the winner, the value it serves, lift, interval, chance to win, expected loss and sample size, captured at completion. Wherever that value appears in code, a lens keeps the evidence above it:</p>
+<div class="code-block"><div class="code-label">text<button class="copy" type="button">copy</button></div><pre><code>✓ Decided by experiment “Delivery promise on the buy button” on 29 Nov 2026, free_shipping won: +50.4% checkout conversion [+0.6% … +100.3%], 98% to beat control, 2,028 users
+return &quot;Buy now · free shipping&quot;;</code></pre></div>
+<p>Six months later, whoever wants to &quot;just change the button text&quot; sees that it was tested and what it won by.</p>
 <h2 id="proposing-a-rule"><a class="anchor" href="#proposing-a-rule" aria-hidden="true">#</a>Proposing a rule</h2>
 <p>Found another silent failure? Open a <a href="https://github.com/Ivan825/petri/issues/new?template=diagnostic.yml" rel="noopener">diagnostic proposal</a>. Rules live in <code>extension/src/insights.ts</code> (<code>analyse</code>) and are unit-tested in <code>extension/test/insights.test.ts</code>.</p>
 

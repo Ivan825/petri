@@ -4,6 +4,15 @@ Notable changes to Petri. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and versions
 follow [Semantic Versioning](https://semver.org/).
 
+## Unreleased
+
+### Added
+
+- **Decision memory**: completing an experiment records the decision and its
+  evidence (winner, value, lift, interval, chance to win, expected loss, n) in
+  `petri.lock.json`, and a lens shows it above every line holding the shipped
+  value.
+
 ## 0.1.4 (2026-11-28)
 
 Extension only; the `petri-check` CLI is unchanged at 0.1.3.

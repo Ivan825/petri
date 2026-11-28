@@ -7,7 +7,8 @@
 // Pure functions, no vscode import.
 import { scan, matchBrace } from "./scanner.ts";
 import type { Experiment, Feature, Metric } from "./api.ts";
-import type { Finding } from "./insights.ts";
+import { summarise, fmtLift, type Finding } from "./insights.ts";
+import type { ResultsPayload } from "./api.ts";
 
 export const TREATMENT_CODE = "PETRI013";
 
@@ -37,6 +38,25 @@ export interface TreatmentLock {
   lockedAt: string;
   environment: string;
   experiments: LockedExperiment[];
+  /** Finished experiments: what was decided and the evidence, kept with the code it decided. */
+  decisions?: Decision[];
+}
+
+export interface Decision {
+  id: number;
+  name: string;
+  flag: string;
+  decision: "variant" | "control" | "disable";
+  winner: string;        // variant key, "control", or "off"
+  value: string;         // what the flag serves from now on
+  decidedAt: string;
+  metric: string;
+  lift: number | null;
+  ciLow: number | null;
+  ciHigh: number | null;
+  chanceToWin: number | null;
+  expectedLoss: number | null;
+  n: number;
 }
 
 // ---- code regions
@@ -222,3 +242,44 @@ export function definitionDrift(locked: LockedExperiment, e: Experiment, f: Feat
   return out;
 }
 const fmtSplit = (s: Record<string, number>) => Object.entries(s).map(([k, v]) => `${k} ${v}%`).join(" / ");
+
+// ---- decision memory
+
+/** The evidence behind completing an experiment, captured at the moment it is completed. */
+export function decisionRecord(e: Experiment, f: Feature, metrics: Metric[], results: ResultsPayload | null, decision: Decision["decision"], variantKey?: string, at = new Date()): Decision {
+  const values = variantMap(e, f);
+  const winner = decision === "variant" ? variantKey ?? "?" : decision === "control" ? "control" : "off";
+  const primary = results ? summarise(results, e, metrics)[0] : undefined;
+  const arm = primary?.arms.find((a) => a.key === (decision === "variant" ? variantKey : primary.best?.key));
+  return {
+    id: e.id, name: e.name, flag: f.name, decision, winner,
+    value: decision === "disable" ? "" : values[winner] ?? "",
+    decidedAt: at.toISOString(),
+    metric: primary?.name ?? "",
+    lift: arm?.inference?.lift ?? null, ciLow: arm?.inference?.ci_low ?? null, ciHigh: arm?.inference?.ci_high ?? null,
+    chanceToWin: arm?.inference?.chance_to_win ?? null, expectedLoss: arm?.expectedLoss ?? null,
+    n: primary?.arms.reduce((s, a) => s + a.n, 0) ?? 0,
+  };
+}
+
+/** One line of evidence, for a lens or a report. */
+export function describeEvidence(d: Decision): string {
+  const day = new Date(d.decidedAt).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" });
+  const verb = d.decision === "variant" ? `${d.winner} won` : d.decision === "control" ? "control kept" : "flag turned off";
+  const stats = d.lift !== null && d.decision === "variant"
+    ? `: ${fmtLift(d.lift)} ${d.metric.toLowerCase()} [${fmtLift(d.ciLow ?? 0)} … ${fmtLift(d.ciHigh ?? 0)}], ${Math.round((d.chanceToWin ?? 0) * 100)}% to beat control, ${d.n.toLocaleString("en-IN")} users`
+    : d.n ? ` after ${d.n.toLocaleString("en-IN")} users` : "";
+  return `Decided by experiment “${d.name}” on ${day}, ${verb}${stats}`;
+}
+
+/** Lines whose string literals are a decided value: the code that experiment decided. */
+export function decisionAnchors(text: string, decisions: Decision[]): { line: number; decision: Decision }[] {
+  const out: { line: number; decision: Decision }[] = [];
+  const lines = text.split("\n");
+  for (const d of decisions) {
+    if (d.value.trim().length < 3) continue;   // too generic to anchor ("on", "1"…)
+    const literals = [`"${d.value}"`, `'${d.value}'`, `\`${d.value}\``];
+    lines.forEach((l, i) => { if (literals.some((q) => l.includes(q))) out.push({ line: i, decision: d }); });
+  }
+  return out;
+}

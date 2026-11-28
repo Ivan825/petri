@@ -202,7 +202,7 @@ export async function writeLockFor(o: CheckOptions): Promise<TreatmentLock> {
     const f = snap.features.find((x) => x.id === (typeof e.feature === "number" ? e.feature : e.feature.id));
     return f ? [lockEntry(e, f, snap.metrics, files)] : [];
   });
-  const lock = newLock(c.envKey, entries);
+  const lock = { ...newLock(c.envKey, entries), decisions: readLock(c.root)?.decisions ?? [] };
   writeFileSync(join(c.root, LOCK_FILE), JSON.stringify(lock, null, 2) + "\n");
   return lock;
 }

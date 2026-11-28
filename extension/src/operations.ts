@@ -6,6 +6,7 @@ import { featureOf, type Experiment, type ExpectedDirection, type Feature, type 
 import type { Actor, Approvals } from "./approval";
 import { launchBlockers, phantomVariants, recommend, srmCheck, summarise, describeDecision, fmtLift, pct } from "./insights";
 import type { Store } from "./store";
+import { decisionRecord } from "./treatment";
 
 export class Declined extends Error {
   constructor(what: string) { super(`The user declined: ${what}`); }
@@ -186,6 +187,8 @@ export class Operations {
       (decision === "control" && (recommendation.verdict === "keep_control" || recommendation.verdict === "keep_running"))
     );
     const outcome = decision === "variant" ? `serve “${variantKey}” to everyone` : decision === "control" ? "keep serving control" : "turn the flag off";
+    // Capture the evidence now: after completion the results describe a finished experiment.
+    const record = feature ? decisionRecord(e, feature, this.store.snapshot.metrics, this.store.snapshot.results.get(id) ?? null, decision, variantKey) : null;
     const done = await this.write<Experiment>(actor, `Complete “${e.name}” and ${outcome}`, this.client.plan.complete(this.env.api_key, id, decision, variantId), {
       why,
       warning: disagrees
@@ -194,6 +197,7 @@ export class Operations {
       approveLabel: decision === "variant" ? `Ship ${variantKey}` : "Complete",
     });
     await this.store.unlock?.(id).catch(() => undefined);
+    if (record) await this.store.recordDecision?.(record).catch(() => undefined);
     return done;
   }
 }

@@ -25,6 +25,7 @@ An experiment is only as good as the code that feeds it, and the failures are si
 Petri connects to your (self-hosted) Flagsmith and:
 - **catches** 13 of these failures as you type, as diagnostics with quick fixes, next to the line that causes them;
 - **locks the treatment**: `petri.lock.json` records what each running experiment serves, so changing it mid-run is flagged in the editor, in CI (offline) and against Flagsmith. No other tool checks that an experiment still tests what it started testing;
+- **remembers the decision**: completing records the winner and its evidence, and a lens keeps it above the shipped code;
 - **shows** live experiment state where the flag is read: CodeLens with lift and chance to win, hovers with the split and per-arm results, and a results panel with credible intervals;
 - **decides** with one conservative rule, shared by the UI and the AI: ship only at ≥95% chance to win, with no guardrail likely hurt, no sample-ratio mismatch and no phantom arms;
 - **acts**: start, pause and complete experiments, then remove the losing code path;

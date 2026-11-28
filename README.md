@@ -162,7 +162,7 @@ Most tools check whether an experiment is *measured* right. Petri also checks it
 - **In CI**, a pull request that changes that code fails, **offline**, with no Flagsmith key, because the lockfile is in the repo.
 - **Against Flagsmith**, a variant value, split or metric edited in the dashboard mid-run is flagged, and the verdict says the results mix two treatments.
 
-Whitespace and comment changes don't count. Completing the experiment releases the lock. `npx petri-check lock` or **Petri: Lock Running Experiments** creates one for experiments already running. [Details →](docs/diagnostics.md#petri013-treatment-changed-while-running)
+Whitespace and comment changes don't count. Completing the experiment releases the lock and keeps the **decision and its evidence** in the lockfile. A lens above the shipped value reads *"✓ Decided by experiment … free_shipping won: +50.4% [+0.6% … +100.3%], 98% to beat control, 2,028 users"*, so the next person to touch it knows it was tested. Petri covers an experiment **before** it starts (launch gate), **while** it runs (treatment lock) and **after** it ends (decision memory). `npx petri-check lock` or **Petri: Lock Running Experiments** creates one for experiments already running. [Details →](docs/diagnostics.md#petri013-treatment-changed-while-running)
 
 ## Use it from any coding agent (MCP)
 

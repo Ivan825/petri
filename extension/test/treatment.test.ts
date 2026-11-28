@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { treatmentRegions, lockEntry, newLock, codeDrift, definitionDrift } from "../src/treatment.ts";
+import { treatmentRegions, lockEntry, newLock, codeDrift, definitionDrift, decisionRecord, describeEvidence, decisionAnchors } from "../src/treatment.ts";
 import type { Experiment, Feature, Metric } from "../src/api.ts";
 
 const shop = `import { Flagsmith } from "@flagsmith/nodejs";
@@ -56,4 +56,20 @@ test("definition drift: variant values, the split and the metrics", () => {
   assert.match(definitionDrift(l, e2, feature, metrics)[0], /split changed from free_shipping 50% \/ control 50% to free_shipping 80% \/ control 20%/);
   const m2 = [{ ...metrics[0], definition: { version: 1, event: "purchase" } }] as Metric[];
   assert.match(definitionDrift(l, experiment, feature, m2)[0], /metrics changed/);
+});
+
+test("decision memory: the evidence is captured at completion and anchored to the shipped value", () => {
+  const results = { srm_p_value: null, exposures_timeseries: null, metrics: [{ metric_id: 3, conversions_timeseries: null,
+    variants: { control: { n: 1000, sum: 80, sum_squares: 80 }, free_shipping: { n: 1028, sum: 124, sum_squares: 124 } },
+    inference: { free_shipping: { lift: 0.504, ci_low: 0.006, ci_high: 1.003, chance_to_win: 0.98 } } }] } as never;
+  const d = decisionRecord(experiment, feature, metrics, results, "variant", "free_shipping", new Date("2026-11-29T07:30:00Z"));
+  assert.equal(d.value, "Free shipping");
+  assert.equal(d.n, 2028);
+  assert.equal(describeEvidence(d), "Decided by experiment “CTA” on 29 Nov 2026, free_shipping won: +50.4% checkout [+0.6% … +100.3%], 98% to beat control, 2,028 users");
+  const shipped = `function buyButtonLabel() {\n  return "Free shipping";\n}\nconst other = "Buy now";`;
+  assert.deepEqual(decisionAnchors(shipped, [d]).map((a) => a.line), [1]);
+  // Keeping control anchors control's value; values too short to be specific don't anchor.
+  const kept = decisionRecord(experiment, feature, metrics, results, "control");
+  assert.deepEqual(decisionAnchors(shipped, [kept]).map((a) => a.line), [3]);
+  assert.deepEqual(decisionAnchors(`x = "on"`, [{ ...d, value: "on" }]), []);
 });
