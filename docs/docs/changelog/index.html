@@ -83,6 +83,11 @@ follow <a href="https://semver.org/" rel="noopener">Semantic Versioning</a>.</p>
 <h2 id="unreleased"><a class="anchor" href="#unreleased" aria-hidden="true">#</a>Unreleased</h2>
 <h3 id="changed"><a class="anchor" href="#changed" aria-hidden="true">#</a>Changed</h3>
 <ul>
+<li>Petri Watch, proven on a staged incident: it caught an arm that stopped converting
+and named the right commit, while all 20 static rules passed (docs/watch.md).</li>
+<li>Fixed: numbers are grouped the same everywhere (2,323,204, not 23,23,204); the
+health line keeps the alert&#39;s time; &quot;how many more users&quot; says when an effect
+is too small to detect instead of quoting millions.</li>
 <li>Measured: the A/A simulation adds a harmful case (a variant 20% worse). Peeking
 ships it 1.9% of the time; Petri&#39;s single look and the sequential test, 0 of 2,000.</li>
 <li>Agent Skill: reads the health and Watch lines of <code>petri-check experiments</code>

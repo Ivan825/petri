@@ -1,0 +1,23 @@
+Petri Watch: a staged incident, run for real (29 Nov 2026, 00:55 IST)
+
+Setup: a throwaway self-hosted Flagsmith; the Petri Coffee shop with the
+checkout_cta experiment running; simulated shoppers (real HTTP visits through
+the real SDK path) at 6 a minute.
+
+22:00  commit 8a459f8 deployed: "Free-shipping orders get their own checkout
+       route (skip the delivery-fee step)". The new route forgets trackEvent.
+
+$ petri-check . --format brief          # all 20 rules, live
+2 files, live: 0E 0W ok
+
+The shop's own log, 22:04 → 00:56: free-shipping orders 37 → 74.
+Flagsmith counted none of the 37.
+
+$ petri-check watch . --refresh
+✖ #1 checkout_cta: free_shipping stopped converting on Checkout conversion at 28 Nov, 22:30: 0 conversions from 246 new users in 2 h (expected ~25). Its events are no longer sent or counted. Likely cause: 8a459f8 "Free-shipping orders get their own checkout route (skip the delivery-fee step)" (28 Nov, 22:00), touching server.mjs.
+1 problem in 1 running experiment.
+(exit 1)
+
+$ petri-check experiments .
+#1 checkout_cta running: KEEP RUNNING | arrives_tomorrow +0.5% [-37.1%, +38.2%] win 51% loss 7.41% n=1911 | srm p=0.870* | health 5 pass · 1 fail | peek-safe p=0.967
+  ✖ Measurement continuity (Watch): free_shipping stopped converting on Checkout conversion at 28 Nov, 22:30

@@ -806,7 +806,8 @@ function usersToDecide(primary, best, winProb) {
   const perArm = Math.min(best.n, primary.arms.find((a) => a.key === "control")?.n ?? best.n);
   const more = Math.ceil(perArm * ((1.644854 / z) ** 2 - 1));
   if (!(more > 0) || !Number.isFinite(more)) return [];
-  return [`If the current ${fmtLift(inf.lift)} lift holds, about ${more.toLocaleString("en-IN")} more users per arm would decide it (${(perArm + more).toLocaleString("en-IN")} in all). A smaller true effect needs more.`];
+  if (more > 50 * perArm) return [`At the current ${fmtLift(inf.lift)} lift, more than ${(50 * perArm).toLocaleString("en-US")} more users per arm would be needed: an effect this small can't be detected at this traffic. Size the experiment for the smallest effect worth shipping (petri-check lock --mde).`];
+  return [`If the current ${fmtLift(inf.lift)} lift holds, about ${more.toLocaleString("en-US")} more users per arm would decide it (${(perArm + more).toLocaleString("en-US")} in all). A smaller true effect needs more.`];
 }
 var textOf = (facts) => facts.text ?? "";
 var NO_EVENT_SDK = { ".cs": ".NET", ".rb": "Ruby", ".php": "PHP", ".rs": "Rust", ".swift": "iOS", ".ex": "Elixir", ".exs": "Elixir" };
@@ -1024,7 +1025,7 @@ function stopProgress(locked, n, now = /* @__PURE__ */ new Date(), usersPerHour)
   const parts = [];
   let reached = true;
   if (stop.n) {
-    parts.push(`${n.toLocaleString("en-IN")} / ${stop.n.toLocaleString("en-IN")} users${stop.mde ? ` (enough for ${stop.mde > 0 ? "+" : ""}${Math.round(stop.mde * 100)}%)` : ""}`);
+    parts.push(`${n.toLocaleString("en-US")} / ${stop.n.toLocaleString("en-US")} users${stop.mde ? ` (enough for ${stop.mde > 0 ? "+" : ""}${Math.round(stop.mde * 100)}%)` : ""}`);
     if (n < stop.n) {
       reached = false;
       if (usersPerHour && usersPerHour > 0) {
@@ -1257,7 +1258,7 @@ function healthChecks(h) {
     out.push(empty.length && others.length ? { id: "data", label: "Every arm records conversions", status: "fail", detail: `${empty.join(", ")}: 0 conversions while other arms have them (events not sent or not joined)` } : { id: "data", label: "Every arm records conversions", status: "pass", detail: h.arms.map((a) => `${a} ${conv[a]}`).join(" \xB7 ") });
   }
   out.push(h.warehouse === false ? { id: "storage", label: "Event storage", status: "fail", detail: "no warehouse connection: events are rejected" } : { id: "storage", label: "Event storage", status: h.warehouse === null ? "n/a" : "pass", detail: h.warehouse === null ? "unknown" : "connected" });
-  out.push(h.alerts.length ? { id: "continuity", label: "Measurement continuity (Watch)", status: "fail", detail: h.alerts.map((a) => a.message.split(":")[0]).join("; ") } : { id: "continuity", label: "Measurement continuity (Watch)", status: h.results?.exposures_timeseries ? "pass" : "n/a", detail: h.results?.exposures_timeseries ? "no breaks in the hourly timelines" : "no timeline yet" });
+  out.push(h.alerts.length ? { id: "continuity", label: "Measurement continuity (Watch)", status: "fail", detail: h.alerts.map((a) => a.message.split(": ")[0]).join("; ") } : { id: "continuity", label: "Measurement continuity (Watch)", status: h.results?.exposures_timeseries ? "pass" : "n/a", detail: h.results?.exposures_timeseries ? "no breaks in the hourly timelines" : "no timeline yet" });
   out.push(!h.locked ? { id: "treatment", label: "Treatment unchanged", status: "n/a", detail: "not locked (petri-check lock)" } : h.treatmentChanges.length ? { id: "treatment", label: "Treatment unchanged", status: "fail", detail: h.treatmentChanges.join("; ") } : { id: "treatment", label: "Treatment unchanged", status: "pass", detail: "matches petri.lock.json" });
   if (h.asOf) {
     const hours2 = (now.getTime() - new Date(h.asOf).getTime()) / 36e5;
@@ -1684,12 +1685,12 @@ async function experimentReport(o2, id) {
     md.push(`- Variants: ${Object.entries(locked.variants).map(([k, v]) => `\`${k}\` ${JSON.stringify(v)}`).join(" \xB7 ")}`);
     md.push(`- Split: ${Object.entries(locked.split).map(([k, v]) => `${k} ${v}%`).join(" / ") || "\u2014"}`);
     md.push(`- Metrics: ${locked.metrics.join("; ")}`);
-    if (locked.plannedStop) md.push(`- Planned stop: ${[locked.plannedStop.at && new Date(locked.plannedStop.at).toLocaleString("en-GB", { dateStyle: "medium", timeStyle: "short" }), locked.plannedStop.n && `${locked.plannedStop.n.toLocaleString("en-IN")} users${locked.plannedStop.mde ? ` (sized for ${sg(locked.plannedStop.mde)})` : ""}`].filter(Boolean).join(", ")}`);
+    if (locked.plannedStop) md.push(`- Planned stop: ${[locked.plannedStop.at && new Date(locked.plannedStop.at).toLocaleString("en-GB", { dateStyle: "medium", timeStyle: "short" }), locked.plannedStop.n && `${locked.plannedStop.n.toLocaleString("en-US")} users${locked.plannedStop.mde ? ` (sized for ${sg(locked.plannedStop.mde)})` : ""}`].filter(Boolean).join(", ")}`);
     md.push(`- Code serving it: ${locked.code.map((c) => `\`${c.file}:${c.fn}()\``).join(", ") || "\u2014"}`, "");
   }
   for (const m of e.metrics) {
     md.push(`### ${m.name} (${m.expected.replace("_", " ")})`, "", "| arm | users | rate / mean | lift | 95% interval | chance to beat control | expected loss |", "|---|---:|---:|---:|---|---:|---:|");
-    for (const a of m.arms) md.push(`| ${a.key} | ${a.n.toLocaleString("en-IN")} | ${a.mean < 1 ? pc(a.mean) : a.mean.toFixed(2)} | ${sg(a.lift)} | ${a.ciLow === null ? "\u2014" : `${sg(a.ciLow)} \u2026 ${sg(a.ciHigh)}`} | ${a.chanceToWin === null ? "baseline" : pc(a.chanceToWin, 0)} | ${pc(a.expectedLoss, 2)} |`);
+    for (const a of m.arms) md.push(`| ${a.key} | ${a.n.toLocaleString("en-US")} | ${a.mean < 1 ? pc(a.mean) : a.mean.toFixed(2)} | ${sg(a.lift)} | ${a.ciLow === null ? "\u2014" : `${sg(a.ciLow)} \u2026 ${sg(a.ciHigh)}`} | ${a.chanceToWin === null ? "baseline" : pc(a.chanceToWin, 0)} | ${pc(a.expectedLoss, 2)} |`);
     md.push("");
   }
   md.push("### Health", "", "| | check | detail |", "|:---:|---|---|");

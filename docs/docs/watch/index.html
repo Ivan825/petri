@@ -75,7 +75,7 @@
     <p class="crumbs"><a href="../../docs/">docs</a> / use petri</p>
     <h1 class="doc-title">Petri Watch: catch a running experiment's measurement breaking</h1>
     <p class="doc-summary">Petri Watch: alerts when a running experiment's measurement breaks, and blames the commit.</p>
-    
+    <details class="toc-mobile"><summary>On this page</summary><ul><li class="d2"><a href="#a-real-run">A real run</a></li><li class="d2"><a href="#where-it-runs">Where it runs</a></li><li class="d2"><a href="#what-it-doesnt-do">What it doesn't do</a></li></ul></details>
     <div class="doc" id="doc-body">
 <p>The worst experiment failures happen in production, after a deploy. One variant&#39;s checkout stops sending its event, or one arm stops recording exposures. Flags keep working, the dashboard keeps showing a chance to win, and the experiment quietly measures one arm with half its data.</p>
 <p>Flagsmith&#39;s results include <strong>hourly timelines per arm</strong>: new users enrolled, and users converted on each metric. Petri Watch reads them for every running experiment and looks for breaks:</p>
@@ -109,10 +109,16 @@
 </tr>
 </tbody></table></div>
 <p>Only complete hours count: the newest bucket is still filling. A single quiet hour isn&#39;t an outage.</p>
-<p><strong>Blame.</strong> For each alert, Petri finds the last commit before the break that touched the experiment&#39;s code: files that read its flag, send events or initialise the SDK. The alert names it:</p>
-<div class="code-block"><div class="code-label">text<button class="copy" type="button">copy</button></div><pre><code>✖ #1 checkout_cta: free_shipping stopped converting on Checkout conversion at 28 Nov, 23:30:
-  0 conversions from 412 new users in 3 h (expected ~52). Its events are no longer sent or counted.
-  Likely cause: 7c1e0a2 &quot;Free-shipping orders get their own checkout route&quot; (28 Nov, 22:00), touching server.mjs.</code></pre></div>
+<p><strong>Blame.</strong> For each alert, Petri finds the last commit before the break that touched the experiment&#39;s code: files that read its flag, send events or initialise the SDK. The alert names it.</p>
+<h2 id="a-real-run"><a class="anchor" href="#a-real-run" aria-hidden="true">#</a>A real run</h2>
+<p>We staged the incident Watch exists for, on a throwaway self-hosted Flagsmith with the Petri Coffee shop and its experiment running, and simulated shoppers going through the real SDK path at 6 a minute. At 22:00 a commit gave free-shipping orders their own checkout route, which forgot <code>trackEvent</code>. Nothing errored, and <strong>all 20 of Petri&#39;s static rules still passed</strong> against the live environment. Over the next three hours the shop took 37 more free-shipping orders; Flagsmith counted none of them. Then:</p>
+<div class="code-block"><div class="code-label">text<button class="copy" type="button">copy</button></div><pre><code>$ petri-check watch . --refresh
+✖ #1 checkout_cta: free_shipping stopped converting on Checkout conversion at 28 Nov, 22:30: 0 conversions
+  from 246 new users in 2 h (expected ~25). Its events are no longer sent or counted.
+  Likely cause: 8a459f8 &quot;Free-shipping orders get their own checkout route (skip the delivery-fee step)&quot;
+  (28 Nov, 22:00), touching server.mjs.
+1 problem in 1 running experiment.          (exit 1)</code></pre></div>
+<p>It named the right commit, and <code>petri-check experiments</code> showed <code>health 5 pass · 1 fail</code> next to the verdict. Without Watch, free shipping would have looked like a loser from then on, and the experiment would have pointed at the wrong decision. The full transcript: <a href="../../media/watch-incident.txt"><code>docs/media/watch-incident.txt</code></a>. <a href="../../docs/cli/#prove-it-before-launch-petri-check-rehearse"><code>rehearse</code></a> catches the same bug before launch: 15 conversions sent, 7 counted.</p>
 <h2 id="where-it-runs"><a class="anchor" href="#where-it-runs" aria-hidden="true">#</a>Where it runs</h2>
 <ul>
 <li><strong>Editor:</strong> each refresh checks every running experiment. A new break raises one notification and a red &quot;Measurement broke&quot; line in the experiment&#39;s tree, with the commit in the tooltip. The notification offers <strong>Pause experiment</strong>, through the usual approval, so no more broken data is mixed in while you fix it. The copilot&#39;s report includes it too.</li>
@@ -148,7 +154,7 @@ jobs:
       <a class="next" href="../../docs/eval/"><span>next →</span>Measured: does Petri help?</a>
     </nav>
   </article>
-  <aside class="docs-toc"><nav class="sticky" aria-label="On this page"><p>On this page</p><ul><li class="d2"><a href="#where-it-runs">Where it runs</a></li><li class="d2"><a href="#what-it-doesnt-do">What it doesn't do</a></li></ul></nav></aside>
+  <aside class="docs-toc"><nav class="sticky" aria-label="On this page"><p>On this page</p><ul><li class="d2"><a href="#a-real-run">A real run</a></li><li class="d2"><a href="#where-it-runs">Where it runs</a></li><li class="d2"><a href="#what-it-doesnt-do">What it doesn't do</a></li></ul></nav></aside>
 </div>
 </main>
 

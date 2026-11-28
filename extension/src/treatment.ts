@@ -271,8 +271,8 @@ export function describeEvidence(d: Decision): string {
   const day = new Date(d.decidedAt).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" });
   const verb = d.decision === "variant" ? `${d.winner} won` : d.decision === "control" ? "control kept" : "flag turned off";
   const stats = d.lift !== null && d.decision === "variant"
-    ? `: ${fmtLift(d.lift)} ${d.metric.toLowerCase()} [${fmtLift(d.ciLow ?? 0)} … ${fmtLift(d.ciHigh ?? 0)}], ${Math.round((d.chanceToWin ?? 0) * 100)}% to beat control, ${d.n.toLocaleString("en-IN")} users`
-    : d.n ? ` after ${d.n.toLocaleString("en-IN")} users` : "";
+    ? `: ${fmtLift(d.lift)} ${d.metric.toLowerCase()} [${fmtLift(d.ciLow ?? 0)} … ${fmtLift(d.ciHigh ?? 0)}], ${Math.round((d.chanceToWin ?? 0) * 100)}% to beat control, ${d.n.toLocaleString("en-US")} users`
+    : d.n ? ` after ${d.n.toLocaleString("en-US")} users` : "";
   return `Decided by experiment “${d.name}” on ${day}, ${verb}${stats}${d.early ? " (decided before its pre-registered stop)" : ""}`;
 }
 
@@ -297,7 +297,7 @@ export function stopProgress(locked: LockedExperiment | undefined, n: number, no
   const parts: string[] = [];
   let reached = true;
   if (stop.n) {
-    parts.push(`${n.toLocaleString("en-IN")} / ${stop.n.toLocaleString("en-IN")} users${stop.mde ? ` (enough for ${stop.mde > 0 ? "+" : ""}${Math.round(stop.mde * 100)}%)` : ""}`);
+    parts.push(`${n.toLocaleString("en-US")} / ${stop.n.toLocaleString("en-US")} users${stop.mde ? ` (enough for ${stop.mde > 0 ? "+" : ""}${Math.round(stop.mde * 100)}%)` : ""}`);
     if (n < stop.n) {
       reached = false;
       if (usersPerHour && usersPerHour > 0) { const h = (stop.n - n) / usersPerHour; parts.push(`ETA ${h >= 48 ? `${Math.round(h / 24)} days` : `${Math.max(1, Math.round(h))} h`} at ${Math.round(usersPerHour)}/h`); }

@@ -484,7 +484,8 @@ function usersToDecide(primary: MetricSummary, best: ArmSummary, winProb: number
   const perArm = Math.min(best.n, primary.arms.find((a) => a.key === "control")?.n ?? best.n);
   const more = Math.ceil(perArm * ((1.644854 / z) ** 2 - 1));
   if (!(more > 0) || !Number.isFinite(more)) return [];
-  return [`If the current ${fmtLift(inf.lift)} lift holds, about ${more.toLocaleString("en-IN")} more users per arm would decide it (${(perArm + more).toLocaleString("en-IN")} in all). A smaller true effect needs more.`];
+  if (more > 50 * perArm) return [`At the current ${fmtLift(inf.lift)} lift, more than ${(50 * perArm).toLocaleString("en-US")} more users per arm would be needed: an effect this small can't be detected at this traffic. Size the experiment for the smallest effect worth shipping (petri-check lock --mde).`];
+  return [`If the current ${fmtLift(inf.lift)} lift holds, about ${more.toLocaleString("en-US")} more users per arm would decide it (${(perArm + more).toLocaleString("en-US")} in all). A smaller true effect needs more.`];
 }
 
 const textOf = (facts: FileFacts) => facts.text ?? "";

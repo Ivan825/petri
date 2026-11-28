@@ -432,13 +432,22 @@ flagsmith's results include **hourly timelines per arm**: new users enrolled, an
 
 only complete hours count: the newest bucket is still filling. a single quiet hour isn't an outage.
 
-**blame.** for each alert, petri finds the last commit before the break that touched the experiment's code: files that read its flag, send events or initialise the sdk. the alert names it:
+**blame.** for each alert, petri finds the last commit before the break that touched the experiment's code: files that read its flag, send events or initialise the sdk. the alert names it.
+
+## a real run
+
+we staged the incident watch exists for, on a throwaway self-hosted flagsmith with the petri coffee shop and its experiment running, and simulated shoppers going through the real sdk path at 6 a minute. at 22:00 a commit gave free-shipping orders their own checkout route, which forgot `trackevent`. nothing errored, and **all 20 of petri's static rules still passed** against the live environment. over the next three hours the shop took 37 more free-shipping orders; flagsmith counted none of them. then:
 
 ```text
-✖ #1 checkout_cta: free_shipping stopped converting on checkout conversion at 28 nov, 23:30:
-  0 conversions from 412 new users in 3 h (expected ~52). its events are no longer sent or counted.
-  likely cause: 7c1e0a2 &quot;free-shipping orders get their own checkout route&quot; (28 nov, 22:00), touching server.mjs.
+$ petri-check watch . --refresh
+✖ #1 checkout_cta: free_shipping stopped converting on checkout conversion at 28 nov, 22:30: 0 conversions
+  from 246 new users in 2 h (expected ~25). its events are no longer sent or counted.
+  likely cause: 8a459f8 &quot;free-shipping orders get their own checkout route (skip the delivery-fee step)&quot;
+  (28 nov, 22:00), touching server.mjs.
+1 problem in 1 running experiment.          (exit 1)
 ```
+
+it named the right commit, and `petri-check experiments` showed `health 5 pass · 1 fail` next to the verdict. without watch, free shipping would have looked like a loser from then on, and the experiment would have pointed at the wrong decision. the full transcript: [`docs/media/watch-incident.txt`](media/watch-incident.txt). [`rehearse`](cli.md#prove-it-before-launch-petri-check-rehearse) catches the same bug before launch: 15 conversions sent, 7 counted.
 
 ## where it runs
 
@@ -455,22 +464,7 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
-        with: { fetch-depth: 50 }        # history, for blame
-      - uses: ivan825/petri@v0.1.5
-        with:
-          command: watch
-          environment: ${{ vars.flagsmith_environment }}
-          api_url: https://flags.example.com/api/v1/
-        env:
-          flagsmith_api_key: ${{ secrets.flagsmith_api_key }}
-```
-
-- **agents:** the mcp tool `petri_experiments` returns the alerts, so claude code or cursor can report them.
-
-## what it doesn't do
-
-it sees what flagsmith recorded, hour by hour. it can't tell a real drop in buying from a tracking bug when the drop isn't to zero: that's what the results and guardrails are for. it needs a few hours of history before it calls anything.
-"><h3>Petri Watch: catch a running experiment's measurement breaking</h3><p>Petri Watch: alerts when a running experiment's measurement breaks, and blames the commit.</p></a></div></div>
+        with: { fetch-depth: 50 }        # history, fo"><h3>Petri Watch: catch a running experiment's measurement breaking</h3><p>Petri Watch: alerts when a running experiment's measurement breaks, and blames the commit.</p></a></div></div>
     <div class="doc-group"><p class="label">Automate</p><div class="doc-cards"><a class="doc-card" href="../docs/cli/" data-search="cli and ci petri-check in the terminal and in ci: check, lock, watch, rehearse, report and apply, output formats and the github action. # cli and ci
 
 `petri-check` runs petri's diagnostics without an editor: in a terminal, in ci, or for an agent. it is the same rule engine as the extension, bundled into one file with no dependencies.
@@ -848,6 +842,11 @@ follow [semantic versioning](https://semver.org/).
 
 ### changed
 
+- petri watch, proven on a staged incident: it caught an arm that stopped converting
+  and named the right commit, while all 20 static rules passed (docs/watch.md).
+- fixed: numbers are grouped the same everywhere (2,323,204, not 23,23,204); the
+  health line keeps the alert's time; &quot;how many more users&quot; says when an effect
+  is too small to detect instead of quoting millions.
 - measured: the a/a simulation adds a harmful case (a variant 20% worse). peeking
   ships it 1.9% of the time; petri's single look and the sequential test, 0 of 2,000.
 - agent skill: reads the health and watch lines of `petri-check experiments`
@@ -901,12 +900,7 @@ extension 0.1.5 and `petri-check` 0.1.4 (cli, mcp, action).
   panel, `experiments`, `report` and mcp.
 - **watch → pause**: a petri watch alert in the editor offers to pause the
   experiment (approval-gated), so broken data stops accumulating.
-- **&quot;how much longer?&quot;**: a keep-running verdict says how many more users per
-  arm would decide it at the current lift.
-- **false-ship eval** (`eval/aa.mjs`): 2,000 simulated a/a experiments. peeking
-  ships a do-nothing variant 36.5% of the time, petri's single look 8.0% (4.1%
-  with the bonferroni bar), and a real +39% winner is found 99.7% of the time.
-- **`petri-check report`**: a markdown decision record (pre-"><h3>Changelog</h3><p>Every release and what changed.</p></a></div></div>
+- **&quot;how much longer?&quot;**: a keep-runnin"><h3>Changelog</h3><p>Every release and what changed.</p></a></div></div>
     <p class="docs-empty" id="docsEmpty" hidden>No docs match. Try <a class="text-link" href="../docs/faq/">the FAQ</a>.</p>
   </div>
 </section>

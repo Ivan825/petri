@@ -53,3 +53,10 @@ test("sequential test: always-valid p from the hourly timelines", async () => {
   assert.equal(big.significant, true);
   assert.ok(big.p < 0.025);
 });
+
+test("a Watch alert's time survives in the health line", () => {
+  const alert = { kind: "arm_conversions_stopped", message: "free_shipping stopped converting on Checkout conversion at 28 Nov, 22:30: 0 conversions from 246 new users in 2 h (expected ~25)." } as never;
+  const c = healthChecks({ ...base, results: null, alerts: [alert], asOf: null }).find((x) => x.id === "continuity")!;
+  assert.equal(c.status, "fail");
+  assert.equal(c.detail, "free_shipping stopped converting on Checkout conversion at 28 Nov, 22:30");
+});

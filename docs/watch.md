@@ -13,13 +13,22 @@ Flagsmith's results include **hourly timelines per arm**: new users enrolled, an
 
 Only complete hours count: the newest bucket is still filling. A single quiet hour isn't an outage.
 
-**Blame.** For each alert, Petri finds the last commit before the break that touched the experiment's code: files that read its flag, send events or initialise the SDK. The alert names it:
+**Blame.** For each alert, Petri finds the last commit before the break that touched the experiment's code: files that read its flag, send events or initialise the SDK. The alert names it.
+
+## A real run
+
+We staged the incident Watch exists for, on a throwaway self-hosted Flagsmith with the Petri Coffee shop and its experiment running, and simulated shoppers going through the real SDK path at 6 a minute. At 22:00 a commit gave free-shipping orders their own checkout route, which forgot `trackEvent`. Nothing errored, and **all 20 of Petri's static rules still passed** against the live environment. Over the next three hours the shop took 37 more free-shipping orders; Flagsmith counted none of them. Then:
 
 ```text
-✖ #1 checkout_cta: free_shipping stopped converting on Checkout conversion at 28 Nov, 23:30:
-  0 conversions from 412 new users in 3 h (expected ~52). Its events are no longer sent or counted.
-  Likely cause: 7c1e0a2 "Free-shipping orders get their own checkout route" (28 Nov, 22:00), touching server.mjs.
+$ petri-check watch . --refresh
+✖ #1 checkout_cta: free_shipping stopped converting on Checkout conversion at 28 Nov, 22:30: 0 conversions
+  from 246 new users in 2 h (expected ~25). Its events are no longer sent or counted.
+  Likely cause: 8a459f8 "Free-shipping orders get their own checkout route (skip the delivery-fee step)"
+  (28 Nov, 22:00), touching server.mjs.
+1 problem in 1 running experiment.          (exit 1)
 ```
+
+It named the right commit, and `petri-check experiments` showed `health 5 pass · 1 fail` next to the verdict. Without Watch, free shipping would have looked like a loser from then on, and the experiment would have pointed at the wrong decision. The full transcript: [`docs/media/watch-incident.txt`](media/watch-incident.txt). [`rehearse`](cli.md#prove-it-before-launch-petri-check-rehearse) catches the same bug before launch: 15 conversions sent, 7 counted.
 
 ## Where it runs
 

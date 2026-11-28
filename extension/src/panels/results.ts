@@ -54,7 +54,7 @@ export class ResultsPanel {
     const body = `
       <header>
         <div class="title">${esc(e.name)} <span class="pill ${e.status}">${e.status}</span></div>
-        <div class="sub">flag <code>${esc(feature?.name ?? "?")}</code> · ${e.started_at ? `started ${new Date(e.started_at).toLocaleString()}` : "not started"}${e.status === "completed" ? ` · ${esc(describeDecision(e, feature))}` : ""}</div>
+        <div class="sub">flag <code>${esc(feature?.name ?? "?")}</code> · ${e.started_at ? `started ${new Date(e.started_at).toLocaleString("en-GB", { dateStyle: "medium", timeStyle: "short" })}` : "not started"}${e.status === "completed" ? ` · ${esc(describeDecision(e, feature))}` : ""}</div>
         <p class="hyp">“${esc(e.hypothesis)}”</p>
         <div class="actions">${actions.join("")}</div>
       </header>

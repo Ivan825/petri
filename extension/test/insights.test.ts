@@ -164,6 +164,10 @@ test("keep running says how many more users would decide it at the current lift"
   // lift +40% with interval −40% … +120%: se ≈ 0.41, z ≈ 0.98 → (1.645/0.98)² ≈ 2.8× the users per arm.
   const noisy = recommend(s(results(0.8)).map((m, i) => i ? m : { ...m, best: m.best && { ...m.best, inference: { ...m.best.inference!, ci_low: -0.4, ci_high: 1.2 } } }), 0.4, []);
   assert.match(noisy.reasons.join(" "), /about [\d,]+ more users per arm would decide it/);
+  // A tiny lift with a wide interval (real lab run: +0.5% [−37%, +38%]) would "need" millions: say it can't be detected.
+  const tiny = recommend(s(results(0.8)).map((m, i) => i ? m : { ...m, best: m.best && { ...m.best, inference: { ...m.best.inference!, lift: 0.005, ci_low: -0.37, ci_high: 0.38 } } }), 0.51, []);
+  assert.match(tiny.reasons.join(" "), /can't be detected at this traffic/);
+  assert.doesNotMatch(tiny.reasons.join(" "), /\d{1,2},\d{2},\d{3}/);   // never lakh grouping
 });
 
 test("launch audience: overlapping experiments in the same code, and segment overrides", async () => {

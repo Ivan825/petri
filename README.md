@@ -117,7 +117,7 @@ curl -fsSL -o petri.vsix https://github.com/Ivan825/petri/releases/latest/downlo
 
 Or download [`petri.vsix`](https://github.com/Ivan825/petri/releases/latest) and use **Extensions → ⋯ → Install from VSIX…**.
 
-**Cursor, VSCodium, Windsurf, Gitpod**: search **Petri** in Extensions. It's on [Open VSX](https://open-vsx.org/extension/ivan825/petri). The same `petri.vsix` also works via **Install from VSIX…**.
+**Cursor, VSCodium, Windsurf, Gitpod**: search **Petri** in Extensions. It's on [Open VSX](https://open-vsx.org/extension/ivan825/petri) from a verified publisher. The same `petri.vsix` also works via **Install from VSIX…**.
 
 **CLI / CI**: `npx petri-check .` (no install, [on npm](https://www.npmjs.com/package/petri-check)), or the [GitHub Action](#use-it-in-ci).
 
@@ -191,12 +191,14 @@ The diagnostics mature experimentation platforms run before you read a result, a
 
 ## Petri Watch: catch measurement breaking in production
 
-After a deploy, one variant's checkout can stop sending its event while everything else keeps working. [Petri Watch](docs/watch.md) reads Flagsmith's hourly per-arm timelines of every running experiment and alerts when **an arm stops converting**, **an arm stops enrolling**, **enrolment stops**, or **the split breaks**. Each alert is statistically grounded (zero where its own rate makes that < 1% likely), and Petri **blames the commit** that landed just before the break:
+After a deploy, one variant's checkout can stop sending its event while everything else keeps working. [Petri Watch](docs/watch.md) reads Flagsmith's hourly per-arm timelines of every running experiment and alerts when **an arm stops converting**, **an arm stops enrolling**, **enrolment stops**, or **the split breaks**. Each alert is statistically grounded (zero where its own rate makes that < 1% likely), and Petri **blames the commit** that landed just before the break. A real run, on a staged incident (a new checkout route that forgot `trackEvent`, which passes every static rule):
 
 ```text
-✖ free_shipping stopped converting on Checkout conversion at 23:30: 0 conversions from 412 new users in 3 h (expected ~52).
-  Likely cause: 7c1e0a2 "Free-shipping orders get their own checkout route", touching server.mjs.
+✖ #1 checkout_cta: free_shipping stopped converting on Checkout conversion at 28 Nov, 22:30: 0 conversions from 246 new users in 2 h (expected ~25).
+  Likely cause: 8a459f8 "Free-shipping orders get their own checkout route (skip the delivery-fee step)" (28 Nov, 22:00), touching server.mjs.
 ```
+
+The shop took 37 free-shipping orders in those hours, and Flagsmith counted none. [The full run →](docs/watch.md#a-real-run)
 
 It runs in the editor (a notification and a red line in the tree), as `npx petri-check watch` (exits 1), hourly as a scheduled GitHub Action (`command: watch`, so a failed run emails you), and through MCP.
 

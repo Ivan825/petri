@@ -333,12 +333,12 @@ export async function experimentReport(o: CheckOptions, id?: number): Promise<st
     md.push(`- Variants: ${Object.entries(locked.variants).map(([k, v]) => `\`${k}\` ${JSON.stringify(v)}`).join(" · ")}`);
     md.push(`- Split: ${Object.entries(locked.split).map(([k, v]) => `${k} ${v}%`).join(" / ") || "—"}`);
     md.push(`- Metrics: ${locked.metrics.join("; ")}`);
-    if (locked.plannedStop) md.push(`- Planned stop: ${[locked.plannedStop.at && new Date(locked.plannedStop.at).toLocaleString("en-GB", { dateStyle: "medium", timeStyle: "short" }), locked.plannedStop.n && `${locked.plannedStop.n.toLocaleString("en-IN")} users${locked.plannedStop.mde ? ` (sized for ${sg(locked.plannedStop.mde)})` : ""}`].filter(Boolean).join(", ")}`);
+    if (locked.plannedStop) md.push(`- Planned stop: ${[locked.plannedStop.at && new Date(locked.plannedStop.at).toLocaleString("en-GB", { dateStyle: "medium", timeStyle: "short" }), locked.plannedStop.n && `${locked.plannedStop.n.toLocaleString("en-US")} users${locked.plannedStop.mde ? ` (sized for ${sg(locked.plannedStop.mde)})` : ""}`].filter(Boolean).join(", ")}`);
     md.push(`- Code serving it: ${locked.code.map((c) => `\`${c.file}:${c.fn}()\``).join(", ") || "—"}`, "");
   }
   for (const m of e.metrics) {
     md.push(`### ${m.name} (${m.expected.replace("_", " ")})`, "", "| arm | users | rate / mean | lift | 95% interval | chance to beat control | expected loss |", "|---|---:|---:|---:|---|---:|---:|");
-    for (const a of m.arms) md.push(`| ${a.key} | ${a.n.toLocaleString("en-IN")} | ${a.mean < 1 ? pc(a.mean) : a.mean.toFixed(2)} | ${sg(a.lift)} | ${a.ciLow === null ? "—" : `${sg(a.ciLow)} … ${sg(a.ciHigh)}`} | ${a.chanceToWin === null ? "baseline" : pc(a.chanceToWin, 0)} | ${pc(a.expectedLoss, 2)} |`);
+    for (const a of m.arms) md.push(`| ${a.key} | ${a.n.toLocaleString("en-US")} | ${a.mean < 1 ? pc(a.mean) : a.mean.toFixed(2)} | ${sg(a.lift)} | ${a.ciLow === null ? "—" : `${sg(a.ciLow)} … ${sg(a.ciHigh)}`} | ${a.chanceToWin === null ? "baseline" : pc(a.chanceToWin, 0)} | ${pc(a.expectedLoss, 2)} |`);
     md.push("");
   }
   md.push("### Health", "", "| | check | detail |", "|:---:|---|---|");

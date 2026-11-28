@@ -8,6 +8,11 @@ follow [Semantic Versioning](https://semver.org/).
 
 ### Changed
 
+- Petri Watch, proven on a staged incident: it caught an arm that stopped converting
+  and named the right commit, while all 20 static rules passed (docs/watch.md).
+- Fixed: numbers are grouped the same everywhere (2,323,204, not 23,23,204); the
+  health line keeps the alert's time; "how many more users" says when an effect
+  is too small to detect instead of quoting millions.
 - Measured: the A/A simulation adds a harmful case (a variant 20% worse). Peeking
   ships it 1.9% of the time; Petri's single look and the sequential test, 0 of 2,000.
 - Agent Skill: reads the health and Watch lines of `petri-check experiments`
