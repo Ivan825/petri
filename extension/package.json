@@ -1,7 +1,7 @@
 {
   "name": "petri",
-  "displayName": "Petri \u2014 Experiments for Flagsmith",
-  "description": "Run Flagsmith experiments where the code lives. Turn a selection into an experiment, catch broken measurement live, read honest results inline, then ship the winner and delete the losing code \u2014 with an AI copilot that asks before every change. Built for self-hosted Flagsmith.",
+  "displayName": "Petri — Experiments for Flagsmith",
+  "description": "Run Flagsmith experiments where the code lives. Turn a selection into an experiment, catch broken measurement live, read honest results inline, then ship the winner and delete the losing code — with an AI copilot that asks before every change. Built for self-hosted Flagsmith.",
   "version": "0.1.0",
   "publisher": "ivan825",
   "license": "MIT",
@@ -110,13 +110,13 @@
       },
       {
         "command": "petri.completeExperiment",
-        "title": "Complete Experiment & Roll Out\u2026",
+        "title": "Complete Experiment & Roll Out…",
         "category": "Petri",
         "icon": "$(check)"
       },
       {
         "command": "petri.cleanupFlag",
-        "title": "Remove Losing Code Path\u2026",
+        "title": "Remove Losing Code Path…",
         "category": "Petri",
         "icon": "$(trash)"
       },
@@ -143,13 +143,13 @@
       },
       {
         "command": "petri.turnIntoExperiment",
-        "title": "Turn Selection into Experiment\u2026",
+        "title": "Turn Selection into Experiment…",
         "category": "Petri",
         "icon": "$(beaker)"
       },
       {
         "command": "petri.fixVariantKeys",
-        "title": "Set Variant Keys\u2026",
+        "title": "Set Variant Keys…",
         "category": "Petri"
       },
       {
@@ -260,15 +260,21 @@
     "watch": "node esbuild.mjs --watch",
     "typecheck": "tsc --noEmit",
     "test": "node --test --experimental-strip-types test/*.test.ts",
-    "package": "vsce package --no-dependencies"
+    "package": "vsce package --no-dependencies",
+    "prepackage": "node scripts/readme.mjs && node esbuild.mjs"
   },
   "devDependencies": {
     "@types/node": "^22.10.0",
     "@types/vscode": "^1.90.0",
+    "@vscode/vsce": "^4.1.1",
     "esbuild": "^0.24.0",
     "typescript": "^5.7.0"
   },
   "dependencies": {
     "@anthropic-ai/sdk": "^1.14.0"
-  }
+  },
+  "bugs": {
+    "url": "https://github.com/Ivan825/petri/issues"
+  },
+  "homepage": "https://github.com/Ivan825/petri#readme"
 }
