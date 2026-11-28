@@ -9,6 +9,7 @@ import { parseEnvFile } from "./envfile.ts";
 import { analyse, summarise, recommend, phantomVariants, srmCheck, requiredPerArm, type Finding, type Snapshot } from "./insights.ts";
 import { codeDrift, definitionDrift, lockEntry, lockEventChecks, newLock, stopProgress, TREATMENT_CODE, type TreatmentLock } from "./treatment.ts";
 import { watch, blame, armsAndSplit, type CommitRef, type WatchAlert } from "./watch.ts";
+import { healthChecks, type HealthCheck } from "./health.ts";
 import { execFileSync } from "node:child_process";
 
 const EXTENSIONS = new Set([".js", ".jsx", ".ts", ".tsx", ".mjs", ".cjs", ".py", ".go", ".rb", ".java", ".kt", ".swift", ".dart", ".php", ".cs", ".rs", ".vue", ".svelte"]);
@@ -186,6 +187,8 @@ export interface ExperimentStatus {
   stop: { reached: boolean; text: string } | null;
   /** Petri Watch: measurement breaks in the hourly timelines, with the commit that likely caused each. */
   alerts: WatchAlert[];
+  /** The health scorecard: pass / warn / fail per check. */
+  health: HealthCheck[];
   reasons: string[];
   srm: { p: number | null; source: string | null };
   metrics: { name: string; expected: string; arms: { key: string; n: number; mean: number; lift: number | null; ciLow: number | null; ciHigh: number | null; chanceToWin: number | null; expectedLoss: number | null }[] }[];
@@ -199,7 +202,18 @@ export async function experimentStatus(o: CheckOptions): Promise<ExperimentStatu
   const lock = readLock(c.root);
   const files = [...walk(c.root)].map((path) => ({ path: rel(c.root, path), text: readFileSync(path, "utf8") }));
   const commits = recentCommits(c.root);
-  return snap.experiments.map((e: Experiment) => {
+  return snap.experiments.map((e: Experiment) => statusOf(e)).map((st) => {
+    const e = snap.experiments.find((x) => x.id === st.id)!;
+    const feature = snap.features.find((f) => f.id === (typeof e.feature === "number" ? e.feature : e.feature.id));
+    const results = snap.results.get(e.id) ?? null;
+    st.health = !feature || !results || e.status === "completed" ? [] : healthChecks({
+      results, arms: armsAndSplit(e, feature).arms, srm: st.srm, phantoms: phantomVariants(results, feature),
+      keysMissing: feature.multivariate_options.filter((o) => !o.key).length, warehouse: snap.warehouseEnabled,
+      alerts: st.alerts, treatmentChanges: st.treatmentChanges, locked: !!lock?.experiments.some((x) => x.id === e.id), asOf: snap.asOf?.get(e.id) ?? null,
+    });
+    return st;
+  });
+  function statusOf(e: Experiment): ExperimentStatus {
     const feature = snap.features.find((f) => f.id === (typeof e.feature === "number" ? e.feature : e.feature.id));
     const results = snap.results.get(e.id) ?? null;
     const summaries = results ? summarise(results, e, snap.metrics) : [];
@@ -208,7 +222,7 @@ export async function experimentStatus(o: CheckOptions): Promise<ExperimentStatu
     return {
       id: e.id, name: e.name, flag: feature?.name ?? "?", status: e.status, hypothesis: e.hypothesis,
       verdict: e.status === "completed" ? "completed" : rec.verdict, variantKey: rec.variantKey,
-      variantId: feature?.multivariate_options.find((m) => m.key === rec.variantKey)?.id ?? null, reasons: rec.reasons, srm,
+      variantId: feature?.multivariate_options.find((m) => m.key === rec.variantKey)?.id ?? null, reasons: rec.reasons, srm, health: [],
       alerts: (() => {
         if (!results || !feature || e.status === "completed") return [];
         const { arms, split } = armsAndSplit(e, feature);
@@ -229,7 +243,7 @@ export async function experimentStatus(o: CheckOptions): Promise<ExperimentStatu
         chanceToWin: a.inference?.chance_to_win ?? null, expectedLoss: a.expectedLoss,
       })) })),
     };
-  });
+  }
 }
 
 /** Records every running experiment's treatment in petri.lock.json (needs live access). */
@@ -305,11 +319,11 @@ export async function experimentReport(o: CheckOptions, id?: number): Promise<st
     for (const a of m.arms) md.push(`| ${a.key} | ${a.n.toLocaleString("en-IN")} | ${a.mean < 1 ? pc(a.mean) : a.mean.toFixed(2)} | ${sg(a.lift)} | ${a.ciLow === null ? "—" : `${sg(a.ciLow)} … ${sg(a.ciHigh)}`} | ${a.chanceToWin === null ? "baseline" : pc(a.chanceToWin, 0)} | ${pc(a.expectedLoss, 2)} |`);
     md.push("");
   }
-  md.push("### Checks", "");
-  md.push(`- Sample ratio: ${e.srm.p === null ? "not enough data" : `p = ${e.srm.p.toFixed(3)}${e.srm.source === "petri" ? " (Petri's chi-square; Flagsmith reported none)" : ""}${e.srm.p < 0.001 ? " ✖ mismatch" : " ✓"}`}`);
-  md.push(`- Treatment: ${e.treatmentChanges.length ? `✖ changed while running: ${e.treatmentChanges.join("; ")}` : locked ? "✓ unchanged since the lock" : "not locked"}`);
-  md.push(`- Measurement (Petri Watch): ${e.alerts.length ? e.alerts.map((a) => `✖ ${a.message}${a.commit ? ` Likely cause: \`${a.commit.sha}\` "${a.commit.subject}".` : ""}`).join(" ") : "✓ no breaks in the hourly timelines"}`);
-  if (e.stop) md.push(`- Planned stop: ${e.stop.text}`);
+  md.push("### Health", "", "| | check | detail |", "|:---:|---|---|");
+  const icon = { pass: "✓", warn: "⚠", fail: "✖", "n/a": "·" } as const;
+  for (const c of e.health) md.push(`| ${icon[c.status]} | ${c.label} | ${c.detail} |`);
+  for (const a of e.alerts) if (a.commit) md.push(`| | ↳ likely cause | \`${a.commit.sha}\` "${a.commit.subject}" |`);
+  if (e.stop) md.push(`| ${e.stop.reached ? "✓" : "⏱"} | Planned stop | ${e.stop.text} |`);
   md.push("", "### Verdict", "", `**${e.verdict === "ship" ? `Ship \`${e.variantKey}\`` : e.verdict.replace("_", " ")}**${e.verdict === "ship" && e.stop && !e.stop.reached ? " (provisional: the planned stop isn't reached)" : ""}`, "");
   for (const r of e.reasons) md.push(`- ${r}`);
   if (decided) md.push("", "### Decision", "", `${decided.decision === "variant" ? `Shipped \`${decided.winner}\`` : decided.decision === "control" ? "Kept control" : "Turned the flag off"} on ${new Date(decided.decidedAt).toLocaleString("en-GB", { dateStyle: "medium", timeStyle: "short" })}${decided.early ? ", **before its planned stop**" : ""}.`);

@@ -165,6 +165,10 @@ Most tools check whether an experiment is *measured* right. Petri also checks it
 
 Whitespace and comment changes don't count. Completing the experiment releases the lock and keeps the **decision and its evidence** in the lockfile. A lens above the shipped value reads *"✓ Decided by experiment … free_shipping won: +50.4% [+0.6% … +100.3%], 98% to beat control, 2,028 users"*, so the next person to touch it knows it was tested. Petri covers an experiment **before** it starts (launch gate), **while** it runs (treatment lock, plus a [pre-registered stop](docs/decision-rule.md#pre-registered-stop) that marks an early SHIP as provisional) and **after** it ends (decision memory). `npx petri-check lock` or **Petri: Lock Running Experiments** creates one for experiments already running. [Details →](docs/diagnostics.md#petri013-treatment-changed-while-running)
 
+## Health scorecard
+
+The diagnostics mature experimentation platforms run before you read a result, applied to Flagsmith's data: traffic split at α = 0.001, missing conversions per arm, event storage, result freshness. Petri adds its own: measurement continuity (Watch), the treatment lock, and **novelty**, an early lift that fades. It shows as one line, `Health: 6 pass · 1 warn`, in the editor, results panel, CLI, report and MCP. [Details →](docs/health.md)
+
 ## Petri Watch: catch measurement breaking in production
 
 After a deploy, one variant's checkout can stop sending its event while everything else keeps working. [Petri Watch](docs/watch.md) reads Flagsmith's hourly per-arm timelines of every running experiment and alerts when **an arm stops converting**, **an arm stops enrolling**, **enrolment stops**, or **the split breaks**. Each alert is statistically grounded (zero where its own rate makes that < 1% likely), and Petri **blames the commit** that landed just before the break:

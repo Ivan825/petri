@@ -1145,6 +1145,56 @@ function armsAndSplit(e, feature) {
   return { arms, split };
 }
 
+// src/health.ts
+function novelty(results, arms) {
+  const exp = results?.exposures_timeseries?.points ?? [];
+  const conv = results?.metrics[0]?.conversions_timeseries?.points ?? [];
+  if (exp.length < 8 || conv.length < 8) return null;
+  const half = Math.floor(exp.length / 2);
+  const cut = exp[half].bucket;
+  const sum = (pts, field, arm, early) => pts.filter((p) => early ? p.bucket < cut : p.bucket >= cut).reduce((s, p) => s + ((p[field] ?? {})[arm] ?? 0), 0);
+  let best = null;
+  for (const arm of arms.filter((a) => a !== "control")) {
+    const rate = (a, early) => ({ c: sum(conv, "converted_identities", a, early), n: sum(exp, "new_identities", a, early) });
+    const [ce, cl, te, tl] = [rate("control", true), rate("control", false), rate(arm, true), rate(arm, false)];
+    if ([ce, cl, te, tl].some((r) => r.c < 5 || r.n < 50)) continue;
+    const logLift = (t, c) => Math.log(t.c / t.n / (c.c / c.n));
+    const v = (t, c) => 1 / t.c - 1 / t.n + 1 / c.c - 1 / c.n;
+    const e = logLift(te, ce), l = logLift(tl, cl);
+    const z = (e - l) / Math.sqrt(v(te, ce) + v(tl, cl));
+    if (!best || Math.exp(e) - 1 > best.early) best = { arm, early: Math.exp(e) - 1, late: Math.exp(l) - 1, z };
+  }
+  return best;
+}
+var pct2 = (x) => `${x >= 0 ? "+" : "\u2212"}${Math.abs(x * 100).toFixed(0)}%`;
+function healthChecks(h) {
+  const out = [];
+  const now = h.now ?? /* @__PURE__ */ new Date();
+  const primary = h.results?.metrics[0];
+  out.push(h.srm.p === null ? { id: "split", label: "Traffic split", status: "n/a", detail: "fewer than 100 matched exposures" } : h.srm.p < 1e-3 ? { id: "split", label: "Traffic split", status: "fail", detail: `mismatch, p = ${h.srm.p.toExponential(1)} (\u03B1 = 0.001)` } : { id: "split", label: "Traffic split", status: "pass", detail: `p = ${h.srm.p.toFixed(3)}${h.srm.source === "petri" ? " (Petri's \u03C7\xB2)" : ""}` });
+  out.push(h.phantoms.length || h.keysMissing ? { id: "arms", label: "Arms match the variants", status: "fail", detail: h.phantoms.length ? `phantom arm(s): ${h.phantoms.join(", ")}` : `${h.keysMissing} variant(s) without a key` } : { id: "arms", label: "Arms match the variants", status: "pass", detail: `${h.arms.length} arms, all keyed` });
+  if (primary) {
+    const conv = Object.fromEntries(h.arms.map((a) => [a, primary.variants[a]?.sum ?? 0]));
+    const empty = h.arms.filter((a) => (primary.variants[a]?.n ?? 0) > 50 && conv[a] === 0);
+    const others = h.arms.filter((a) => conv[a] >= 5);
+    out.push(empty.length && others.length ? { id: "data", label: "Every arm records conversions", status: "fail", detail: `${empty.join(", ")}: 0 conversions while other arms have them (events not sent or not joined)` } : { id: "data", label: "Every arm records conversions", status: "pass", detail: h.arms.map((a) => `${a} ${conv[a]}`).join(" \xB7 ") });
+  }
+  out.push(h.warehouse === false ? { id: "storage", label: "Event storage", status: "fail", detail: "no warehouse connection: events are rejected" } : { id: "storage", label: "Event storage", status: h.warehouse === null ? "n/a" : "pass", detail: h.warehouse === null ? "unknown" : "connected" });
+  out.push(h.alerts.length ? { id: "continuity", label: "Measurement continuity (Watch)", status: "fail", detail: h.alerts.map((a) => a.message.split(":")[0]).join("; ") } : { id: "continuity", label: "Measurement continuity (Watch)", status: h.results?.exposures_timeseries ? "pass" : "n/a", detail: h.results?.exposures_timeseries ? "no breaks in the hourly timelines" : "no timeline yet" });
+  out.push(!h.locked ? { id: "treatment", label: "Treatment unchanged", status: "n/a", detail: "not locked (petri-check lock)" } : h.treatmentChanges.length ? { id: "treatment", label: "Treatment unchanged", status: "fail", detail: h.treatmentChanges.join("; ") } : { id: "treatment", label: "Treatment unchanged", status: "pass", detail: "matches petri.lock.json" });
+  if (h.asOf) {
+    const hours2 = (now.getTime() - new Date(h.asOf).getTime()) / 36e5;
+    out.push({ id: "fresh", label: "Results are fresh", status: hours2 <= 2 ? "pass" : hours2 <= 6 ? "warn" : "fail", detail: `computed ${hours2 < 1 ? `${Math.round(hours2 * 60)} min` : `${hours2.toFixed(1)} h`} ago${hours2 > 2 ? " (recompute: petri-check watch --refresh)" : ""}` });
+  }
+  const nov = novelty(h.results, h.arms);
+  if (nov) out.push(nov.z > 2.5 && nov.early > 0 && nov.late < nov.early / 2 ? { id: "novelty", label: "Stable effect (novelty)", status: "warn", detail: `${nov.arm}: ${pct2(nov.early)} in the first half, ${pct2(nov.late)} since (z = ${nov.z.toFixed(1)}). The early lift may be novelty that fades.` } : { id: "novelty", label: "Stable effect (novelty)", status: "pass", detail: `${nov.arm}: ${pct2(nov.early)} first half, ${pct2(nov.late)} second half` });
+  return out;
+}
+var healthSummary = (checks) => {
+  const n = (s) => checks.filter((c) => c.status === s).length;
+  return `${n("pass")} pass${n("warn") ? ` \xB7 ${n("warn")} warn` : ""}${n("fail") ? ` \xB7 ${n("fail")} fail` : ""}`;
+};
+
 // src/check.ts
 import { execFileSync } from "node:child_process";
 var EXTENSIONS = /* @__PURE__ */ new Set([".js", ".jsx", ".ts", ".tsx", ".mjs", ".cjs", ".py", ".go", ".rb", ".java", ".kt", ".swift", ".dart", ".php", ".cs", ".rs", ".vue", ".svelte"]);
@@ -1280,7 +1330,25 @@ async function experimentStatus(o2) {
   const lock = readLock(c.root);
   const files2 = [...walk(c.root)].map((path) => ({ path: rel(c.root, path), text: readFileSync(path, "utf8") }));
   const commits = recentCommits(c.root);
-  return snap.experiments.map((e) => {
+  return snap.experiments.map((e) => statusOf(e)).map((st) => {
+    const e = snap.experiments.find((x) => x.id === st.id);
+    const feature = snap.features.find((f) => f.id === (typeof e.feature === "number" ? e.feature : e.feature.id));
+    const results = snap.results.get(e.id) ?? null;
+    st.health = !feature || !results || e.status === "completed" ? [] : healthChecks({
+      results,
+      arms: armsAndSplit(e, feature).arms,
+      srm: st.srm,
+      phantoms: phantomVariants(results, feature),
+      keysMissing: feature.multivariate_options.filter((o3) => !o3.key).length,
+      warehouse: snap.warehouseEnabled,
+      alerts: st.alerts,
+      treatmentChanges: st.treatmentChanges,
+      locked: !!lock?.experiments.some((x) => x.id === e.id),
+      asOf: snap.asOf?.get(e.id) ?? null
+    });
+    return st;
+  });
+  function statusOf(e) {
     const feature = snap.features.find((f) => f.id === (typeof e.feature === "number" ? e.feature : e.feature.id));
     const results = snap.results.get(e.id) ?? null;
     const summaries = results ? summarise(results, e, snap.metrics) : [];
@@ -1297,6 +1365,7 @@ async function experimentStatus(o2) {
       variantId: feature?.multivariate_options.find((m) => m.key === rec.variantKey)?.id ?? null,
       reasons: rec.reasons,
       srm,
+      health: [],
       alerts: (() => {
         if (!results || !feature || e.status === "completed") return [];
         const { arms, split } = armsAndSplit(e, feature);
@@ -1322,7 +1391,7 @@ async function experimentStatus(o2) {
         expectedLoss: a.expectedLoss
       })) }))
     };
-  });
+  }
 }
 async function writeLockFor(o2) {
   const c = resolveConnection(o2);
@@ -1388,11 +1457,11 @@ async function experimentReport(o2, id) {
     for (const a of m.arms) md.push(`| ${a.key} | ${a.n.toLocaleString("en-IN")} | ${a.mean < 1 ? pc(a.mean) : a.mean.toFixed(2)} | ${sg(a.lift)} | ${a.ciLow === null ? "\u2014" : `${sg(a.ciLow)} \u2026 ${sg(a.ciHigh)}`} | ${a.chanceToWin === null ? "baseline" : pc(a.chanceToWin, 0)} | ${pc(a.expectedLoss, 2)} |`);
     md.push("");
   }
-  md.push("### Checks", "");
-  md.push(`- Sample ratio: ${e.srm.p === null ? "not enough data" : `p = ${e.srm.p.toFixed(3)}${e.srm.source === "petri" ? " (Petri's chi-square; Flagsmith reported none)" : ""}${e.srm.p < 1e-3 ? " \u2716 mismatch" : " \u2713"}`}`);
-  md.push(`- Treatment: ${e.treatmentChanges.length ? `\u2716 changed while running: ${e.treatmentChanges.join("; ")}` : locked ? "\u2713 unchanged since the lock" : "not locked"}`);
-  md.push(`- Measurement (Petri Watch): ${e.alerts.length ? e.alerts.map((a) => `\u2716 ${a.message}${a.commit ? ` Likely cause: \`${a.commit.sha}\` "${a.commit.subject}".` : ""}`).join(" ") : "\u2713 no breaks in the hourly timelines"}`);
-  if (e.stop) md.push(`- Planned stop: ${e.stop.text}`);
+  md.push("### Health", "", "| | check | detail |", "|:---:|---|---|");
+  const icon = { pass: "\u2713", warn: "\u26A0", fail: "\u2716", "n/a": "\xB7" };
+  for (const c of e.health) md.push(`| ${icon[c.status]} | ${c.label} | ${c.detail} |`);
+  for (const a of e.alerts) if (a.commit) md.push(`| | \u21B3 likely cause | \`${a.commit.sha}\` "${a.commit.subject}" |`);
+  if (e.stop) md.push(`| ${e.stop.reached ? "\u2713" : "\u23F1"} | Planned stop | ${e.stop.text} |`);
   md.push("", "### Verdict", "", `**${e.verdict === "ship" ? `Ship \`${e.variantKey}\`` : e.verdict.replace("_", " ")}**${e.verdict === "ship" && e.stop && !e.stop.reached ? " (provisional: the planned stop isn't reached)" : ""}`, "");
   for (const r of e.reasons) md.push(`- ${r}`);
   if (decided) md.push("", "### Decision", "", `${decided.decision === "variant" ? `Shipped \`${decided.winner}\`` : decided.decision === "control" ? "Kept control" : "Turned the flag off"} on ${new Date(decided.decidedAt).toLocaleString("en-GB", { dateStyle: "medium", timeStyle: "short" })}${decided.early ? ", **before its planned stop**" : ""}.`);
@@ -1644,7 +1713,8 @@ if (experimentsMode) {
     const stopText = e.stop ? ` | ${e.stop.text}` : "";
     const srm = e.srm.p === null ? "srm n/a" : `srm p=${e.srm.p.toFixed(3)}${e.srm.source === "petri" ? "*" : ""}`;
     const verdict = e.verdict === "ship" ? `SHIP ${e.variantKey} (rollout_variant=${e.variantId})` : e.verdict.toUpperCase().replace("_", " ");
-    console.log(`#${e.id} ${e.flag} ${e.status}: ${verdict} | ${stats} | ${srm}${stopText}`);
+    console.log(`#${e.id} ${e.flag} ${e.status}: ${verdict} | ${stats} | ${srm}${stopText}${e.health.length ? ` | health ${healthSummary(e.health)}` : ""}`);
+    for (const c of e.health.filter((x) => x.status === "fail" || x.status === "warn")) console.log(`  ${c.status === "fail" ? "\u2716" : "\u26A0"} ${c.label}: ${c.detail}`);
     if (e.verdict === "ship" && e.stop && !e.stop.reached) console.log("  wait: the planned stop isn't reached, so this SHIP is provisional; don't complete yet.");
     if (e.verdict !== "ship" && e.verdict !== "completed" && e.reasons.length) console.log(`  why: ${e.reasons[e.reasons.length - 1]}`);
     for (const al of e.alerts) console.log(`  \u2716 watch: ${al.message}${al.commit ? ` Likely cause: ${al.commit.sha} "${al.commit.subject}".` : ""}`);

@@ -6,6 +6,8 @@ import { parseEnvFile } from "./envfile";
 import { definitionDrift, lockEntry, newLock, type Decision, type TreatmentLock } from "./treatment";
 import { watch, blame, armsAndSplit, type WatchAlert } from "./watch";
 import { recentCommits } from "./check";
+import { healthChecks, type HealthCheck } from "./health";
+import { phantomVariants, srmCheck } from "./insights";
 
 const SECRET_KEY = "petri.credential";
 
@@ -21,6 +23,8 @@ export class Store implements vscode.Disposable {
   lockDrift = new Map<number, string[]>();
   /** Petri Watch: measurement breaks in running experiments' timelines, by experiment id. */
   watchAlerts = new Map<number, WatchAlert[]>();
+  /** The health scorecard per running experiment. */
+  health = new Map<number, HealthCheck[]>();
   private readonly alerted = new Set<string>();
   computations = new Map<number, Computation<ResultsPayload> | null>();
   lastError: string | null = null;
@@ -196,6 +200,7 @@ export class Store implements vscode.Disposable {
     const files = commits.length ? await this.workspaceFiles().catch(() => []) : [];
     const relevant = files.filter((f) => scan(f.text).length).map((f) => f.path);
     this.watchAlerts = new Map();
+    this.health = new Map();
     for (const e of this.snapshot.experiments.filter((x) => x.status === "running" || x.status === "paused")) {
       const results = this.snapshot.results.get(e.id);
       const feature = this.snapshot.features.find((f) => f.id === (typeof e.feature === "number" ? e.feature : e.feature.id));
@@ -203,6 +208,9 @@ export class Store implements vscode.Disposable {
       const { arms, split } = armsAndSplit(e, feature);
       const names = Object.fromEntries(this.snapshot.metrics.map((m) => [m.id, m.name]));
       const alerts = watch(results, arms, split, { asOf: this.computations.get(e.id)?.as_of ?? null, metricNames: names }).map((a) => ({ ...a, commit: blame(a, commits, relevant) }));
+      this.health.set(e.id, healthChecks({ results, arms, srm: srmCheck(results, e, feature), phantoms: phantomVariants(results, feature),
+        keysMissing: feature.multivariate_options.filter((o) => !o.key).length, warehouse: this.snapshot.warehouseEnabled,
+        alerts, treatmentChanges: this.lockDrift.get(e.id) ?? [], locked: !!this.lock?.experiments.some((x) => x.id === e.id), asOf: this.computations.get(e.id)?.as_of ?? null }));
       if (!alerts.length) continue;
       this.watchAlerts.set(e.id, alerts);
       for (const a of alerts) {

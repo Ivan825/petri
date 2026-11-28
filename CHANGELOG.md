@@ -8,6 +8,10 @@ follow [Semantic Versioning](https://semver.org/).
 
 ### Added
 
+- **Health scorecard**: traffic split (α = 0.001), arms vs variants, missing
+  conversions per arm, event storage, measurement continuity, treatment lock,
+  result freshness and novelty (early vs late lift). In the tree, results
+  panel, `experiments`, `report` and MCP.
 - **Watch → Pause**: a Petri Watch alert in the editor offers to pause the
   experiment (approval-gated), so broken data stops accumulating.
 - **"How much longer?"**: a keep-running verdict says how many more users per

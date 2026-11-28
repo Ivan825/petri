@@ -409,7 +409,28 @@ after you approve a code edit, such as the copilot removing a losing branch, pet
 
 ## launch gate
 
-before petri starts an experiment, from the tree, the results panel or the copilot, it runs the diagnostics over the workspace **as if the experiment were already running**: events going to cloud, events disabled, case-mismatched events, reads that skip the exposure, missing identities, keyless variants, no event storage. if any wo"><h3>Experiment Copilot</h3><p>The Experiment Copilot: idea to running experiment to cleanup, with every change approved.</p></a><a class="doc-card" href="../docs/watch/" data-search="petri watch: catch a running experiment's measurement breaking petri watch: alerts when a running experiment's measurement breaks, and blames the commit. # petri watch: catch a running experiment's measurement breaking
+before petri starts an experiment, from the tree, the results panel or the copilot, it runs the diagnostics over the workspace **as if the experiment were already running**: events going to cloud, events disabled, case-mismatched events, reads that skip the exposure, missing identities, keyless variants, no event storage. if any wo"><h3>Experiment Copilot</h3><p>The Experiment Copilot: idea to running experiment to cleanup, with every change approved.</p></a><a class="doc-card" href="../docs/health/" data-search="health scorecard the health scorecard: the diagnostics mature platforms run, on flagsmith data, plus novelty. # health scorecard
+
+before you read a result, check it can be trusted. mature experimentation platforms run a standard set of diagnostics on every experiment: traffic-split checks at α = 0.001, missing data per arm, data freshness. petri runs the same set on flagsmith's data, and adds checks that only petri can do.
+
+| check | fail / warn when | why it matters |
+|---|---|---|
+| **traffic split** | χ² test against the configured split, p &lt; 0.001 (petri's own when flagsmith reports none, [flagsmith#9128](https://github.com/flagsmith/flagsmith/issues/9128)) | a broken split means the arms aren't comparable |
+| **arms match the variants** | a phantom arm, or a variant without a key | exposures sent with the wrong value split users off |
+| **every arm records conversions** | an arm with &gt; 50 users and 0 conversions while others convert | its events aren't sent or don't join the exposure |
+| **event storage** | no warehouse connection | events are rejected outright |
+| **measurement continuity** | any [petri watch](watch.md) alert | an arm stopped enrolling or converting mid-run |
+| **treatment unchanged** | drift from `petri.lock.json` ([petri013](diagnostics.md#petri013-treatment-changed-while-running)) | the results mix two treatments |
+| **results are fresh** | warn after 2 h, fail after 6 h since flagsmith computed them | you'd be reading stale numbers |
+| **stable effect (novelty)** | the leading arm's lift in the second half of the run is under half the first half's, z &gt; 2.5 (log-ratio test) | an early lift that fades is novelty, not a lasting effect |
+
+it shows as one line in the experiment's tree (`health: 6 pass · 1 warn`, the checks in the tooltip), as a table in the results panel and in [`petri-check report`](cli.md#decision-record-petri-check-report), on every `petri-check experiments` line, and in the mcp tool `petri_experiments`.
+
+not included, because flagsmith's results don't carry the data:
+- cuped and pre-experiment bias, which need per-user history;
+- per-dimension imbalance;
+- crossover users.
+"><h3>Health scorecard</h3><p>The health scorecard: the diagnostics mature platforms run, on Flagsmith data, plus novelty.</p></a><a class="doc-card" href="../docs/watch/" data-search="petri watch: catch a running experiment's measurement breaking petri watch: alerts when a running experiment's measurement breaks, and blames the commit. # petri watch: catch a running experiment's measurement breaking
 
 the worst experiment failures happen in production, after a deploy. one variant's checkout stops sending its event, or one arm stops recording exposures. flags keep working, the dashboard keeps showing a chance to win, and the experiment quietly measures one arm with half its data.
 
@@ -797,6 +818,10 @@ follow [semantic versioning](https://semver.org/).
 
 ### added
 
+- **health scorecard**: traffic split (α = 0.001), arms vs variants, missing
+  conversions per arm, event storage, measurement continuity, treatment lock,
+  result freshness and novelty (early vs late lift). in the tree, results
+  panel, `experiments`, `report` and mcp.
 - **watch → pause**: a petri watch alert in the editor offers to pause the
   experiment (approval-gated), so broken data stops accumulating.
 - **&quot;how much longer?&quot;**: a keep-running verdict says how many more users per
@@ -859,11 +884,7 @@ extension only; the `petri-check` cli is unchanged at 0.1.3.
 ### added
 
 - **multiple variants.** a ship verdict with two or more variants now says
-  whether the result also clears a bonferroni-corrected bar (97.5% for two).
-  the rule itself is unchanged, as pre-registered.
-- **expected loss** per arm in the results panel, the copilot's report and
-  ship verdicts: how much worse than control an arm is on average in the
-  cases where it is w"><h3>Changelog</h3><p>Every release and what changed.</p></a></div></div>
+  whether the result also "><h3>Changelog</h3><p>Every release and what changed.</p></a></div></div>
     <p class="docs-empty" id="docsEmpty" hidden>No docs match. Try <a class="text-link" href="../docs/faq/">the FAQ</a>.</p>
   </div>
 </section>

@@ -1,0 +1,166 @@
+<!doctype html>
+<html lang="en" data-root="../../">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Health scorecard · Petri</title>
+<meta name="description" content="The health scorecard: the diagnostics mature platforms run, on Flagsmith data, plus novelty.">
+<meta property="og:title" content="Health scorecard · Petri">
+<meta property="og:description" content="The health scorecard: the diagnostics mature platforms run, on Flagsmith data, plus novelty.">
+<meta property="og:image" content="https://ivan825.github.io/petri/media/results.jpg">
+<meta name="theme-color" content="#09090b">
+<link rel="icon" href="../../playground/logo-dark.svg">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700&family=Geist+Mono:wght@400;500;600;700&display=swap">
+<link rel="stylesheet" href="../../site.css?v=7">
+<script>(function () { var t = localStorage.getItem("petri-theme"); if (t === "dark" || t === "light") document.documentElement.dataset.theme = t; })();</script>
+</head>
+<body>
+
+<!-- site:nav -->
+<header class="nav">
+  <div class="wrap">
+    <a class="brand" href="../../" aria-label="Petri home">
+      <img class="logo-for-dark" src="../../playground/logo-dark.svg" alt="Petri" width="80" height="26">
+      <img class="logo-for-light" src="../../playground/logo-light.svg" alt="Petri" width="80" height="26">
+    </a>
+    <nav class="links" aria-label="Sections">
+      <a href="../../how-it-works/">How it works</a>
+      <a href="../../playground/">Playground</a>
+      <a href="../../experiment/">Experiment</a>
+      <a href="../../install/">Install</a>
+      <a href="../../trust/">Trust</a>
+      <a href="../../docs/" aria-current="page">Docs</a>
+    </nav>
+    <div class="actions">
+      <button class="theme" type="button" id="theme" aria-label="Colour theme"><span aria-hidden="true">◐</span> <span id="themeLabel">Auto</span></button>
+      <a class="btn secondary small gh" href="https://github.com/Ivan825/petri">GitHub</a>
+      <a class="btn primary small" href="../../install/">Install</a>
+      <button class="menu" type="button" id="menu" aria-label="Menu" aria-expanded="false" aria-controls="mobileNav">☰</button>
+    </div>
+  </div>
+  <nav class="mobile-nav" id="mobileNav" aria-label="Sections" hidden>
+    <a href="../../how-it-works/">How it works</a><a href="../../playground/">Playground</a><a href="../../experiment/">Experiment</a><a href="../../install/">Install</a><a href="../../trust/">Trust</a><a href="../../docs/" aria-current="page">Docs</a>
+    <a href="https://github.com/Ivan825/petri">GitHub</a>
+  </nav>
+</header>
+<!-- /site:nav -->
+
+<main id="top">
+<div class="wrap docs-layout">
+  <aside class="docs-side"><div class="sticky"><nav aria-label="Docs" class="docs-nav">
+  <a class="docs-home" href="../../docs/">~/docs</a>
+  <p class="docs-group">Get started</p>
+  <ul><li><a href="../../docs/quickstart/">Quick start</a></li><li><a href="../../docs/configuration/">Configuration</a></li><li><a href="../../docs/self-hosting/">Self-hosting Flagsmith for experiments</a></li></ul>
+  <p class="docs-group">Use Petri</p>
+  <ul><li><a href="../../docs/diagnostics/">Diagnostics</a></li><li><a href="../../docs/decision-rule/">The decision rule</a></li><li><a href="../../docs/copilot/">Experiment Copilot</a></li><li><a href="../../docs/health/" aria-current="page" class="active">Health scorecard</a></li><li><a href="../../docs/watch/">Petri Watch: catch a running experiment's measurement breaking</a></li></ul>
+  <p class="docs-group">Automate</p>
+  <ul><li><a href="../../docs/cli/">CLI and CI</a></li><li><a href="../../docs/mcp/">MCP server</a></li><li><a href="../../docs/agent-skill/">Agent Skill</a></li></ul>
+  <p class="docs-group">Reference</p>
+  <ul><li><a href="../../docs/experiment/">The Petri Coffee experiment</a></li><li><a href="../../docs/eval/">Measured: does Petri help?</a></li><li><a href="../../docs/faq/">FAQ and troubleshooting</a></li><li><a href="../../docs/changelog/">Changelog</a></li></ul>
+</nav></div></aside>
+  <article class="docs-main">
+    <details class="docs-mobile"><summary>All docs</summary><nav aria-label="Docs" class="docs-nav">
+  <a class="docs-home" href="../../docs/">~/docs</a>
+  <p class="docs-group">Get started</p>
+  <ul><li><a href="../../docs/quickstart/">Quick start</a></li><li><a href="../../docs/configuration/">Configuration</a></li><li><a href="../../docs/self-hosting/">Self-hosting Flagsmith for experiments</a></li></ul>
+  <p class="docs-group">Use Petri</p>
+  <ul><li><a href="../../docs/diagnostics/">Diagnostics</a></li><li><a href="../../docs/decision-rule/">The decision rule</a></li><li><a href="../../docs/copilot/">Experiment Copilot</a></li><li><a href="../../docs/health/" aria-current="page" class="active">Health scorecard</a></li><li><a href="../../docs/watch/">Petri Watch: catch a running experiment's measurement breaking</a></li></ul>
+  <p class="docs-group">Automate</p>
+  <ul><li><a href="../../docs/cli/">CLI and CI</a></li><li><a href="../../docs/mcp/">MCP server</a></li><li><a href="../../docs/agent-skill/">Agent Skill</a></li></ul>
+  <p class="docs-group">Reference</p>
+  <ul><li><a href="../../docs/experiment/">The Petri Coffee experiment</a></li><li><a href="../../docs/eval/">Measured: does Petri help?</a></li><li><a href="../../docs/faq/">FAQ and troubleshooting</a></li><li><a href="../../docs/changelog/">Changelog</a></li></ul>
+</nav></details>
+    <p class="crumbs"><a href="../../docs/">docs</a> / use petri</p>
+    <h1 class="doc-title">Health scorecard</h1>
+    <p class="doc-summary">The health scorecard: the diagnostics mature platforms run, on Flagsmith data, plus novelty.</p>
+    
+    <div class="doc" id="doc-body">
+<p>Before you read a result, check it can be trusted. Mature experimentation platforms run a standard set of diagnostics on every experiment: traffic-split checks at α = 0.001, missing data per arm, data freshness. Petri runs the same set on Flagsmith&#39;s data, and adds checks that only Petri can do.</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Check</th>
+<th>Fail / warn when</th>
+<th>Why it matters</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><strong>Traffic split</strong></td>
+<td>χ² test against the configured split, p &lt; 0.001 (Petri&#39;s own when Flagsmith reports none, <a href="https://github.com/Flagsmith/flagsmith/issues/9128" rel="noopener">Flagsmith#9128</a>)</td>
+<td>A broken split means the arms aren&#39;t comparable</td>
+</tr>
+<tr>
+<td><strong>Arms match the variants</strong></td>
+<td>A phantom arm, or a variant without a key</td>
+<td>Exposures sent with the wrong value split users off</td>
+</tr>
+<tr>
+<td><strong>Every arm records conversions</strong></td>
+<td>An arm with &gt; 50 users and 0 conversions while others convert</td>
+<td>Its events aren&#39;t sent or don&#39;t join the exposure</td>
+</tr>
+<tr>
+<td><strong>Event storage</strong></td>
+<td>No warehouse connection</td>
+<td>Events are rejected outright</td>
+</tr>
+<tr>
+<td><strong>Measurement continuity</strong></td>
+<td>Any <a href="../../docs/watch/">Petri Watch</a> alert</td>
+<td>An arm stopped enrolling or converting mid-run</td>
+</tr>
+<tr>
+<td><strong>Treatment unchanged</strong></td>
+<td>Drift from <code>petri.lock.json</code> (<a href="../../docs/diagnostics/#petri013-treatment-changed-while-running">PETRI013</a>)</td>
+<td>The results mix two treatments</td>
+</tr>
+<tr>
+<td><strong>Results are fresh</strong></td>
+<td>Warn after 2 h, fail after 6 h since Flagsmith computed them</td>
+<td>You&#39;d be reading stale numbers</td>
+</tr>
+<tr>
+<td><strong>Stable effect (novelty)</strong></td>
+<td>The leading arm&#39;s lift in the second half of the run is under half the first half&#39;s, z &gt; 2.5 (log-ratio test)</td>
+<td>An early lift that fades is novelty, not a lasting effect</td>
+</tr>
+</tbody></table></div>
+<p>It shows as one line in the experiment&#39;s tree (<code>Health: 6 pass · 1 warn</code>, the checks in the tooltip), as a table in the results panel and in <a href="../../docs/cli/#decision-record-petri-check-report"><code>petri-check report</code></a>, on every <code>petri-check experiments</code> line, and in the MCP tool <code>petri_experiments</code>.</p>
+<p>Not included, because Flagsmith&#39;s results don&#39;t carry the data:</p>
+<ul>
+<li>CUPED and pre-experiment bias, which need per-user history;</li>
+<li>per-dimension imbalance;</li>
+<li>crossover users.</li>
+</ul>
+
+    </div>
+    <div class="doc-source"><span>docs/health.md</span><a href="https://github.com/Ivan825/petri/blob/main/docs/health.md">View or edit on GitHub →</a></div>
+    <nav class="prevnext" aria-label="Previous and next">
+      <a href="../../docs/experiment/"><span>← previous</span>The Petri Coffee experiment</a>
+      <a class="next" href="../../docs/watch/"><span>next →</span>Petri Watch: catch a running experiment's measurement breaking</a>
+    </nav>
+  </article>
+  
+</div>
+</main>
+
+<!-- site:footer -->
+<footer>
+  <div class="wrap foot-grid">
+    <div class="foot-brand">
+      <img class="logo-for-dark" src="../../playground/logo-dark.svg" alt="Petri" width="62" height="20">
+      <img class="logo-for-light" src="../../playground/logo-light.svg" alt="Petri" width="62" height="20">
+      <p>Run Flagsmith experiments where the code lives. MIT · built for Toggle Wars (WeMakeDevs × Flagsmith).</p>
+    </div>
+    <div><h4>Product</h4><a href="../../how-it-works/">How it works</a><a href="../../playground/">Playground</a><a href="../../experiment/">Experiment</a><a href="../../trust/">Trust</a></div>
+    <div><h4>Docs</h4><a href="../../docs/quickstart/">Quick start</a><a href="../../docs/diagnostics/">Diagnostics</a><a href="../../docs/cli/">CLI and CI</a><a href="../../docs/mcp/">MCP server</a></div>
+    <div><h4>Get it</h4><a href="../../install/">Install</a><a href="https://github.com/Ivan825/petri/releases">Releases</a><a href="https://open-vsx.org/extension/ivan825/petri">Open VSX</a><a href="https://www.npmjs.com/package/petri-check">npm</a><a href="https://github.com/Ivan825/petri">GitHub</a></div>
+  </div>
+</footer>
+<!-- /site:footer -->
+
+<script src="../../site.js?v=5"></script>
+</body>
+</html>

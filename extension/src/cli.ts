@@ -12,6 +12,7 @@ import { resolve } from "node:path";
 import { parseArgs } from "node:util";
 import { runCheck, resolveConnection, experimentStatus, writeLockFor, refreshRunning, experimentReport, RANK } from "./check.ts";
 import { appendFileSync } from "node:fs";
+import { healthSummary } from "./health.ts";
 import { RULES } from "./rules.ts";
 import { serveMcp } from "./mcp.ts";
 
@@ -140,7 +141,8 @@ if (experimentsMode) {
     const stopText = e.stop ? ` | ${e.stop.text}` : "";
     const srm = e.srm.p === null ? "srm n/a" : `srm p=${e.srm.p.toFixed(3)}${e.srm.source === "petri" ? "*" : ""}`;
     const verdict = e.verdict === "ship" ? `SHIP ${e.variantKey} (rollout_variant=${e.variantId})` : e.verdict.toUpperCase().replace("_", " ");
-    console.log(`#${e.id} ${e.flag} ${e.status}: ${verdict} | ${stats} | ${srm}${stopText}`);
+    console.log(`#${e.id} ${e.flag} ${e.status}: ${verdict} | ${stats} | ${srm}${stopText}${e.health.length ? ` | health ${healthSummary(e.health)}` : ""}`);
+    for (const c of e.health.filter((x) => x.status === "fail" || x.status === "warn")) console.log(`  ${c.status === "fail" ? "✖" : "⚠"} ${c.label}: ${c.detail}`);
     if (e.verdict === "ship" && e.stop && !e.stop.reached) console.log("  wait: the planned stop isn't reached, so this SHIP is provisional; don't complete yet.");
     if (e.verdict !== "ship" && e.verdict !== "completed" && e.reasons.length) console.log(`  why: ${e.reasons[e.reasons.length - 1]}`);
     for (const al of e.alerts) console.log(`  ✖ watch: ${al.message}${al.commit ? ` Likely cause: ${al.commit.sha} "${al.commit.subject}".` : ""}`);

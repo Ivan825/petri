@@ -6,6 +6,7 @@ import { featureOf, variantLabel, type Experiment, type Feature } from "./api";
 import { activeExperimentFor, analyse, describeDecision, fmtLift, pct, phantomVariants, recommend, srmCheck, summarise, type Finding } from "./insights";
 import { codeDrift, decisionAnchors, describeEvidence, stopProgress } from "./treatment";
 import { recentRate } from "./check";
+import { healthSummary } from "./health";
 import { fileFacts, scan } from "./scanner";
 import type { Store } from "./store";
 
@@ -56,6 +57,11 @@ export class ExplorerTree implements vscode.TreeDataProvider<Node> {
     if (!results) {
       out.push({ kind: "line", label: e.started_at ? "Waiting for first results…" : "Not started", icon: "clock" });
       return out;
+    }
+    const health = this.store.health.get(e.id);
+    if (health?.length) {
+      const bad = health.filter((c) => c.status === "fail" || c.status === "warn");
+      out.push({ kind: "line", label: `Health: ${healthSummary(health)}`, detail: bad.map((c) => c.label).join(", "), tooltip: health.map((c) => `${{ pass: "✓", warn: "⚠", fail: "✖", "n/a": "·" }[c.status]} ${c.label}: ${c.detail}`).join("\n"), icon: health.some((c) => c.status === "fail") ? "error" : bad.length ? "warning" : "pass" });
     }
     for (const a of this.store.watchAlerts.get(e.id) ?? []) {
       out.push({ kind: "line", label: `Measurement broke${a.arm ? `: ${a.arm}` : ""}`, detail: a.commit ? `after ${a.commit.sha}` : "Petri Watch", tooltip: `${a.message}${a.commit ? `\nLikely cause: ${a.commit.sha} "${a.commit.subject}" (${a.commit.files.join(", ")})` : ""}`, icon: "error" });

@@ -59,6 +59,12 @@ export class ResultsPanel {
         <div class="actions">${actions.join("")}</div>
       </header>
       ${verdict}
+      ${(() => {
+        const checks = this.store.health?.get(e.id) ?? [];
+        if (!checks.length) return "";
+        const icon = { pass: "✓", warn: "⚠", fail: "✖", "n/a": "·" } as const;
+        return `<section class="health"><div class="vh">Health</div><table>${checks.map((c) => `<tr class="${c.status}"><td>${icon[c.status]}</td><td>${esc(c.label)}</td><td>${esc(c.detail)}</td></tr>`).join("")}</table></section>`;
+      })()}
       <section class="facts">
         <div><b>${exposed}</b><span>identities exposed</span></div>
         <div><b>${srm.p === null ? "n/a" : srm.p < 0.001 ? "mismatch" : "ok"}</b><span>${srm.p === null ? "traffic split check needs 100 exposures" : `traffic split check, p = ${srm.p.toFixed(3)}${srm.source === "petri" ? " (Petri's chi-square; Flagsmith reports none while running)" : ""}`}</span></div>
@@ -120,6 +126,7 @@ function page(body: string) {
   return `<!doctype html><html><head><meta charset="utf-8">
   <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline';">
   <style>
+    .health table{border-collapse:collapse;width:100%;font-size:12px}.health td{padding:3px 6px;border-bottom:1px solid var(--vscode-editorWidget-border)}.health tr.fail td:first-child{color:var(--vscode-errorForeground)}.health tr.warn td:first-child{color:var(--vscode-editorWarning-foreground)}.health tr.pass td:first-child{color:var(--vscode-testing-iconPassed)}
     body { font-family: var(--vscode-font-family); color: var(--vscode-foreground); padding: 8px 18px 40px; max-width: 900px; }
     code { font-family: var(--vscode-editor-font-family); background: var(--vscode-textCodeBlock-background); padding: 1px 4px; border-radius: 3px; }
     .title { font-size: 1.5em; font-weight: 600; display: flex; gap: 10px; align-items: center; }
