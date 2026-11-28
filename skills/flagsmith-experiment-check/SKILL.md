@@ -13,7 +13,7 @@ metadata:
 
 An experiment can run for a week, collect nothing and never raise an error. Your job: prove the measurement works, read the result with a fixed rule, and only then ship, with the person approving every change.
 
-**Keep output small** (token count is judged): use the commands exactly as written. `petri-check` prints one line per finding and one line per experiment; `flagsmith` calls use `--jq` to return only the field you need. Never print a whole JSON payload, and never read or print API keys.
+**Keep output small** (token count is judged): use the commands exactly as written. Don't read whole files or git history to re-derive what the checks already report; open a file only to edit the line a finding points at. `petri-check` prints one line per finding and one line per experiment; `flagsmith` calls use `--jq` to return only the field you need. Never print a whole JSON payload, and never read or print API keys.
 
 **Stop at every ⛔ and wait for an explicit "yes".** A "yes" covers that one step only.
 
@@ -22,7 +22,7 @@ An experiment can run for a week, collect nothing and never raise an error. Your
 ```bash
 flagsmith config --jq '"\(.environment.name) \(.environment.value) project=\(.project.value) \(.apiUrl.value)"'
 ```
-One line: environment name, key, project, API. If it fails or the environment is wrong, stop and ask the person to run `flagsmith init` / `flagsmith login` (or `node selfhost/bootstrap.mjs` for a fresh self-hosted Flagsmith). If the environment name contains `prod`, say so now: every write below is a production change.
+One line: environment name, key, project, API. If it fails or the environment is wrong, stop and ask the person to run `flagsmith init` / `flagsmith login`. For a self-hosted Flagsmith set up with `node selfhost/bootstrap.mjs`, the person loads the key into the shell before starting the agent (`set -a; . ./flagsmith.env; set +a`): `petri-check` reads `flagsmith.env` itself, the `flagsmith` CLI only reads the environment. If the environment name contains `prod`, say so now: every write below is a production change.
 
 ## 1. Check the wiring (read-only)
 
@@ -50,6 +50,11 @@ With credentials (`flagsmith.env`, `FLAGSMITH_API_KEY_<host>`, or `FLAGSMITH_API
 npx -y petri-check@latest experiments .
 ```
 One line each: `#<id> <flag> <status>: <VERDICT> | <arm> <lift> [<95% interval>] win <chance> loss <expected loss> n=<n> | srm p=<p>`. `*` after the SRM p-value means Petri computed it because Flagsmith returned none (Flagsmith#9128).
+
+Need the experiment's metrics or stop plan? One read-only call, small output:
+```bash
+flagsmith api api/v1/environments/<ENV>/experiments/<ID>/ --jq '{status,started_at,hypothesis,metrics:[.metrics[]|"\(.metric_name) (\(.expected_direction))"]}'
+```
 
 The verdict comes from one deterministic rule, the same one the Petri editor and copilot use. Report it; don't overrule it:
 

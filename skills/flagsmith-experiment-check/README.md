@@ -16,6 +16,8 @@ Safety: read-only until a ⛔ gate; one write per approval; production writes al
 mkdir -p ~/.claude/skills && cp -r skills/flagsmith-experiment-check ~/.claude/skills/
 ```
 
-Needs the [Flagsmith CLI](https://github.com/Flagsmith/flagsmith-cli) v2 bound to the project (`flagsmith init` + `flagsmith login`, or `node selfhost/bootstrap.mjs` for a fresh self-hosted Flagsmith) and Node.js 20+.
+Needs the [Flagsmith CLI](https://github.com/Flagsmith/flagsmith-cli) v2 bound to the project (`flagsmith init` + `flagsmith login`; or, after `node selfhost/bootstrap.mjs`, `set -a; . ./flagsmith.env; set +a` in the shell that starts the agent) and Node.js 20+.
+
+A recorded run, with its token count: [DEMO.md](DEMO.md).
 
 Then ask: *"Is the checkout experiment measuring correctly, and can we ship it?"*

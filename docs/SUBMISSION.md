@@ -69,8 +69,8 @@ See [docs/experiment.md](experiment.md) for the full write-up and screenshots.
   6. ⛔ a diff removing the losing branch, then ⛔ `flagsmith feature update <flag> --archive`.
 - **CLI commands:** `flagsmith config`, `flagsmith api` (with `-f`/`-F`, `--input -`, `--jq`), `flagsmith evaluate --identity`, `flagsmith feature update --archive`, all chained with `npx petri-check` and `git grep`.
 - **Safety:** read-only until a ⛔ gate, and one write per approval. A production environment is flagged in step 0, and its writes also need the environment name typed. The agent never reads or prints keys. It reports the verdict instead of overruling it, and never ships on `INVESTIGATE` (a broken split or mislabelled exposures).
-- **Tested with:** _agent and model, filled in after the demo run_.
-- **Token count for the demo run:** _filled in after the demo run_.
+- **Tested with:** Claude Code 2.1.332, `claude-sonnet-5-5` (non-interactive, read-only allowlist). The run is recorded in [DEMO.md](../skills/flagsmith-experiment-check/DEMO.md): it found and fixed PETRI012, read `SHIP free_shipping … win 98% loss 0.23%`, and stopped at the Production gate.
+- **Token count for the demo run:** **452,278** for the whole Claude Code session. Of that, 400,266 were cached context re-reads, 44,079 cache writes, 18 uncached input and 7,915 output. The skill's own CLI output for the whole job was about 123 tokens.
 
 ## What did you like about Flagsmith, and what would you improve?
 
