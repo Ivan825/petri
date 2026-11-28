@@ -226,6 +226,7 @@
 }</code></pre></div>
 <ul>
 <li><strong>Code</strong> (error): a locked code path changed. It&#39;s flagged in the editor as you type, and in CI offline, with no Flagsmith key, because the lockfile is in the repo. A new code path that starts reading the flag mid-run is a warning.</li>
+<li><strong>Events, offline</strong>: the lock also records each running experiment&#39;s metric events, so CI catches a renamed event (<code>PETRI002</code>) or a metric event nothing sends any more (<code>PETRI003</code>) with no Flagsmith key.</li>
 <li><strong>Flagsmith</strong> (error, needs live data): a variant&#39;s value or key, the split, or the metrics changed since the lock.</li>
 <li>In <code>petri-check experiments</code> and the copilot&#39;s report, the experiment gets a &quot;treatment changed while running&quot; line. The verdict itself is unchanged; you decide what to do with mixed data.</li>
 </ul>

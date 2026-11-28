@@ -118,6 +118,7 @@ async function buyButtonLabel(shopperId) {
 ```
 
 - **Code** (error): a locked code path changed. It's flagged in the editor as you type, and in CI offline, with no Flagsmith key, because the lockfile is in the repo. A new code path that starts reading the flag mid-run is a warning.
+- **Events, offline**: the lock also records each running experiment's metric events, so CI catches a renamed event (`PETRI002`) or a metric event nothing sends any more (`PETRI003`) with no Flagsmith key.
 - **Flagsmith** (error, needs live data): a variant's value or key, the split, or the metrics changed since the lock.
 - In `petri-check experiments` and the copilot's report, the experiment gets a "treatment changed while running" line. The verdict itself is unchanged; you decide what to do with mixed data.
 

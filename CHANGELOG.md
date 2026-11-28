@@ -8,6 +8,9 @@ follow [Semantic Versioning](https://semver.org/).
 
 ### Added
 
+- **Offline event checks from the lock**: with a committed `petri.lock.json`,
+  CI catches a renamed metric event (PETRI002) or a metric nothing sends any
+  more (PETRI003) without a Flagsmith key.
 - **PETRI014**: a conversion tracked under a different identity than the
   exposure (`user.email` vs `user.id`), so it is never attributed.
 - **PETRI015**: a new random identity on every call (`randomUUID()`…), so

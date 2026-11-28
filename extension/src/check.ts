@@ -7,7 +7,7 @@ import { FlagsmithClient, normaliseApiUrl, type Experiment, type ResultsPayload 
 import { scan, fileFacts } from "./scanner.ts";
 import { parseEnvFile } from "./envfile.ts";
 import { analyse, summarise, recommend, phantomVariants, srmCheck, type Finding, type Snapshot } from "./insights.ts";
-import { codeDrift, definitionDrift, lockEntry, newLock, stopProgress, TREATMENT_CODE, type TreatmentLock } from "./treatment.ts";
+import { codeDrift, definitionDrift, lockEntry, lockEventChecks, newLock, stopProgress, TREATMENT_CODE, type TreatmentLock } from "./treatment.ts";
 import { watch, blame, armsAndSplit, type CommitRef, type WatchAlert } from "./watch.ts";
 import { execFileSync } from "node:child_process";
 
@@ -139,6 +139,8 @@ export async function runCheck(o: CheckOptions): Promise<CheckReport> {
   const running = online ? new Set(snapshot.experiments.filter((e) => e.status === "running" || e.status === "paused").map((e) => e.id)) : undefined;
   if (lock) {
     for (const f of files) for (const d of codeDrift(lock, rel(c.root, f.path), f.text, running)) findings.push({ ...d, file: relative(process.cwd(), f.path) });
+    // Offline only: online, the live metrics run the same rules (PETRI002/003) already.
+    if (!online) for (const d of lockEventChecks(lock, files.map((f) => ({ path: rel(c.root, f.path), text: f.text })))) findings.push({ ...d, file: relative(process.cwd(), join(c.root, d.file)) });
     if (online) for (const l of lock.experiments) {
       const e = snapshot.experiments.find((x) => x.id === l.id);
       const feature = e && snapshot.features.find((x) => x.id === (typeof e.feature === "number" ? e.feature : e.feature.id));

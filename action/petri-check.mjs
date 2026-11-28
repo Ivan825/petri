@@ -947,6 +947,47 @@ function stopProgress(locked, n, now = /* @__PURE__ */ new Date()) {
   }
   return { reached, text: reached ? `planned stop reached (${parts.join(", ")})` : `pre-registered: ${parts.join(", ")}` };
 }
+var lockedEvent = (m) => m.replace(/\s*\(.*\)\s*$/, "");
+function lockEventChecks(lock, files2) {
+  const out = [];
+  const wanted = /* @__PURE__ */ new Map();
+  for (const e of lock.experiments) for (const m of e.metrics) wanted.set(lockedEvent(m), e.name);
+  if (!wanted.size) return out;
+  const sent = /* @__PURE__ */ new Set();
+  for (const f of files2) for (const r of scan(f.text)) {
+    if (r.kind !== "event") continue;
+    sent.add(r.name);
+    if (wanted.has(r.name) || r.name.startsWith("$")) continue;
+    const near = [...wanted.keys()].find((w) => w.toLowerCase().replace(/[^a-z0-9]/g, "") === r.name.toLowerCase().replace(/[^a-z0-9]/g, ""));
+    if (near) out.push({
+      file: f.path,
+      code: "PETRI002",
+      severity: "error",
+      line: r.line,
+      start: r.start,
+      end: r.end,
+      message: `Event "${r.name}" doesn't match the metric event "${near}" that running experiment "${wanted.get(near)}" counts (petri.lock.json). Event names are case-sensitive, so these events are stored but never counted.`,
+      fix: { title: `Rename event to "${near}"`, kind: "rename", replacement: near }
+    });
+  }
+  for (const [event, exp] of wanted) {
+    if (sent.has(event)) continue;
+    const e = lock.experiments.find((x) => x.name === exp);
+    const where = e?.code[0];
+    const file = where?.file ?? "petri.lock.json";
+    const line = where ? Math.max(0, files2.find((f) => f.path === where.file)?.text.split("\n").findIndex((l) => l.includes(e.flag)) ?? 0) : 0;
+    out.push({
+      file,
+      code: "PETRI003",
+      severity: "warning",
+      line,
+      start: 0,
+      end: 200,
+      message: `Running experiment "${exp}" counts event "${event}" (petri.lock.json), but nothing in this repository sends it any more. That metric reads 0 for every arm.`
+    });
+  }
+  return out;
+}
 
 // src/watch.ts
 var hours = (points, field) => (points ?? []).map((p) => ({ at: p.bucket, values: p[field] ?? {} })).sort((a, b) => a.at.localeCompare(b.at));
@@ -1164,6 +1205,7 @@ async function runCheck(o2) {
   const running = online2 ? new Set(snapshot.experiments.filter((e) => e.status === "running" || e.status === "paused").map((e) => e.id)) : void 0;
   if (lock) {
     for (const f of files2) for (const d of codeDrift(lock, rel(c.root, f.path), f.text, running)) findings2.push({ ...d, file: relative(process.cwd(), f.path) });
+    if (!online2) for (const d of lockEventChecks(lock, files2.map((f) => ({ path: rel(c.root, f.path), text: f.text })))) findings2.push({ ...d, file: relative(process.cwd(), join(c.root, d.file)) });
     if (online2) for (const l of lock.experiments) {
       const e = snapshot.experiments.find((x) => x.id === l.id);
       const feature = e && snapshot.features.find((x) => x.id === (typeof e.feature === "number" ? e.feature : e.feature.id));

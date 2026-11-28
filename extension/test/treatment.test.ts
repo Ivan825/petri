@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { treatmentRegions, lockEntry, newLock, codeDrift, definitionDrift, decisionRecord, describeEvidence, decisionAnchors, stopProgress } from "../src/treatment.ts";
+import { treatmentRegions, lockEntry, newLock, codeDrift, definitionDrift, decisionRecord, describeEvidence, decisionAnchors, stopProgress, lockEventChecks } from "../src/treatment.ts";
 import type { Experiment, Feature, Metric } from "../src/api.ts";
 
 const shop = `import { Flagsmith } from "@flagsmith/nodejs";
@@ -87,4 +87,12 @@ test("planned stop: progress by sample size and time, display only", () => {
   assert.match(late.text, /^planned stop reached/);
   // Enough users but not yet time: not reached.
   assert.equal(stopProgress(both, 4000, now)!.reached, false);
+});
+
+test("offline event checks from the lock: a renamed event and a metric nothing sends", () => {
+  const good = shop + `\nflagsmith.trackEvent("checkout_completed", { identifier: id });\n`;
+  assert.deepEqual(lockEventChecks(lock, [{ path: "server.mjs", text: good }]), []);
+  const renamed = shop + `\nflagsmith.trackEvent("checkoutCompleted", { identifier: id });\n`;
+  const out = lockEventChecks(lock, [{ path: "server.mjs", text: renamed }]).map((f) => `${f.code}:${f.severity}`);
+  assert.deepEqual(out, ["PETRI002:error", "PETRI003:warning"]);
 });

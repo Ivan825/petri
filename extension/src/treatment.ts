@@ -309,3 +309,40 @@ export function stopProgress(locked: LockedExperiment | undefined, n: number, no
   }
   return { reached, text: reached ? `planned stop reached (${parts.join(", ")})` : `pre-registered: ${parts.join(", ")}` };
 }
+
+// ---- offline event checks from the lock
+
+/** The event name of a locked metric entry ("checkout_completed (occurrence, increase)"). */
+const lockedEvent = (m: string) => m.replace(/\s*\(.*\)\s*$/, "");
+
+/**
+ * PETRI002/PETRI003 without Flagsmith: the lock records each running
+ * experiment's metric events, so a renamed event or a metric that nothing
+ * sends any more is caught in CI with no secrets.
+ */
+export function lockEventChecks(lock: TreatmentLock, files: { path: string; text: string }[]): (Finding & { file: string })[] {
+  const out: (Finding & { file: string })[] = [];
+  const wanted = new Map<string, string>();   // event → experiment name
+  for (const e of lock.experiments) for (const m of e.metrics) wanted.set(lockedEvent(m), e.name);
+  if (!wanted.size) return out;
+  const sent = new Set<string>();
+  for (const f of files) for (const r of scan(f.text)) {
+    if (r.kind !== "event") continue;
+    sent.add(r.name);
+    if (wanted.has(r.name) || r.name.startsWith("$")) continue;
+    const near = [...wanted.keys()].find((w) => w.toLowerCase().replace(/[^a-z0-9]/g, "") === r.name.toLowerCase().replace(/[^a-z0-9]/g, ""));
+    if (near) out.push({ file: f.path, code: "PETRI002", severity: "error", line: r.line, start: r.start, end: r.end,
+      message: `Event "${r.name}" doesn't match the metric event "${near}" that running experiment "${wanted.get(near)}" counts (petri.lock.json). Event names are case-sensitive, so these events are stored but never counted.`,
+      fix: { title: `Rename event to "${near}"`, kind: "rename", replacement: near } });
+  }
+  for (const [event, exp] of wanted) {
+    if (sent.has(event)) continue;
+    const e = lock.experiments.find((x) => x.name === exp);
+    const where = e?.code[0];
+    const file = where?.file ?? "petri.lock.json";
+    const line = where ? Math.max(0, (files.find((f) => f.path === where.file)?.text.split("\n").findIndex((l) => l.includes(e!.flag)) ?? 0)) : 0;
+    out.push({ file, code: "PETRI003", severity: "warning", line, start: 0, end: 200,
+      message: `Running experiment "${exp}" counts event "${event}" (petri.lock.json), but nothing in this repository sends it any more. That metric reads 0 for every arm.` });
+  }
+  return out;
+}
