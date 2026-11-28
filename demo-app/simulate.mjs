@@ -1,78 +1,64 @@
 #!/usr/bin/env node
-// Simulated shoppers for the T1 experiment. Each shopper is a Flagsmith identity:
-// we ask Flagsmith which variant they get, send the $flag_exposure event, then
-// convert with a per-variant probability. Assignment is done by Flagsmith, not us.
+// Simulated shoppers for the Petri Coffee experiment.
 //
-//   FLAGSMITH_ENVIRONMENT_KEY=... node demo-app/simulate.mjs --users 400
+// Each shopper is a real HTTP visitor of server.mjs with its own cookie, so
+// variant assignment, the $flag_exposure event and conversion events all go
+// through the actual Flagsmith SDK path. Only the decision to buy is simulated:
+// a shopper buys with a probability that depends on the button label they saw.
+//
+//   node simulate.mjs --shoppers 200            # one burst
+//   node simulate.mjs --per-minute 12 --hours 30 # steady traffic
 import { parseArgs } from "node:util";
 
-const { values: args } = parseArgs({
+const { values: a } = parseArgs({
   options: {
-    users: { type: "string", default: "300" },
-    offset: { type: "string", default: "0" },
-    feature: { type: "string", default: "checkout_cta" },
-    "control-rate": { type: "string", default: "0.11" },
-    "variant-rate": { type: "string", default: "0.15" },
-    concurrency: { type: "string", default: "16" },
+    url: { type: "string", default: "http://localhost:3000" },
+    shoppers: { type: "string", default: "0" },
+    "per-minute": { type: "string", default: "0" },
+    hours: { type: "string", default: "24" },
   },
 });
 
-const API = process.env.FLAGSMITH_API_URL ?? "http://localhost:8000/api/v1";
-const KEY = process.env.FLAGSMITH_ENVIRONMENT_KEY;
-if (!KEY) throw new Error("Set FLAGSMITH_ENVIRONMENT_KEY");
+// Assumed true behaviour, unknown to the experiment. Conversion rates per label.
+const BUY_RATE = [
+  [/free shipping/i, 0.125],
+  [/arrives tomorrow/i, 0.098],
+  [/.*/, 0.09],
+];
+const rate = (label) => BUY_RATE.find(([re]) => re.test(label))[1];
+const quantity = () => { const r = Math.random(); return r < 0.7 ? 1 : r < 0.92 ? 2 : 3; };
 
-const headers = { "X-Environment-Key": KEY, "Content-Type": "application/json" };
-const rates = { control: Number(args["control-rate"]) };
-const variantRate = Number(args["variant-rate"]);
+const tally = {};
 
-async function variantFor(identifier) {
-  const res = await fetch(`${API}/identities/?identifier=${encodeURIComponent(identifier)}`, { headers });
-  if (!res.ok) throw new Error(`identities ${res.status}`);
-  const { flags } = await res.json();
-  return flags.find((f) => f.feature.name === args.feature);
+async function shopper() {
+  const res = await fetch(`${a.url}/`);
+  const cookie = res.headers.get("set-cookie")?.split(";")[0];
+  const html = await res.text();
+  const label = /data-testid="cta">([^<]*)</.exec(html)?.[1] ?? "?";
+  const t = (tally[label] ??= { visits: 0, orders: 0 });
+  t.visits++;
+  if (Math.random() < rate(label)) {
+    await fetch(`${a.url}/checkout`, { method: "POST", headers: { cookie, "Content-Type": "application/x-www-form-urlencoded" }, body: `qty=${quantity()}` });
+    t.orders++;
+  }
 }
 
-async function main() {
-  // Map served values back to variant keys via the environment's flag definition.
-  const flagsRes = await fetch(`${API}/flags/`, { headers });
-  const control = (await flagsRes.json()).find((f) => f.feature.name === args.feature);
-  if (!control) throw new Error(`feature ${args.feature} not found`);
-  const controlValue = String(control.feature_state_value);
-
-  const n = Number(args.users);
-  const offset = Number(args.offset);
-  const counts = {};
-  const events = [];
-  let next = 0;
-
-  async function worker() {
-    while (next < n) {
-      const i = offset + next++;
-      const identifier = `shopper-${i}`;
-      const flag = await variantFor(identifier);
-      // Flagsmith tells us the variant key directly ("control" or the option key).
-      const key = flag.variant ?? (String(flag.feature_state_value) === controlValue ? "control" : "unknown");
-      counts[key] = (counts[key] ?? 0) + 1;
-      const ts = Date.now();
-      events.push({ event: "$flag_exposure", feature_name: args.feature, identifier, timestamp: ts, value: key });
-      const p = key === "control" ? rates.control : variantRate;
-      if (Math.random() < p) {
-        const orderValue = Math.round((40 + Math.random() * 60) * 100) / 100;
-        events.push({ event: "checkout_completed", identifier, timestamp: ts + 1500 });
-        events.push({ event: "order_value", identifier, timestamp: ts + 1600, value: orderValue });
-      }
-    }
-  }
-  await Promise.all(Array.from({ length: Number(args.concurrency) }, worker));
-
-  let accepted = 0;
-  for (let i = 0; i < events.length; i += 500) {
-    const res = await fetch(`${API}/events`, { method: "POST", headers, body: JSON.stringify({ events: events.slice(i, i + 500) }) });
-    const body = await res.json();
-    accepted += body.accepted ?? 0;
-    if (body.rejected?.length) console.error("rejected", JSON.stringify(body.rejected.slice(0, 3)));
-  }
-  console.log(JSON.stringify({ shoppers: n, assignment: counts, events: events.length, accepted }));
+async function burst(n) {
+  const workers = Array.from({ length: 8 }, async () => { while (n-- > 0) await shopper().catch((e) => console.error(e.message)); });
+  await Promise.all(workers);
 }
 
-main().catch((e) => { console.error(e); process.exit(1); });
+if (Number(a.shoppers) > 0) {
+  await burst(Number(a.shoppers));
+  console.log(JSON.stringify(tally));
+} else {
+  const perMinute = Number(a["per-minute"]);
+  const end = Date.now() + Number(a.hours) * 3600_000;
+  let last = Date.now();
+  while (Date.now() < end) {
+    // Poisson arrivals at the requested rate.
+    await new Promise((r) => setTimeout(r, -Math.log(1 - Math.random()) * (60_000 / perMinute)));
+    await shopper().catch((e) => console.error(new Date().toISOString(), e.message));
+    if (Date.now() - last > 10 * 60_000) { console.log(new Date().toISOString(), JSON.stringify(tally)); last = Date.now(); }
+  }
+}

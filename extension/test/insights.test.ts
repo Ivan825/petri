@@ -73,3 +73,11 @@ test("decision rule: ship, keep running, guardrail, SRM, phantom", () => {
   assert.equal(recommend(s(results(0.97)), 0.4, ["Free shipping"]).verdict, "investigate");
   assert.equal(recommend(s(results(0.02)), 0.4, []).verdict, "keep_control");
 });
+
+test("self-hosted SDK without eventsApiUrl sends events to Flagsmith Cloud", () => {
+  const src = "const fs = new Flagsmith({ environmentKey: k, apiUrl: 'http://localhost:8000/api/v1/', enableEvents: true });\nawait fs.getExperimentFlag('checkout_cta', id); await fs.close();";
+  assert.ok(codes(src, snap({ selfHosted: true })).includes(CODES.eventsToCloud));
+  assert.ok(!codes(src, snap({ selfHosted: false })).includes(CODES.eventsToCloud));
+  const fixed = src.replace("enableEvents: true", "enableEvents: true, eventProcessorConfig: { eventsApiUrl: 'http://localhost:8000/api/' }");
+  assert.ok(!codes(fixed, snap({ selfHosted: true })).includes(CODES.eventsToCloud));
+});

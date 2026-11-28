@@ -108,6 +108,7 @@ export class Store implements vscode.Disposable {
         results,
         warehouseEnabled: warehouse === undefined ? null : !!warehouse,
         trackedEvents: this.snapshot.trackedEvents,
+        selfHosted: !/(^|\.)flagsmith\.com$/.test(new URL(this.client.apiUrl).hostname),
       };
       if (!this.snapshot.trackedEvents.size) await this.scanWorkspaceEvents();
       this.lastError = null;

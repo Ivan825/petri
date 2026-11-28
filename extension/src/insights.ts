@@ -12,6 +12,7 @@ export interface Snapshot {
   results: Map<number, ResultsPayload | null>;   // by experiment id
   warehouseEnabled: boolean | null;
   trackedEvents: Set<string>;                    // every trackEvent name in the workspace
+  selfHosted?: boolean;                          // connected API isn't Flagsmith Cloud
 }
 
 export type Severity = "error" | "warning" | "info" | "hint";
@@ -27,17 +28,18 @@ export interface Finding {
 }
 
 export const CODES = {
-  unknownFlag: "LENS001",
-  eventMismatch: "LENS002",
-  metricNeverTracked: "LENS003",
-  variantWithoutKey: "LENS004",
-  readBypassesExposure: "LENS005",
-  missingIdentity: "LENS006",
-  eventsDisabled: "LENS007",
-  noFlush: "LENS008",
-  phantomVariant: "LENS009",
-  decidedFlag: "LENS010",
-  noWarehouse: "LENS011",
+  unknownFlag: "PETRI001",
+  eventMismatch: "PETRI002",
+  metricNeverTracked: "PETRI003",
+  variantWithoutKey: "PETRI004",
+  readBypassesExposure: "PETRI005",
+  missingIdentity: "PETRI006",
+  eventsDisabled: "PETRI007",
+  noFlush: "PETRI008",
+  phantomVariant: "PETRI009",
+  decidedFlag: "PETRI010",
+  noWarehouse: "PETRI011",
+  eventsToCloud: "PETRI012",
 } as const;
 
 export function activeExperimentFor(snap: Snapshot, featureName: string): Experiment | undefined {
@@ -149,6 +151,10 @@ export function analyse(refs: Ref[], facts: FileFacts, snap: Snapshot): Finding[
   if (needsEvents && facts.initLine !== null && !facts.initHasEnableEvents) {
     out.push({ code: CODES.eventsDisabled, severity: "error", line: facts.initLine, start: 0, end: 200,
       message: "This SDK is initialised without enableEvents: true, so exposures and trackEvent calls are silently dropped." });
+  }
+  if (needsEvents && snap.selfHosted && facts.initLine !== null && facts.initHasEnableEvents && !facts.initHasEventsApiUrl) {
+    out.push({ code: CODES.eventsToCloud, severity: "error", line: facts.initLine, start: 0, end: 200,
+      message: "You're on self-hosted Flagsmith, but eventProcessorConfig.eventsApiUrl isn't set, so the SDK sends exposures and events to Flagsmith Cloud (events.api.flagsmith.com). Your experiments will never see them. Set eventsApiUrl to your Flagsmith's /api/ URL." });
   }
   if (needsEvents && facts.isServerSide && facts.initLine !== null && !facts.hasFlush) {
     out.push({ code: CODES.noFlush, severity: "warning", line: facts.initLine, start: 0, end: 200,

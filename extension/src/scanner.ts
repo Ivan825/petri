@@ -74,6 +74,7 @@ export interface FileFacts {
   initLine: number | null;       // flagsmith.init({ or new Flagsmith({
   initHasEnableEvents: boolean;
   initHasLocalEvaluation: boolean;
+  initHasEventsApiUrl: boolean;     // eventProcessorConfig.eventsApiUrl set
   hasIdentify: boolean;
   hasFlush: boolean;
   isServerSide: boolean;          // new Flagsmith( (Node) vs flagsmith.init( (browser)
@@ -91,6 +92,7 @@ export function fileFacts(text: string): FileFacts {
     initLine: init ? position(lineStarts, init.index).line : null,
     initHasEnableEvents: /enableEvents\s*:\s*true|enable_events\s*=\s*True/.test(initBody),
     initHasLocalEvaluation: /enableLocalEvaluation\s*:\s*true/.test(initBody),
+    initHasEventsApiUrl: /eventsApiUrl|events_api_url/.test(initBody),
     hasIdentify: /\.identify\s*\(|getIdentityFlags|get_identity_flags/.test(text),
     hasFlush: /\.(flushEvents|close|flush)\s*\(/.test(text),
     isServerSide: /\bnew\s+Flagsmith\b/.test(text),
