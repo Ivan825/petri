@@ -8,6 +8,11 @@ follow [Semantic Versioning](https://semver.org/).
 
 ### Added
 
+- **PETRI017–020**: a per-user variant in a cached/static response; a browser
+  event lost to navigation (no `flush()`); Python `max_buffer_items=1`; an
+  experiment flag read from an SDK that sends no experiment events. All offline.
+- **After completion**: Watch alerts if users are still enrolled in a losing
+  arm after an experiment was completed.
 - **PETRI016**: the installed Flagsmith SDK predates the experiment API
   (`@flagsmith/nodejs` < 9.1.0, `@flagsmith/flagsmith` < 12.1.0, or a legacy
   package), so nothing is recorded. Offline; points at `package.json`.

@@ -1,4 +1,4 @@
-// One-line summaries of the 16 diagnostics, for terse outputs (MCP, --format brief).
+// One-line summaries of the 20 diagnostics, for terse outputs (MCP, --format brief).
 export const RULES: Record<string, string> = {
   PETRI001: "A flag read uses a name that doesn't exist in the project, so it always returns the SDK default.",
   PETRI002: "trackEvent sends a name that no metric listens for (often a case mismatch), so it is never counted.",
@@ -16,4 +16,8 @@ export const RULES: Record<string, string> = {
   PETRI014: "A conversion is tracked under a different identity than the exposure (user.email vs user.id), so it is never joined to an arm.",
   PETRI015: "A new random identity on every call (randomUUID(), Math.random()…): each visit is a new user, enrolment repeats and conversions don't join.",
   PETRI016: "The installed Flagsmith SDK predates the experiment API (@flagsmith/nodejs < 9.1, @flagsmith/flagsmith < 12.1, or a legacy package): nothing is recorded.",
+  PETRI017: "An experiment flag read in a cached or statically generated response: many users get one cached variant, so the arms are mislabelled.",
+  PETRI018: "A browser trackEvent right before navigating away, without `await flagsmith.flush()`: the batched event is lost with the page.",
+  PETRI019: "Python `max_buffer_items=1`: events tracked back to back (exposure, then conversion) can be dropped.",
+  PETRI020: "An experiment flag read from an SDK that sends no experiment events (.NET, Ruby, PHP, Rust, iOS, Elixir): those users are never counted.",
 };

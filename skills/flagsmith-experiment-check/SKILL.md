@@ -1,6 +1,6 @@
 ---
 name: flagsmith-experiment-check
-description: Make a Flagsmith experiment trustworthy, then finish it. Checks the code that feeds the experiment for the bugs that make it collect nothing or skew its split (16 rules: events sent to Flagsmith Cloud from a self-hosted SDK, case-mismatched event names, reads that skip the exposure, missing identities, keyless variants, phantom arms…), reads every experiment with one fixed decision rule (chance to win, guardrails, sample-ratio check, expected loss), and on approval completes the winner, verifies what the SDK now serves, and removes the losing code. Use when asked whether an experiment is measuring correctly, "why does my experiment show no data", "is it safe to ship the winner", "finish / roll out the experiment", or to clean up after one.
+description: Make a Flagsmith experiment trustworthy, then finish it. Checks the code that feeds the experiment for the bugs that make it collect nothing or skew its split (20 rules: events sent to Flagsmith Cloud from a self-hosted SDK, case-mismatched event names, reads that skip the exposure, missing identities, keyless variants, phantom arms…), reads every experiment with one fixed decision rule (chance to win, guardrails, sample-ratio check, expected loss), and on approval completes the winner, verifies what the SDK now serves, and removes the losing code. Use when asked whether an experiment is measuring correctly, "why does my experiment show no data", "is it safe to ship the winner", "finish / roll out the experiment", or to clean up after one.
 license: MIT
 compatibility: Flagsmith CLI v2+ (`flagsmith`), Node.js 20+ (runs `npx petri-check`), git. Flagsmith Cloud or self-hosted with Experimentation. Read-only until an approval gate.
 metadata:
@@ -29,7 +29,7 @@ One line: environment name, key, project, API. If it fails or the environment is
 ```bash
 npx -y petri-check@latest . --format brief --fail-on never
 ```
-With credentials (`flagsmith.env`, `FLAGSMITH_API_KEY_<host>`, or `FLAGSMITH_API_KEY` + `flagsmith.json`) all 16 rules run against the live flags, metrics and results; without, only the code-only rules (`… offline …` in the last line). Each line is `file:line SEVERITY CODE what's wrong`.
+With credentials (`flagsmith.env`, `FLAGSMITH_API_KEY_<host>`, or `FLAGSMITH_API_KEY` + `flagsmith.json`) all 20 rules run against the live flags, metrics and results; without, only the code-only rules (`… offline …` in the last line). Each line is `file:line SEVERITY CODE what's wrong`.
 
 - **E** (error) means the experiment's numbers are wrong or empty. Nothing that follows is trustworthy until it is fixed.
 - Fix code findings in the code, minimal diff, and show the diff. The common ones:

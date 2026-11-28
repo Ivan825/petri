@@ -18,7 +18,7 @@ npx petri-check .
 
 A file counts as self-hosted when you pass `--self-hosted`, when `flagsmith.json` points at a non-Cloud URL, or when the SDK is created with a literal non-Cloud `apiUrl`.
 
-**Connected** (a key and an environment): it loads the live flags, experiments, metrics and results, and runs all sixteen rules, exactly as the editor does. The key comes from `FLAGSMITH_API_KEY`, `FLAGSMITH_API_KEY_<host>` or a `flagsmith.env` in the checked folder; the environment from `--environment` or `flagsmith.json`. See [Configuration](configuration.md).
+**Connected** (a key and an environment): it loads the live flags, experiments, metrics and results, and runs all twenty rules, exactly as the editor does. The key comes from `FLAGSMITH_API_KEY`, `FLAGSMITH_API_KEY_<host>` or a `flagsmith.env` in the checked folder; the environment from `--environment` or `flagsmith.json`. See [Configuration](configuration.md).
 
 ```sh
 FLAGSMITH_API_KEY=<org key> npx petri-check . --api-url https://flags.example.com/api/v1/ --environment <env key>
@@ -73,7 +73,7 @@ jobs:
         with:
           path: .
           self_hosted: "true"                               # offline: the code talks to self-hosted Flagsmith
-          # environment: ${{ vars.FLAGSMITH_ENVIRONMENT }}   # optional: all 16 rules against live data
+          # environment: ${{ vars.FLAGSMITH_ENVIRONMENT }}   # optional: all 20 rules against live data
           # api_url: https://flags.example.com/api/v1/
         # env:
         #   FLAGSMITH_API_KEY: ${{ secrets.FLAGSMITH_API_KEY }}

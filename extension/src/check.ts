@@ -6,16 +6,16 @@ import { join, relative, resolve, extname, dirname } from "node:path";
 import { FlagsmithClient, normaliseApiUrl, type Experiment, type ResultsPayload } from "./api.ts";
 import { scan, fileFacts } from "./scanner.ts";
 import { parseEnvFile } from "./envfile.ts";
-import { analyse, summarise, recommend, phantomVariants, srmCheck, requiredPerArm, type Finding, type Snapshot } from "./insights.ts";
+import { analyse, summarise, recommend, phantomVariants, srmCheck, requiredPerArm, noEventSdk, type Finding, type Snapshot } from "./insights.ts";
 import { codeDrift, definitionDrift, lockEntry, lockEventChecks, newLock, stopProgress, TREATMENT_CODE, type TreatmentLock } from "./treatment.ts";
-import { watch, blame, armsAndSplit, type CommitRef, type WatchAlert } from "./watch.ts";
+import { watch, blame, armsAndSplit, afterCompletion, type CommitRef, type WatchAlert } from "./watch.ts";
 import { healthChecks, sequentialTest, type HealthCheck, type SequentialResult } from "./health.ts";
 import { sdkFindings } from "./sdk.ts";
 import { execFileSync } from "node:child_process";
 
 const EXTENSIONS = new Set([".js", ".jsx", ".ts", ".tsx", ".mjs", ".cjs", ".py", ".go", ".rb", ".java", ".kt", ".swift", ".dart", ".php", ".cs", ".rs", ".vue", ".svelte"]);
 const SKIP_DIRS = new Set(["node_modules", "dist", "build", "out", ".git", "vendor", "coverage", ".next", "__pycache__", "venv", ".venv"]);
-export const OFFLINE_CODES = new Set(["PETRI007", "PETRI008", "PETRI012", "PETRI013", "PETRI014", "PETRI015", "PETRI016"]);
+export const OFFLINE_CODES = new Set(["PETRI007", "PETRI008", "PETRI012", "PETRI013", "PETRI014", "PETRI015", "PETRI016", "PETRI017", "PETRI018", "PETRI019", "PETRI020"]);
 export const LOCK_FILE = "petri.lock.json";
 
 export function readLock(root: string): TreatmentLock | null {
@@ -161,7 +161,7 @@ export async function runCheck(o: CheckOptions): Promise<CheckReport> {
     // Offline, a file counts as self-hosted if told so, if flagsmith.json says so,
     // or if the SDK is initialised with a literal API URL that isn't Flagsmith Cloud.
     const selfHosted = online ? snapshot.selfHosted : Boolean(o.selfHosted || (c.binding.apiUrl && !isCloud(c.binding.apiUrl)) || (facts.initApiUrl && /^https?:\/\//.test(facts.initApiUrl) && !isCloud(facts.initApiUrl)));
-    for (const finding of analyse(refs, facts, { ...snapshot, selfHosted })) {
+    for (const finding of [...analyse(refs, facts, { ...snapshot, selfHosted }), ...noEventSdk(f.path, refs, snapshot)]) {
       if (!online && !OFFLINE_CODES.has(finding.code)) continue;
       findings.push({ ...finding, file: relative(process.cwd(), f.path) });
     }
@@ -240,7 +240,12 @@ export async function experimentStatus(o: CheckOptions): Promise<ExperimentStatu
       verdict: e.status === "completed" ? "completed" : rec.verdict, variantKey: rec.variantKey,
       variantId: feature?.multivariate_options.find((m) => m.key === rec.variantKey)?.id ?? null, reasons: rec.reasons, srm, health: [], sequential: [],
       alerts: (() => {
-        if (!results || !feature || e.status === "completed") return [];
+        if (!results || !feature) return [];
+        if (e.status === "completed") {
+          if (!e.ended_at) return [];
+          const kept = e.rollout_decision === "variant" ? feature.multivariate_options.find((o) => o.id === e.rollout_variant)?.key ?? null : e.rollout_decision === "control" ? "control" : null;
+          return afterCompletion(results, e.ended_at, kept, armsAndSplit(e, feature).arms, snap.asOf?.get(e.id) ?? null);
+        }
         const { arms, split } = armsAndSplit(e, feature);
         const names = Object.fromEntries(snap.metrics.map((m) => [m.id, m.name]));
         const relevant = files.filter((f) => scan(f.text).some((r) => r.name === feature.name || r.kind === "event") || fileFacts(f.text).initLine !== null).map((f) => f.path);

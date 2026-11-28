@@ -65,3 +65,15 @@ test("blame: the last commit touching the experiment's files before the break", 
   ];
   assert.equal(blame(alert, commits, ["server.mjs"])?.sha, "bbb2222");
 });
+
+test("after completion: users still enrolled in a losing arm are flagged; a clean switch isn't", async () => {
+  const { afterCompletion } = await import("../src/watch.ts");
+  const ended = hour(5);
+  const dirty = payload(10, (i, a, v) => (i >= 6 ? (a === "free_shipping" ? 300 : a === "control" ? 12 : 0) : v)).p;
+  const asOf = new Date(Date.UTC(2026, 10, 28, 16, 5)).toISOString();
+  const alerts = afterCompletion(dirty, ended, "free_shipping", ARMS, asOf);
+  assert.deepEqual(alerts.map((a) => a.arm), ["control"]);
+  assert.match(alerts[0].message, /still enrolled in control/);
+  const clean = payload(10, (i, a, v) => (i >= 6 ? (a === "free_shipping" ? 300 : 0) : v)).p;
+  assert.deepEqual(afterCompletion(clean, ended, "free_shipping", ARMS, asOf), []);
+});

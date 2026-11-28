@@ -3,7 +3,7 @@
 
 import * as vscode from "vscode";
 import { featureOf, variantLabel, type Experiment, type Feature } from "./api";
-import { activeExperimentFor, analyse, describeDecision, fmtLift, pct, phantomVariants, recommend, srmCheck, summarise, type Finding } from "./insights";
+import { activeExperimentFor, analyse, noEventSdk, describeDecision, fmtLift, pct, phantomVariants, recommend, srmCheck, summarise, type Finding } from "./insights";
 import { codeDrift, decisionAnchors, describeEvidence, stopProgress } from "./treatment";
 import { recentRate } from "./check";
 import { healthSummary } from "./health";
@@ -285,7 +285,8 @@ export class Diagnostics implements vscode.Disposable {
       return;
     }
     const text = doc.getText();
-    const findings = analyse(scan(text), fileFacts(text), this.store.snapshot);
+    const refs = scan(text);
+    const findings = [...analyse(refs, fileFacts(text), this.store.snapshot), ...noEventSdk(doc.uri.path, refs, this.store.snapshot)];
     if (this.store.lock) {
       const running = new Set(this.store.snapshot.experiments.filter((e) => e.status === "running" || e.status === "paused").map((e) => e.id));
       findings.push(...codeDrift(this.store.lock, vscode.workspace.asRelativePath(doc.uri, false), text, running));

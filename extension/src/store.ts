@@ -4,7 +4,7 @@ import type { Snapshot } from "./insights";
 import { scan } from "./scanner";
 import { parseEnvFile } from "./envfile";
 import { definitionDrift, lockEntry, newLock, type Decision, type TreatmentLock } from "./treatment";
-import { watch, blame, armsAndSplit, type WatchAlert } from "./watch";
+import { watch, blame, armsAndSplit, afterCompletion, type WatchAlert } from "./watch";
 import { recentCommits } from "./check";
 import { healthChecks, type HealthCheck } from "./health";
 import { phantomVariants, srmCheck } from "./insights";
@@ -201,6 +201,15 @@ export class Store implements vscode.Disposable {
     const relevant = files.filter((f) => scan(f.text).length).map((f) => f.path);
     this.watchAlerts = new Map();
     this.health = new Map();
+    // Completed experiments: is anyone still being put into a losing arm?
+    for (const e of this.snapshot.experiments.filter((x) => x.status === "completed" && x.ended_at)) {
+      const results = this.snapshot.results.get(e.id);
+      const feature = this.snapshot.features.find((f) => f.id === (typeof e.feature === "number" ? e.feature : e.feature.id));
+      if (!results || !feature) continue;
+      const kept = e.rollout_decision === "variant" ? feature.multivariate_options.find((o) => o.id === e.rollout_variant)?.key ?? null : e.rollout_decision === "control" ? "control" : null;
+      const alerts = afterCompletion(results, e.ended_at!, kept, armsAndSplit(e, feature).arms, this.computations.get(e.id)?.as_of ?? null);
+      if (alerts.length) this.watchAlerts.set(e.id, alerts);
+    }
     for (const e of this.snapshot.experiments.filter((x) => x.status === "running" || x.status === "paused")) {
       const results = this.snapshot.results.get(e.id);
       const feature = this.snapshot.features.find((f) => f.id === (typeof e.feature === "number" ? e.feature : e.feature.id));

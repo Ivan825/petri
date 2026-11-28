@@ -45,6 +45,10 @@ export const CODES = {
   identityMismatch: "PETRI014",
   freshIdentity: "PETRI015",
   sdkTooOld: "PETRI016",
+  cachedPage: "PETRI017",
+  lostOnNavigate: "PETRI018",
+  pythonBuffer: "PETRI019",
+  noEventSdk: "PETRI020",
 } as const;
 
 export function activeExperimentFor(snap: Snapshot, featureName: string): Experiment | undefined {
@@ -170,6 +174,32 @@ export function analyse(refs: Ref[], facts: FileFacts, snap: Snapshot): Finding[
     const exp = enrolled.find((r) => !RANDOM_ID.test(r.identity!) && differ(r.identity!, ev.identity!));
     if (exp) out.push({ code: CODES.identityMismatch, severity: "warning", line: ev.line, start: ev.start, end: ev.end,
       message: `"${ev.name}" is tracked under ${ev.identity}, but "${exp.name}" enrolls users under ${exp.identity} (line ${exp.line + 1}). Flagsmith joins conversions to exposures per identity, so these conversions are never attributed to an arm. Use the same identity for both.` });
+  }
+
+  // PETRI017: the variant is chosen per user, but the page is cached or statically generated, so many users get one cached variant.
+  const CACHED = /Cache-Control[^\n]{0,80}(public|s-maxage)|cacheControl\s*\(\s*["'`][^"'`]*(public|s-maxage)|export\s+const\s+revalidate\s*=\s*[1-9]|export\s+const\s+dynamic\s*=\s*["'`]force-static|export\s+(async\s+)?function\s+getStaticProps|generateStaticParams\s*\(/;
+  const cache = CACHED.exec(textOf(facts));
+  if (cache) for (const r of refs.filter((x) => x.kind === "experiment" || x.kind === "read")) {
+    if (!snap.features.length || activeExperimentFor(snap, r.name) || r.kind === "experiment") {
+      out.push({ code: CODES.cachedPage, severity: "warning", line: r.line, start: r.start, end: r.end,
+        message: `"${r.name}" picks a variant per user, but this response is cached or statically generated (${cache[0].slice(0, 40)}…). Many users then get one cached variant while exposures are recorded for the arm each was assigned, so the arms are mislabelled. Read the flag where the response isn't shared (no public caching, render per request), or on the client.` });
+      break;
+    }
+  }
+  // PETRI018: the browser SDK batches events; navigating right after trackEvent loses the batch.
+  if (!facts.isServerSide) for (const r of refs.filter((x) => x.kind === "event")) {
+    const after = textOf(facts).split("\n").slice(r.line, r.line + 6).join("\n");
+    if (/(window\.)?location(\.href)?\s*=|location\.(assign|replace)\s*\(|router\.(push|replace)\s*\(|\.submit\s*\(\s*\)|window\.open\s*\(/.test(after) && !/await\s+[\w.]*flush\s*\(/.test(after)) {
+      out.push({ code: CODES.lostOnNavigate, severity: "warning", line: r.line, start: r.start, end: r.end,
+        message: `"${r.name}" is tracked right before the page navigates away. The browser SDK sends events in batches, so this one is usually lost with the page. Call \`await flagsmith.flush()\` before navigating.` });
+    }
+  }
+  // PETRI019: Python max_buffer_items=1 drops events tracked back to back.
+  const buf = /max_buffer_items\s*=\s*1\b/.exec(textOf(facts));
+  if (buf) {
+    const line = textOf(facts).slice(0, buf.index).split("\n").length - 1;
+    out.push({ code: CODES.pythonBuffer, severity: "warning", line, start: 0, end: 200,
+      message: "max_buffer_items=1 makes the Python SDK drop events tracked back to back (an exposure followed by a conversion, for example). Leave the default and call flagsmith.close() before the process exits." });
   }
 
   const needsEvents = refs.some((r) => r.kind === "experiment" || r.kind === "event" || r.kind === "exposure");
@@ -455,4 +485,20 @@ function usersToDecide(primary: MetricSummary, best: ArmSummary, winProb: number
   const more = Math.ceil(perArm * ((1.644854 / z) ** 2 - 1));
   if (!(more > 0) || !Number.isFinite(more)) return [];
   return [`If the current ${fmtLift(inf.lift)} lift holds, about ${more.toLocaleString("en-IN")} more users per arm would decide it (${(perArm + more).toLocaleString("en-IN")} in all). A smaller true effect needs more.`];
+}
+
+const textOf = (facts: FileFacts) => facts.text ?? "";
+
+/** Languages whose Flagsmith SDK sends no experiment events (Flagsmith docs: only JS, React, Python, Java, Node, Go and Flutter do). */
+const NO_EVENT_SDK: Record<string, string> = { ".cs": ".NET", ".rb": "Ruby", ".php": "PHP", ".rs": "Rust", ".swift": "iOS", ".ex": "Elixir", ".exs": "Elixir" };
+
+/** PETRI020: an experiment flag read from a language whose SDK can't record the exposure. */
+export function noEventSdk(path: string, refs: Ref[], snap: Snapshot): Finding[] {
+  const ext = /\.[a-z]+$/i.exec(path)?.[0]?.toLowerCase() ?? "";
+  const lang = NO_EVENT_SDK[ext];
+  if (!lang) return [];
+  return refs.filter((r) => r.kind !== "event" && (r.kind === "experiment" || (snap.features.length && activeExperimentFor(snap, r.name)?.status === "running"))).slice(0, 1).map((r) => ({
+    code: CODES.noEventSdk, severity: "error" as const, line: r.line, start: r.start, end: r.end,
+    message: `"${r.name}" is in an experiment, but Flagsmith's ${lang} SDK doesn't send experiment events (only the JS, React, Python, Java, Node, Go and Flutter SDKs do), so users served here are never counted. Read this flag from a supported SDK, or send the exposure from one.`,
+  }));
 }

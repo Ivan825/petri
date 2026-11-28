@@ -86,6 +86,7 @@ export interface FileFacts {
   hasFlush: boolean;
   isServerSide: boolean;          // new Flagsmith( (Node) vs flagsmith.init( (browser)
   initApiUrl: string | null;      // the literal apiUrl / api / api_url passed to the SDK, if any
+  text?: string;                  // the file itself, for rules that look at the surrounding code
 }
 
 export function fileFacts(text: string): FileFacts {
@@ -105,6 +106,7 @@ export function fileFacts(text: string): FileFacts {
     hasFlush: /\.(flushEvents|close|flush)\s*\(/.test(text),
     isServerSide: /\bnew\s+Flagsmith\b/.test(text),
     initApiUrl: /\b(?:apiUrl|api|api_url)\s*[:=]\s*(["'`])([^"'`\n]+)\1/.exec(initBody)?.[2] ?? null,
+    text,
   };
 }
 

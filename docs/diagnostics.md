@@ -22,6 +22,10 @@ Findings appear in the Problems panel with the source `Petri` and a code. Where 
 | [PETRI014](#petri014-conversion-tracked-under-a-different-identity) | warning | The conversion is tracked under a different identity than the exposure | Use the same id |
 | [PETRI015](#petri015-a-new-random-identity-on-every-call) | error | The flag is read with a new random id each call | Use a stable id |
 | [PETRI016](#petri016-flagsmith-sdk-too-old-for-experiments) | error | The installed Flagsmith SDK has no experiment API | Upgrade |
+| [PETRI017](#petri017-variant-in-a-cached-or-static-response) | warning | A per-user variant in a cached or statically generated response | Render per request |
+| [PETRI018](#petri018-event-lost-when-the-page-navigates) | warning | A browser event tracked right before navigating away | `await flagsmith.flush()` |
+| [PETRI019](#petri019-python-max_buffer_items1) | warning | Python `max_buffer_items=1` drops back-to-back events | Leave the default |
+| [PETRI020](#petri020-an-sdk-that-sends-no-experiment-events) | error | An experiment flag read from an SDK with no experiment events | Read it from a supported SDK |
 
 Methods recognised: `getExperimentFlag`, `useExperiment`, `getValue`, `getFeatureValue`, `hasFeature`, `isFeatureEnabled`, `trackEvent` and their snake_case and PascalCase forms, across JavaScript, TypeScript, Python, Go, Ruby, Java, Kotlin, Swift, Dart, PHP, C#, Rust, Vue and Svelte files (`petri.include`).
 
@@ -159,6 +163,22 @@ The code calls `getExperimentFlag` / `trackEvent`, but the SDK in `package.json`
 - the legacy `flagsmith` and `flagsmith-nodejs` packages never had it.
 
 Petri prefers the version actually installed in `node_modules`, and otherwise uses the lowest version the range allows. The finding points at the dependency's line in `package.json`. It runs offline.
+
+### PETRI017: variant in a cached or static response
+
+The variant is chosen per user, but the response is shared: `Cache-Control: public`/`s-maxage`, Next.js `revalidate`, `force-static`, `getStaticProps` or `generateStaticParams`. Many users then see one cached variant while each is recorded in the arm they were assigned, so the arms are mislabelled. Read the flag where the response isn't shared, or on the client.
+
+### PETRI018: event lost when the page navigates
+
+The browser SDK sends events in batches. A `trackEvent` immediately followed by `location.href = …`, `router.push(…)`, `form.submit()` or `window.open(…)` usually leaves with the page. Call `await flagsmith.flush()` first; the `@flagsmith/flagsmith` SDK exposes it.
+
+### PETRI019: Python `max_buffer_items=1`
+
+A published Flagsmith docs prompt recommends it for short scripts. Measured by another Toggle Wars team ([agent-ab](https://github.com/aniketrakwal/agent-ab)), events tracked back to back (an exposure, then a conversion) can be dropped: every one of 197 programs that set it lost events. Leave the default buffer and call `flagsmith.close()` before exit.
+
+### PETRI020: an SDK that sends no experiment events
+
+Per [Flagsmith's docs](https://docs.flagsmith.com/experimentation/run-an-experiment), only the JS, React, Python, Java, Node, Go and Flutter SDKs send experiment events. An experiment flag read from .NET, Ruby, PHP, Rust, iOS or Elixir records no exposure, so those users are never counted.
 
 ## Proposing a rule
 

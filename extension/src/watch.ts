@@ -9,7 +9,7 @@ import type { Experiment, Feature, ResultsPayload } from "./api.ts";
 import { chiSquareSurvival } from "./insights.ts";
 
 export interface WatchAlert {
-  kind: "enrolment_stopped" | "arm_enrolment_stopped" | "arm_conversions_stopped" | "split_drift";
+  kind: "enrolment_stopped" | "arm_enrolment_stopped" | "arm_conversions_stopped" | "split_drift" | "loser_still_served";
   arm: string | null;
   since: string;          // ISO hour the break began
   message: string;
@@ -142,4 +142,24 @@ export function armsAndSplit(e: Experiment, feature: Feature): { arms: string[];
   for (const v of vals) { const k = feature.multivariate_options.find((o) => o.id === v.multivariate_feature_option)?.key; if (k) split[k] = v.percentage_allocation; }
   if (vals.length) split.control = 100 - Object.values(split).reduce((s, x) => s + x, 0); else for (const a of arms) split[a] = 1;
   return { arms, split };
+}
+
+/**
+ * After completion everyone should get the decided value. If complete hours
+ * after the end still show new users enrolled in a losing arm, something
+ * still serves the experiment: a cached SDK, local evaluation with a stale
+ * environment, or a second environment. `kept` is the arm that won (the
+ * winning key, or "control"); null when the flag was turned off.
+ */
+export function afterCompletion(results: ResultsPayload, endedAt: string, kept: string | null, arms: string[], asOf: string | null): WatchAlert[] {
+  const end = new Date(endedAt).getTime();
+  const after = completed(hours(results.exposures_timeseries?.points, "new_identities"), asOf).filter((h) => new Date(h.at).getTime() >= end + 3_600_000);
+  if (!after.length) return [];
+  const out: WatchAlert[] = [];
+  for (const arm of arms.filter((a) => a !== kept)) {
+    const n = after.reduce((s, h) => s + (h.values[arm] ?? 0), 0);
+    if (n > 0) out.push({ kind: "loser_still_served", arm, since: after.find((h) => (h.values[arm] ?? 0) > 0)!.at,
+      message: `The experiment was completed${kept ? ` keeping ${kept}` : ""}, but ${n} new user${n === 1 ? " was" : "s were"} still enrolled in ${arm} afterwards (from ${fmtHour(after.find((h) => (h.values[arm] ?? 0) > 0)!.at)}). Something still serves the experiment: a cached or locally evaluated SDK, or another environment.` });
+  }
+  return out;
 }

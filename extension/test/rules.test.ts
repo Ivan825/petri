@@ -117,3 +117,26 @@ test("PETRI014/015: identity mismatch and fresh random identities, without false
   assert.deepEqual(codes(`async function label(shopperId) { return fs.getExperimentFlag("cta", shopperId); }\nfs.trackEvent("checkout_completed", { identifier: id });`), []);
   assert.deepEqual(codes(`flagsmith.trackEvent("checkout_completed");`), []);
 });
+
+test("PETRI017–020: cached pages, lost-on-navigate, Python buffer, SDKs without events", async () => {
+  const { noEventSdk } = await import("../src/insights.ts");
+  const empty = { features: [], states: new Map(), experiments: [], metrics: [], results: new Map(), warehouseEnabled: null, trackedEvents: new Set() } as unknown as Snapshot;
+  const only = (src: string, code: string) => analyse(scan(src), fileFacts(src), empty).filter((f) => f.code === code).length;
+  // 017: per-user variant in a shared, cached response.
+  assert.equal(only(`res.setHeader("Cache-Control", "public, max-age=600");\nconst f = await fs.getExperimentFlag("cta", id);`, "PETRI017"), 1);
+  assert.equal(only(`export const revalidate = 60;\nconst f = await fs.getExperimentFlag("cta", id);`, "PETRI017"), 1);
+  assert.equal(only(`res.setHeader("Cache-Control", "private, no-store");\nconst f = await fs.getExperimentFlag("cta", id);`, "PETRI017"), 0);
+  // 018: browser event right before navigation, unless flushed.
+  const nav = `flagsmith.init({ environmentID: k, enableEvents: true });\nbutton.onclick = () => {\n  flagsmith.trackEvent("checkout_completed");\n  window.location.href = "/thanks";\n};`;
+  assert.equal(only(nav, "PETRI018"), 1);
+  assert.equal(only(nav.replace('  window.location', '  await flagsmith.flush();\n  window.location'), "PETRI018"), 0);
+  assert.equal(only(`const fs = new Flagsmith({ environmentKey: k, enableEvents: true });\nfs.trackEvent("x", { identifier: id });\nres.redirect("/thanks");`, "PETRI018"), 0);
+  // 019: Python buffer of one.
+  assert.equal(only(`config = EventProcessorConfig(max_buffer_items=1)`, "PETRI019"), 1);
+  assert.equal(only(`config = EventProcessorConfig(max_buffer_items=100)`, "PETRI019"), 0);
+  // 020: .NET / Ruby can't record exposures; Go and Python can.
+  const cs = `var flag = await flagsmith.GetExperimentFlag("cta", userId);`;
+  assert.equal(noEventSdk("Checkout.cs", scan(cs), empty)[0].code, "PETRI020");
+  assert.match(noEventSdk("checkout.rb", scan(`flag = flagsmith.get_experiment_flag("cta", user.id)`), empty)[0].message, /Ruby SDK doesn't send experiment events/);
+  assert.deepEqual(noEventSdk("main.go", scan(`flag, _ := client.GetExperimentFlag("cta", id)`), empty), []);
+});

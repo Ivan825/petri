@@ -16,7 +16,7 @@ import { RULES } from "./rules.ts";
 const TOOLS = [
   {
     name: "petri_check",
-    description: "Run Petri's experiment diagnostics on a repository: broken Flagsmith experiment wiring such as events sent to Flagsmith Cloud from a self-hosted SDK, case-mismatched event names, reads that skip the exposure, missing identities. Without Flagsmith credentials only the code-only rules run (PETRI007, 008, 012, 014, 015, 016, and 013 against a committed petri.lock.json); with them (flagsmith.env, FLAGSMITH_API_KEY_<host>, or flagsmith.json + key) all 16 run against live flags, metrics and results.",
+    description: "Run Petri's experiment diagnostics on a repository: broken Flagsmith experiment wiring such as events sent to Flagsmith Cloud from a self-hosted SDK, case-mismatched event names, reads that skip the exposure, missing identities. Without Flagsmith credentials only the code-only rules run (PETRI007, 008, 012, 014, 015–020, and 013 against a committed petri.lock.json); with them (flagsmith.env, FLAGSMITH_API_KEY_<host>, or flagsmith.json + key) all 20 run against live flags, metrics and results.",
     inputSchema: { type: "object", properties: {
       path: { type: "string", description: "Repository or folder to check (default: the server's working directory)." },
       self_hosted: { type: "boolean", description: "Offline only: treat the code as talking to self-hosted Flagsmith." },
@@ -53,6 +53,7 @@ const CHECKLIST = [
   "Use each metric's event name exactly, since names are case-sensitive (PETRI002), and send every event a metric counts, guardrails included (PETRI003).",
   "Give every variant a key, and expose under that key, never the served value (PETRI004, PETRI009).",
   "Make sure the environment stores events (a warehouse connection) before starting (PETRI011).",
+  "Don't read the flag in a cached or statically generated response (PETRI017); in the browser, `await flagsmith.flush()` before navigating after trackEvent (PETRI018); in Python, don't set `max_buffer_items=1` (PETRI019); and don't read an experiment flag from .NET, Ruby, PHP, Rust, iOS or Elixir, whose SDKs send no experiment events (PETRI020).",
   "Don't change the code serving a running experiment; lock it with `npx petri-check lock` and let CI enforce it (PETRI013).",
 ];
 
@@ -70,7 +71,7 @@ async function call(name: string, args: Args): Promise<string> {
   if (name === "petri_check") {
     const r = await runCheck({ root, environment: str(args.environment), apiUrl: str(args.api_url), selfHosted: args.self_hosted === true });
     const lines = r.findings.map((f) => `${f.file}:${f.line + 1}  ${f.severity.toUpperCase()} ${f.code}  ${f.message}`);
-    return [`${r.files} files checked ${r.online ? "against live Flagsmith (all 16 rules)" : "offline (code-only rules)"}: ${r.counts.error} errors, ${r.counts.warning} warnings, ${r.counts.info + r.counts.hint} notes.`, ...lines,
+    return [`${r.files} files checked ${r.online ? "against live Flagsmith (all 20 rules)" : "offline (code-only rules)"}: ${r.counts.error} errors, ${r.counts.warning} warnings, ${r.counts.info + r.counts.hint} notes.`, ...lines,
       r.findings.length ? "Details: https://github.com/Ivan825/petri/blob/main/docs/diagnostics.md" : "No problems found."].join("\n");
   }
   if (name === "petri_experiments") {

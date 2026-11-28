@@ -233,7 +233,8 @@ function fileFacts(text) {
     hasIdentify: /\.identify\s*\(|getIdentityFlags|get_identity_flags/.test(text),
     hasFlush: /\.(flushEvents|close|flush)\s*\(/.test(text),
     isServerSide: /\bnew\s+Flagsmith\b/.test(text),
-    initApiUrl: /\b(?:apiUrl|api|api_url)\s*[:=]\s*(["'`])([^"'`\n]+)\1/.exec(initBody)?.[2] ?? null
+    initApiUrl: /\b(?:apiUrl|api|api_url)\s*[:=]\s*(["'`])([^"'`\n]+)\1/.exec(initBody)?.[2] ?? null,
+    text
   };
 }
 function topLevelArgs(text, openParen) {
@@ -390,7 +391,11 @@ var CODES = {
   treatmentChanged: "PETRI013",
   identityMismatch: "PETRI014",
   freshIdentity: "PETRI015",
-  sdkTooOld: "PETRI016"
+  sdkTooOld: "PETRI016",
+  cachedPage: "PETRI017",
+  lostOnNavigate: "PETRI018",
+  pythonBuffer: "PETRI019",
+  noEventSdk: "PETRI020"
 };
 function activeExperimentFor(snap, featureName) {
   const feature = snap.features.find((f) => f.name === featureName);
@@ -553,6 +558,46 @@ function analyse(refs, facts, snap) {
       start: ev.start,
       end: ev.end,
       message: `"${ev.name}" is tracked under ${ev.identity}, but "${exp.name}" enrolls users under ${exp.identity} (line ${exp.line + 1}). Flagsmith joins conversions to exposures per identity, so these conversions are never attributed to an arm. Use the same identity for both.`
+    });
+  }
+  const CACHED = /Cache-Control[^\n]{0,80}(public|s-maxage)|cacheControl\s*\(\s*["'`][^"'`]*(public|s-maxage)|export\s+const\s+revalidate\s*=\s*[1-9]|export\s+const\s+dynamic\s*=\s*["'`]force-static|export\s+(async\s+)?function\s+getStaticProps|generateStaticParams\s*\(/;
+  const cache = CACHED.exec(textOf(facts));
+  if (cache) for (const r of refs.filter((x) => x.kind === "experiment" || x.kind === "read")) {
+    if (!snap.features.length || activeExperimentFor(snap, r.name) || r.kind === "experiment") {
+      out.push({
+        code: CODES.cachedPage,
+        severity: "warning",
+        line: r.line,
+        start: r.start,
+        end: r.end,
+        message: `"${r.name}" picks a variant per user, but this response is cached or statically generated (${cache[0].slice(0, 40)}\u2026). Many users then get one cached variant while exposures are recorded for the arm each was assigned, so the arms are mislabelled. Read the flag where the response isn't shared (no public caching, render per request), or on the client.`
+      });
+      break;
+    }
+  }
+  if (!facts.isServerSide) for (const r of refs.filter((x) => x.kind === "event")) {
+    const after = textOf(facts).split("\n").slice(r.line, r.line + 6).join("\n");
+    if (/(window\.)?location(\.href)?\s*=|location\.(assign|replace)\s*\(|router\.(push|replace)\s*\(|\.submit\s*\(\s*\)|window\.open\s*\(/.test(after) && !/await\s+[\w.]*flush\s*\(/.test(after)) {
+      out.push({
+        code: CODES.lostOnNavigate,
+        severity: "warning",
+        line: r.line,
+        start: r.start,
+        end: r.end,
+        message: `"${r.name}" is tracked right before the page navigates away. The browser SDK sends events in batches, so this one is usually lost with the page. Call \`await flagsmith.flush()\` before navigating.`
+      });
+    }
+  }
+  const buf = /max_buffer_items\s*=\s*1\b/.exec(textOf(facts));
+  if (buf) {
+    const line = textOf(facts).slice(0, buf.index).split("\n").length - 1;
+    out.push({
+      code: CODES.pythonBuffer,
+      severity: "warning",
+      line,
+      start: 0,
+      end: 200,
+      message: "max_buffer_items=1 makes the Python SDK drop events tracked back to back (an exposure followed by a conversion, for example). Leave the default and call flagsmith.close() before the process exits."
     });
   }
   const needsEvents = refs.some((r) => r.kind === "experiment" || r.kind === "event" || r.kind === "exposure");
@@ -762,6 +807,21 @@ function usersToDecide(primary, best, winProb) {
   const more = Math.ceil(perArm * ((1.644854 / z) ** 2 - 1));
   if (!(more > 0) || !Number.isFinite(more)) return [];
   return [`If the current ${fmtLift(inf.lift)} lift holds, about ${more.toLocaleString("en-IN")} more users per arm would decide it (${(perArm + more).toLocaleString("en-IN")} in all). A smaller true effect needs more.`];
+}
+var textOf = (facts) => facts.text ?? "";
+var NO_EVENT_SDK = { ".cs": ".NET", ".rb": "Ruby", ".php": "PHP", ".rs": "Rust", ".swift": "iOS", ".ex": "Elixir", ".exs": "Elixir" };
+function noEventSdk(path, refs, snap) {
+  const ext = /\.[a-z]+$/i.exec(path)?.[0]?.toLowerCase() ?? "";
+  const lang = NO_EVENT_SDK[ext];
+  if (!lang) return [];
+  return refs.filter((r) => r.kind !== "event" && (r.kind === "experiment" || snap.features.length && activeExperimentFor(snap, r.name)?.status === "running")).slice(0, 1).map((r) => ({
+    code: CODES.noEventSdk,
+    severity: "error",
+    line: r.line,
+    start: r.start,
+    end: r.end,
+    message: `"${r.name}" is in an experiment, but Flagsmith's ${lang} SDK doesn't send experiment events (only the JS, React, Python, Java, Node, Go and Flutter SDKs do), so users served here are never counted. Read this flag from a supported SDK, or send the exposure from one.`
+  }));
 }
 
 // src/treatment.ts
@@ -1145,6 +1205,22 @@ function armsAndSplit(e, feature) {
   else for (const a of arms) split[a] = 1;
   return { arms, split };
 }
+function afterCompletion(results, endedAt, kept, arms, asOf) {
+  const end = new Date(endedAt).getTime();
+  const after = completed(hours(results.exposures_timeseries?.points, "new_identities"), asOf).filter((h) => new Date(h.at).getTime() >= end + 36e5);
+  if (!after.length) return [];
+  const out = [];
+  for (const arm of arms.filter((a) => a !== kept)) {
+    const n = after.reduce((s, h) => s + (h.values[arm] ?? 0), 0);
+    if (n > 0) out.push({
+      kind: "loser_still_served",
+      arm,
+      since: after.find((h) => (h.values[arm] ?? 0) > 0).at,
+      message: `The experiment was completed${kept ? ` keeping ${kept}` : ""}, but ${n} new user${n === 1 ? " was" : "s were"} still enrolled in ${arm} afterwards (from ${fmtHour(after.find((h) => (h.values[arm] ?? 0) > 0).at)}). Something still serves the experiment: a cached or locally evaluated SDK, or another environment.`
+    });
+  }
+  return out;
+}
 
 // src/health.ts
 function novelty(results, arms) {
@@ -1284,7 +1360,7 @@ function sdkFindings(packageJson, installed, usesExperiments) {
 import { execFileSync } from "node:child_process";
 var EXTENSIONS = /* @__PURE__ */ new Set([".js", ".jsx", ".ts", ".tsx", ".mjs", ".cjs", ".py", ".go", ".rb", ".java", ".kt", ".swift", ".dart", ".php", ".cs", ".rs", ".vue", ".svelte"]);
 var SKIP_DIRS = /* @__PURE__ */ new Set(["node_modules", "dist", "build", "out", ".git", "vendor", "coverage", ".next", "__pycache__", "venv", ".venv"]);
-var OFFLINE_CODES = /* @__PURE__ */ new Set(["PETRI007", "PETRI008", "PETRI012", "PETRI013", "PETRI014", "PETRI015", "PETRI016"]);
+var OFFLINE_CODES = /* @__PURE__ */ new Set(["PETRI007", "PETRI008", "PETRI012", "PETRI013", "PETRI014", "PETRI015", "PETRI016", "PETRI017", "PETRI018", "PETRI019", "PETRI020"]);
 var LOCK_FILE = "petri.lock.json";
 function readLock(root2) {
   const p = join(root2, LOCK_FILE);
@@ -1398,7 +1474,7 @@ async function runCheck(o2) {
     const facts = fileFacts(f.text);
     if (!refs.length && facts.initLine === null) continue;
     const selfHosted = online2 ? snapshot.selfHosted : Boolean(o2.selfHosted || c.binding.apiUrl && !isCloud(c.binding.apiUrl) || facts.initApiUrl && /^https?:\/\//.test(facts.initApiUrl) && !isCloud(facts.initApiUrl));
-    for (const finding of analyse(refs, facts, { ...snapshot, selfHosted })) {
+    for (const finding of [...analyse(refs, facts, { ...snapshot, selfHosted }), ...noEventSdk(f.path, refs, snapshot)]) {
       if (!online2 && !OFFLINE_CODES.has(finding.code)) continue;
       findings2.push({ ...finding, file: relative(process.cwd(), f.path) });
     }
@@ -1470,7 +1546,12 @@ async function experimentStatus(o2) {
       health: [],
       sequential: [],
       alerts: (() => {
-        if (!results || !feature || e.status === "completed") return [];
+        if (!results || !feature) return [];
+        if (e.status === "completed") {
+          if (!e.ended_at) return [];
+          const kept = e.rollout_decision === "variant" ? feature.multivariate_options.find((o3) => o3.id === e.rollout_variant)?.key ?? null : e.rollout_decision === "control" ? "control" : null;
+          return afterCompletion(results, e.ended_at, kept, armsAndSplit(e, feature).arms, snap.asOf?.get(e.id) ?? null);
+        }
         const { arms, split } = armsAndSplit(e, feature);
         const names = Object.fromEntries(snap.metrics.map((m) => [m.id, m.name]));
         const relevant = files2.filter((f) => scan(f.text).some((r) => r.name === feature.name || r.kind === "event") || fileFacts(f.text).initLine !== null).map((f) => f.path);
@@ -1593,7 +1674,11 @@ var RULES = {
   PETRI013: "Treatment changed while the experiment runs: a code path serving it, or its variants, split or metrics in Flagsmith, differ from petri.lock.json. The results mix two treatments.",
   PETRI014: "A conversion is tracked under a different identity than the exposure (user.email vs user.id), so it is never joined to an arm.",
   PETRI015: "A new random identity on every call (randomUUID(), Math.random()\u2026): each visit is a new user, enrolment repeats and conversions don't join.",
-  PETRI016: "The installed Flagsmith SDK predates the experiment API (@flagsmith/nodejs < 9.1, @flagsmith/flagsmith < 12.1, or a legacy package): nothing is recorded."
+  PETRI016: "The installed Flagsmith SDK predates the experiment API (@flagsmith/nodejs < 9.1, @flagsmith/flagsmith < 12.1, or a legacy package): nothing is recorded.",
+  PETRI017: "An experiment flag read in a cached or statically generated response: many users get one cached variant, so the arms are mislabelled.",
+  PETRI018: "A browser trackEvent right before navigating away, without `await flagsmith.flush()`: the batched event is lost with the page.",
+  PETRI019: "Python `max_buffer_items=1`: events tracked back to back (exposure, then conversion) can be dropped.",
+  PETRI020: "An experiment flag read from an SDK that sends no experiment events (.NET, Ruby, PHP, Rust, iOS, Elixir): those users are never counted."
 };
 
 // src/mcp.ts
@@ -1602,7 +1687,7 @@ import { createInterface } from "node:readline";
 var TOOLS = [
   {
     name: "petri_check",
-    description: "Run Petri's experiment diagnostics on a repository: broken Flagsmith experiment wiring such as events sent to Flagsmith Cloud from a self-hosted SDK, case-mismatched event names, reads that skip the exposure, missing identities. Without Flagsmith credentials only the code-only rules run (PETRI007, 008, 012, 014, 015, 016, and 013 against a committed petri.lock.json); with them (flagsmith.env, FLAGSMITH_API_KEY_<host>, or flagsmith.json + key) all 16 run against live flags, metrics and results.",
+    description: "Run Petri's experiment diagnostics on a repository: broken Flagsmith experiment wiring such as events sent to Flagsmith Cloud from a self-hosted SDK, case-mismatched event names, reads that skip the exposure, missing identities. Without Flagsmith credentials only the code-only rules run (PETRI007, 008, 012, 014, 015\u2013020, and 013 against a committed petri.lock.json); with them (flagsmith.env, FLAGSMITH_API_KEY_<host>, or flagsmith.json + key) all 20 run against live flags, metrics and results.",
     inputSchema: { type: "object", properties: {
       path: { type: "string", description: "Repository or folder to check (default: the server's working directory)." },
       self_hosted: { type: "boolean", description: "Offline only: treat the code as talking to self-hosted Flagsmith." },
@@ -1635,6 +1720,7 @@ var CHECKLIST = [
   "Use each metric's event name exactly, since names are case-sensitive (PETRI002), and send every event a metric counts, guardrails included (PETRI003).",
   "Give every variant a key, and expose under that key, never the served value (PETRI004, PETRI009).",
   "Make sure the environment stores events (a warehouse connection) before starting (PETRI011).",
+  "Don't read the flag in a cached or statically generated response (PETRI017); in the browser, `await flagsmith.flush()` before navigating after trackEvent (PETRI018); in Python, don't set `max_buffer_items=1` (PETRI019); and don't read an experiment flag from .NET, Ruby, PHP, Rust, iOS or Elixir, whose SDKs send no experiment events (PETRI020).",
   "Don't change the code serving a running experiment; lock it with `npx petri-check lock` and let CI enforce it (PETRI013)."
 ];
 var PROMPTS = [{
@@ -1649,7 +1735,7 @@ async function call(name, args) {
     const r = await runCheck({ root: root2, environment: str(args.environment), apiUrl: str(args.api_url), selfHosted: args.self_hosted === true });
     const lines = r.findings.map((f) => `${f.file}:${f.line + 1}  ${f.severity.toUpperCase()} ${f.code}  ${f.message}`);
     return [
-      `${r.files} files checked ${r.online ? "against live Flagsmith (all 16 rules)" : "offline (code-only rules)"}: ${r.counts.error} errors, ${r.counts.warning} warnings, ${r.counts.info + r.counts.hint} notes.`,
+      `${r.files} files checked ${r.online ? "against live Flagsmith (all 20 rules)" : "offline (code-only rules)"}: ${r.counts.error} errors, ${r.counts.warning} warnings, ${r.counts.info + r.counts.hint} notes.`,
       ...lines,
       r.findings.length ? "Details: https://github.com/Ivan825/petri/blob/main/docs/diagnostics.md" : "No problems found."
     ].join("\n");
@@ -1759,7 +1845,7 @@ Usage: petri-check [dir] [options]
   --fail-on LEVEL        error | warning | never (default: error)
 
 Without FLAGSMITH_API_KEY and an environment, only the code-only rules run
-(PETRI007, PETRI008, PETRI012, PETRI014, PETRI015, PETRI016, and PETRI013 against petri.lock.json). With them, all 16 run against live Flagsmith data.
+(PETRI007, PETRI008, PETRI012, PETRI014, PETRI015\u2013PETRI020, and PETRI013 against petri.lock.json). With them, all 20 run against live Flagsmith data.
 Rules: https://github.com/Ivan825/petri/blob/main/docs/diagnostics.md`);
   process.exit(0);
 }
@@ -1878,7 +1964,7 @@ if (format === "json") {
   const icon = { error: "\u2716", warning: "\u26A0", info: "\u2139", hint: "\xB7" };
   for (const f of findings) console.log(`${f.file}:${f.line + 1}:${f.start + 1}  ${icon[f.severity]} ${f.code}  ${f.message}`);
   console.log(`
-${files.length} files checked ${online ? "against Flagsmith" : "offline (code-only rules; set FLAGSMITH_API_KEY and an environment for all 16)"} \xB7 ${counts.error} errors \xB7 ${counts.warning} warnings \xB7 ${counts.info + counts.hint} notes`);
+${files.length} files checked ${online ? "against Flagsmith" : "offline (code-only rules; set FLAGSMITH_API_KEY and an environment for all 20)"} \xB7 ${counts.error} errors \xB7 ${counts.warning} warnings \xB7 ${counts.info + counts.hint} notes`);
 }
 var threshold = failOn === "never" ? Infinity : RANK[failOn];
 process.exit(findings.some((f) => RANK[f.severity] >= threshold) ? 1 : 0);
