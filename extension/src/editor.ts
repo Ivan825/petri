@@ -195,16 +195,21 @@ export class FlagHover implements vscode.HoverProvider {
     const state = snap.states.get(feature.id);
     md.appendMarkdown(`**$(symbol-boolean) ${feature.name}** · ${state?.enabled ? "on" : "off"} in **${this.store.selection?.environment.name}**\n\n`);
     if (feature.description) md.appendMarkdown(`${feature.description}\n\n`);
+    const experiment = activeExperimentFor(snap, feature.name);
     if (feature.type === "MULTIVARIATE") {
-      const weights = new Map(state?.multivariate_feature_state_values.map((v) => [v.multivariate_feature_option, v.percentage_allocation]) ?? []);
-      const controlWeight = 100 - [...weights.values()].reduce((a, b) => a + b, 0);
-      md.appendMarkdown(`| variant | value | split |\n|---|---|---|\n| control | \`${JSON.stringify(state?.feature_state_value ?? feature.initial_value)}\` | ${controlWeight}% |\n`);
-      for (const o of feature.multivariate_options) md.appendMarkdown(`| ${o.key ?? "⚠ _no key_"} | \`${JSON.stringify(o.string_value ?? o.integer_value ?? o.boolean_value)}\` | ${weights.get(o.id) ?? 0}% |\n`);
+      // While an experiment is live, its rollout decides the split, not the environment default.
+      const live = experiment && (experiment.status === "running" || experiment.status === "paused") ? experiment.experiment_rollout : undefined;
+      const source = live?.multivariate_feature_state_values ?? state?.multivariate_feature_state_values ?? [];
+      const weights = new Map(source.map((v) => [v.multivariate_feature_option, v.percentage_allocation]));
+      const round = (n: number) => Math.round(n * 10) / 10;
+      const controlWeight = round(100 - [...weights.values()].reduce((a, b) => a + b, 0));
+      const enrolled = live && live.rollout_percentage < 100 ? ` of the ${round(live.rollout_percentage)}% enrolled` : "";
+      md.appendMarkdown(`| variant | value | ${live ? `experiment split${enrolled}` : "split"} |\n|---|---|---|\n| control | \`${JSON.stringify(live?.feature_state_value.value ?? state?.feature_state_value ?? feature.initial_value)}\` | ${controlWeight}% |\n`);
+      for (const o of feature.multivariate_options) md.appendMarkdown(`| ${o.key ?? "⚠ _no key_"} | \`${JSON.stringify(o.string_value ?? o.integer_value ?? o.boolean_value)}\` | ${round(weights.get(o.id) ?? 0)}% |\n`);
       md.appendMarkdown("\n");
     } else {
       md.appendMarkdown(`value: \`${JSON.stringify(state?.feature_state_value ?? null)}\`\n\n`);
     }
-    const experiment = activeExperimentFor(snap, feature.name);
     if (experiment) {
       md.appendMarkdown(`---\n**🧪 ${experiment.name}** · ${experiment.status}\n\n_${experiment.hypothesis}_\n\n`);
       const results = snap.results.get(experiment.id);
