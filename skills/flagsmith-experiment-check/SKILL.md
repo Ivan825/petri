@@ -89,8 +89,11 @@ The experiment is over, so the other branch is dead code (`petri-check` now repo
 1. Find every read: `git grep -n "<FLAG>"`.
 2. Replace each read with the winning value, delete the losing branch and now-unused helpers, keep every `trackEvent` call. Show one diff for all files. ⛔ Apply only on "yes".
 3. `npx -y petri-check@latest . --format brief --fail-on never` must show no `<FLAG>` lines.
-4. ⛔ Ask before archiving the flag: `flagsmith feature update <FLAG> --archive --jq .is_archived`
+4. If the repo has a GitHub remote, offer to ship the cleanup as a pull request instead of a local edit. ⛔ Ask first, then:
+   `git switch -c cleanup/<FLAG> && git commit -am "Remove <FLAG>: <winner> won experiment #<ID>" && git push -u origin HEAD && gh pr create --fill --body-file <file>`
+   Write the body file with: the experiment and the winner; the verdict line from step 2 verbatim (lift, interval, chance, expected loss, SRM); whether the traffic was real or simulated, if you know; and a checklist (`[x] completed in Flagsmith`, `[x] SDK serves <winner> (flagsmith evaluate)`, `[x] petri-check clean`, `[ ] flag archived after merge`). Never merge it yourself.
+5. ⛔ Ask before archiving the flag (after the PR is merged, if there is one): `flagsmith feature update <FLAG> --archive --jq .is_archived`
 
 ## Done
 
-Report in ≤ 5 lines: findings fixed, the verdict and its numbers (lift, interval, chance, expected loss, SRM), what was completed, what the SDK serves, and the cleanup diff. Point to `.petri/audit.jsonl` if the Petri editor was used.
+Report in ≤ 5 lines: findings fixed, the verdict and its numbers (lift, interval, chance, expected loss, SRM), what was completed, what the SDK serves, and the cleanup diff or PR link. Point to `.petri/audit.jsonl` if the Petri editor was used.

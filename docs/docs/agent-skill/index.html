@@ -162,10 +162,13 @@ Explain one with <code>npx -y petri-check@latest mcp</code> → <code>petri_rule
 <li>Find every read: <code>git grep -n &quot;&lt;FLAG&gt;&quot;</code>.</li>
 <li>Replace each read with the winning value, delete the losing branch and now-unused helpers, keep every <code>trackEvent</code> call. Show one diff for all files. ⛔ Apply only on &quot;yes&quot;.</li>
 <li><code>npx -y petri-check@latest . --format brief --fail-on never</code> must show no <code>&lt;FLAG&gt;</code> lines.</li>
-<li>⛔ Ask before archiving the flag: <code>flagsmith feature update &lt;FLAG&gt; --archive --jq .is_archived</code></li>
+<li>If the repo has a GitHub remote, offer to ship the cleanup as a pull request instead of a local edit. ⛔ Ask first, then:
+<code>git switch -c cleanup/&lt;FLAG&gt; &amp;&amp; git commit -am &quot;Remove &lt;FLAG&gt;: &lt;winner&gt; won experiment #&lt;ID&gt;&quot; &amp;&amp; git push -u origin HEAD &amp;&amp; gh pr create --fill --body-file &lt;file&gt;</code>
+Write the body file with: the experiment and the winner; the verdict line from step 2 verbatim (lift, interval, chance, expected loss, SRM); whether the traffic was real or simulated, if you know; and a checklist (<code>[x] completed in Flagsmith</code>, <code>[x] SDK serves &lt;winner&gt; (flagsmith evaluate)</code>, <code>[x] petri-check clean</code>, <code>[ ] flag archived after merge</code>). Never merge it yourself.</li>
+<li>⛔ Ask before archiving the flag (after the PR is merged, if there is one): <code>flagsmith feature update &lt;FLAG&gt; --archive --jq .is_archived</code></li>
 </ol>
 <h2 id="done"><a class="anchor" href="#done" aria-hidden="true">#</a>Done</h2>
-<p>Report in ≤ 5 lines: findings fixed, the verdict and its numbers (lift, interval, chance, expected loss, SRM), what was completed, what the SDK serves, and the cleanup diff. Point to <code>.petri/audit.jsonl</code> if the Petri editor was used.</p>
+<p>Report in ≤ 5 lines: findings fixed, the verdict and its numbers (lift, interval, chance, expected loss, SRM), what was completed, what the SDK serves, and the cleanup diff or PR link. Point to <code>.petri/audit.jsonl</code> if the Petri editor was used.</p>
 
     </div>
     <div class="doc-source"><span>skills/flagsmith-experiment-check/SKILL.md</span><a href="https://github.com/Ivan825/petri/blob/main/skills/flagsmith-experiment-check/SKILL.md">View or edit on GitHub →</a></div>

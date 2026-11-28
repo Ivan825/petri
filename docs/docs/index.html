@@ -699,6 +699,9 @@ follow [semantic versioning](https://semver.org/).
   flagsmith client. a decline means nothing is written, an approval means
   exactly the shown request is sent, and an unclassified new tool fails the
   build.
+- **skill cleanup as a pull request**: the losing-code removal can be a pr
+  carrying the verdict line, the numbers, a real-or-simulated traffic note and a
+  checklist; the agent never merges it.
 - **agent skill** `skills/flagsmith-experiment-check`: wiring check → verdict →
   gated completion with the flagsmith cli → `flagsmith evaluate` check →
   gated cleanup.
@@ -759,10 +762,7 @@ npm.
 - **experiments api client** for the admin api and the native experiments
   api: experiments, experiment metrics, start, pause and complete, results
   and exposures recompute, and warehouse connections.
-- **scanner** for flag reads, exposures and `trackevent` calls in
-  javascript, typescript, python, go and other languages, by sdk method
-  name (`getexperimentflag`, `getvalue`, `hasfeature`, `isfeatureenabled`,
-  `trackevent` and their s"><h3>Changelog</h3><p>Every release and what changed.</p></a></div></div>
+- **scanner** for flag reads, exposures and"><h3>Changelog</h3><p>Every release and what changed.</p></a></div></div>
     <p class="docs-empty" id="docsEmpty" hidden>No docs match. Try <a class="text-link" href="../docs/faq/">the FAQ</a>.</p>
   </div>
 </section>

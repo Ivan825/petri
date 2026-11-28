@@ -22,6 +22,9 @@ follow [Semantic Versioning](https://semver.org/).
   Flagsmith client. A decline means nothing is written, an approval means
   exactly the shown request is sent, and an unclassified new tool fails the
   build.
+- **Skill cleanup as a pull request**: the losing-code removal can be a PR
+  carrying the verdict line, the numbers, a real-or-simulated traffic note and a
+  checklist; the agent never merges it.
 - **Agent Skill** `skills/flagsmith-experiment-check`: wiring check → verdict →
   gated completion with the Flagsmith CLI → `flagsmith evaluate` check →
   gated cleanup.
