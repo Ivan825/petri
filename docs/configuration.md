@@ -24,6 +24,9 @@ An **organisation API key** is what Petri expects. It reads flags, experiments, 
 | `FLAGSMITH_ENVIRONMENT` | CLI, MCP server | Environment key, if not in `flagsmith.json` or `--environment` |
 | `flagsmith.json` | extension, CLI, MCP server, Agent Skill | API URL, project and environment (the Flagsmith CLI's binding file) |
 | `flagsmith.env` | extension, CLI, MCP server | The variables above in a file, read from the workspace or checked folder |
+| `petri.lock.json` | extension, CLI, Action | Commit it: the treatment lock of running experiments (`PETRI013`), the pre-registered stop, and decisions with their evidence. Written by **Lock Running Experiments**, starting an experiment, or `petri-check lock` |
+| `petri.plan.json` | CLI, Action, MCP server | Experiment changes and staged ramps proposed as pull requests, applied by `petri-check apply`. [Details →](gitops.md) |
+| `.petri/audit.jsonl` | extension | Every approved or declined write, appended |
 | `ANTHROPIC_API_KEY` | copilot only | Claude key, if not set with **Petri: Set Anthropic API Key**. Everything else works without it. |
 
 ## Settings
@@ -34,7 +37,8 @@ An **organisation API key** is what Petri expects. It reads flags, experiments, 
 | `petri.include` | `**/*.{js,jsx,ts,tsx,mjs,cjs,py,go,rb,java,kt,swift,dart,php,cs,rs,vue,svelte}` | Files scanned for flag reads and events |
 | `petri.exclude` | `**/{node_modules,dist,build,out,.git,.next,vendor,venv,.venv}/**` | Files never scanned |
 | `petri.model` | `claude-opus-5-5` | Claude model for the Experiment Copilot |
-| `petri.autoRefreshSeconds` | `60` | How often flags, experiments and results are re-read (0 turns it off) |
+| `petri.verifyCommand` | empty (`npm test` when the nearest `package.json` has a test script) | Run after the copilot edits code; the edit is reverted if it fails. [Verified edits →](copilot.md) |
+| `petri.autoRefreshSeconds` | `60` | How often flags, experiments and results are re-read, and Petri Watch runs (0 turns it off) |
 
 ## Commands
 
@@ -47,7 +51,8 @@ All are in the command palette under **Petri:**.
 | Open Experiment Results | The results panel: every arm and metric with 95% intervals and Petri's verdict |
 | Start Experiment · Pause Experiment · Complete Experiment & Roll Out… | The lifecycle, each behind an approval |
 | Recompute Experiment Results | Ask Flagsmith to recompute exposures and results (the one call that needs no approval) |
-| Remove Losing Code Path… | After completion, the copilot proposes one diff that deletes the dead branch |
+| Remove Losing Code Path… | After completion, the copilot proposes one diff that deletes the dead branch; your tests then run, and it's undone if they fail |
+| Lock Running Experiments · Pre-register When to Decide | Write `petri.lock.json` for experiments already running · set the planned stop (a date, a sample size, or one from a minimum detectable effect) |
 | Turn Selection into Experiment… · Ask the Experiment Copilot | Start the copilot |
 | Set Anthropic API Key | Stored in SecretStorage |
 | Start Self-Hosted Flagsmith (Docker) | Writes the Compose file and starts Flagsmith with experimentation |

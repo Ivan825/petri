@@ -127,6 +127,21 @@
 <td>The variables above in a file, read from the workspace or checked folder</td>
 </tr>
 <tr>
+<td><code>petri.lock.json</code></td>
+<td>extension, CLI, Action</td>
+<td>Commit it: the treatment lock of running experiments (<code>PETRI013</code>), the pre-registered stop, and decisions with their evidence. Written by <strong>Lock Running Experiments</strong>, starting an experiment, or <code>petri-check lock</code></td>
+</tr>
+<tr>
+<td><code>petri.plan.json</code></td>
+<td>CLI, Action, MCP server</td>
+<td>Experiment changes and staged ramps proposed as pull requests, applied by <code>petri-check apply</code>. <a href="../../docs/gitops/">Details →</a></td>
+</tr>
+<tr>
+<td><code>.petri/audit.jsonl</code></td>
+<td>extension</td>
+<td>Every approved or declined write, appended</td>
+</tr>
+<tr>
 <td><code>ANTHROPIC_API_KEY</code></td>
 <td>copilot only</td>
 <td>Claude key, if not set with <strong>Petri: Set Anthropic API Key</strong>. Everything else works without it.</td>
@@ -162,9 +177,14 @@
 <td>Claude model for the Experiment Copilot</td>
 </tr>
 <tr>
+<td><code>petri.verifyCommand</code></td>
+<td>empty (<code>npm test</code> when the nearest <code>package.json</code> has a test script)</td>
+<td>Run after the copilot edits code; the edit is reverted if it fails. <a href="../../docs/copilot/">Verified edits →</a></td>
+</tr>
+<tr>
 <td><code>petri.autoRefreshSeconds</code></td>
 <td><code>60</code></td>
-<td>How often flags, experiments and results are re-read (0 turns it off)</td>
+<td>How often flags, experiments and results are re-read, and Petri Watch runs (0 turns it off)</td>
 </tr>
 </tbody></table></div>
 <h2 id="commands"><a class="anchor" href="#commands" aria-hidden="true">#</a>Commands</h2>
@@ -198,7 +218,11 @@
 </tr>
 <tr>
 <td>Remove Losing Code Path…</td>
-<td>After completion, the copilot proposes one diff that deletes the dead branch</td>
+<td>After completion, the copilot proposes one diff that deletes the dead branch; your tests then run, and it&#39;s undone if they fail</td>
+</tr>
+<tr>
+<td>Lock Running Experiments · Pre-register When to Decide</td>
+<td>Write <code>petri.lock.json</code> for experiments already running · set the planned stop (a date, a sample size, or one from a minimum detectable effect)</td>
 </tr>
 <tr>
 <td>Turn Selection into Experiment… · Ask the Experiment Copilot</td>
