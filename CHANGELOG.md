@@ -8,6 +8,10 @@ follow [Semantic Versioning](https://semver.org/).
 
 ### Added
 
+- **End-to-end CI on self-hosted Flagsmith**: every push boots Flagsmith with
+  experimentation, runs the bootstrap, creates the experiment, and runs
+  `petri-check` live (clean, then a planted bug caught), plus lock, report and
+  watch.
 - **MCP prompt `wire_experiment`**: Petri's wiring checklist (one item per
   rule) for any agent setting up an experiment, ending with a required clean
   `petri_check`.

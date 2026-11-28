@@ -83,6 +83,10 @@ follow <a href="https://semver.org/" rel="noopener">Semantic Versioning</a>.</p>
 <h2 id="unreleased"><a class="anchor" href="#unreleased" aria-hidden="true">#</a>Unreleased</h2>
 <h3 id="added"><a class="anchor" href="#added" aria-hidden="true">#</a>Added</h3>
 <ul>
+<li><strong>End-to-end CI on self-hosted Flagsmith</strong>: every push boots Flagsmith with
+experimentation, runs the bootstrap, creates the experiment, and runs
+<code>petri-check</code> live (clean, then a planted bug caught), plus lock, report and
+watch.</li>
 <li><strong>MCP prompt <code>wire_experiment</code></strong>: Petri&#39;s wiring checklist (one item per
 rule) for any agent setting up an experiment, ending with a required clean
 <code>petri_check</code>.</li>

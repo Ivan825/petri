@@ -76,7 +76,6 @@ jobs:
         run: |
           node eval/setup-world.mjs ci-world
           node eval/fix-keys.mjs ci-world
-          echo "Flagsmith version: $(curl -s localhost:8000/version | head -c 120)"
       - name: petri-check, live, on the demo shop (all rules must pass)
         run: |
           mkdir -p ci-shop && cp demo-app/server.mjs demo-app/package.json ci-shop/ && cp ci-world/flagsmith.json ci-world/flagsmith.env ci-shop/
