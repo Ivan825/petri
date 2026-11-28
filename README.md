@@ -103,7 +103,7 @@ Or download [`petri.vsix`](https://github.com/Ivan825/petri/releases/latest) and
 | Anthropic API key (**Petri: Set Anthropic API Key**) or `ANTHROPIC_API_KEY` | copilot only | Everything else works without it |
 | `FLAGSMITH_API_KEY` + `--environment` | `petri-check` | Optional: run all 12 rules against live data instead of the 3 code-only ones |
 
-**What success looks like:** open a file that reads a flag in a running experiment, and a CodeLens like `🧪 Delivery promise on the buy button · running · free_shipping +38.1% on Checkout conversion · 99% to win` appears above the line, with the experiment listed in the Petri sidebar.
+**What success looks like:** open a file that reads a flag in a running experiment, and a CodeLens like `🧪 <experiment> · running · <leading arm> +<lift> on <primary metric> · <chance> to win` appears above the line, with the experiment listed in the Petri sidebar.
 
 ### Then
 
