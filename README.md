@@ -89,6 +89,8 @@ Other Flagsmith editor tools show **flag state**. Petri runs **the experiment**.
 
 ## Install
 
+**Zero setup:** [![Open in GitHub Codespaces](https://github.com/codespaces/badge.svg)](https://codespaces.new/Ivan825/petri) starts self-hosted Flagsmith with experimentation, creates the admin, project, API key and event storage, builds Petri, and connects it. Nothing to click. Or just [try the checks in your browser](https://ivan825.github.io/petri/).
+
 **VS Code**, one line (needs the `code` command):
 
 ```sh
@@ -108,7 +110,8 @@ Or download [`petri.vsix`](https://github.com/Ivan825/petri/releases/latest) and
 | `petri.apiUrl` (set by **Connect**) | extension | Flagsmith API, e.g. `http://localhost:8000/api/v1` or `https://api.flagsmith.com/api/v1` |
 | Organisation API key (entered in **Connect**, kept in VS Code SecretStorage) | extension | Reading flags, experiments and results; approved writes |
 | `FLAGSMITH_API_KEY_localhost_8000` / `FLAGSMITH_API_KEY` | extension, CLI | Optional: the Flagsmith CLI's credential variables, so a CLI-bound repo connects without prompts |
-| `flagsmith.json` (from `flagsmith init`) | extension, CLI | Optional: picks the project and environment automatically |
+| `flagsmith.json` (from `flagsmith init` or `bootstrap.mjs`) | extension, CLI | Optional: picks the project and environment automatically |
+| `flagsmith.env` (from `selfhost/bootstrap.mjs`, gitignored) | extension | Optional: the same credential variables in a file, so Petri connects with no prompt |
 | Anthropic API key (**Petri: Set Anthropic API Key**) or `ANTHROPIC_API_KEY` | copilot only | Everything else works without it |
 | `FLAGSMITH_API_KEY` + `--environment` | `petri-check` | Optional: run all 12 rules against live data instead of the 3 code-only ones |
 
@@ -116,8 +119,13 @@ Or download [`petri.vsix`](https://github.com/Ivan825/petri/releases/latest) and
 
 ### Then
 
-1. No Flagsmith yet? **Petri: Start Self-Hosted Flagsmith (Docker)** starts one with experimentation enabled. Create an admin account on http://localhost:8000 and an organisation API key.
-2. **Petri: Connect to Flagsmith** → `http://localhost:8000` (or `https://api.flagsmith.com`) → paste the key → pick an environment. (A repo bound with the Flagsmith CLI connects by itself.)
+1. No Flagsmith yet? Two commands give you one that's ready to use, with no dashboard clicks:
+   ```sh
+   docker compose -f selfhost/docker-compose.yml up -d
+   node selfhost/bootstrap.mjs   # admin, organisation, project, API key, event storage → flagsmith.json + flagsmith.env
+   ```
+   Petri then connects by itself. (Or **Petri: Start Self-Hosted Flagsmith (Docker)** and set it up in the dashboard.)
+2. Otherwise, **Petri: Connect to Flagsmith** → `http://localhost:8000` (or `https://api.flagsmith.com`) → paste the key → pick an environment. (A repo bound with the Flagsmith CLI connects by itself.)
 3. Open any file that reads a flag: CodeLens, hovers and diagnostics appear.
 4. Optional: **Petri: Set Anthropic API Key** for the Experiment Copilot.
 
@@ -135,7 +143,7 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
-      - uses: Ivan825/petri@v0.1.0
+      - uses: Ivan825/petri@v0.1.2
         with:
           environment: ${{ vars.FLAGSMITH_ENVIRONMENT }}   # optional: check against live flags and experiments
           api_url: https://flags.example.com/api/v1/      # your self-hosted Flagsmith

@@ -2,6 +2,7 @@ import * as vscode from "vscode";
 import { FlagsmithClient, normaliseApiUrl, type Environment, type Project, type ResultsPayload, type Computation } from "./api";
 import type { Snapshot } from "./insights";
 import { scan } from "./scanner";
+import { parseEnvFile } from "./envfile";
 
 const SECRET_KEY = "petri.credential";
 
@@ -37,7 +38,7 @@ export class Store implements vscode.Disposable {
     // project and environment in flagsmith.json; use them unless the user chose otherwise.
     const binding = await readCliBinding();
     const apiUrl = binding?.apiUrl ?? this.apiUrl;
-    const credential = (await this.ctx.secrets.get(SECRET_KEY)) ?? cliCredential(apiUrl);
+    const credential = (await this.ctx.secrets.get(SECRET_KEY)) ?? cliCredential(apiUrl, await readEnvFile());
     this.client = credential ? new FlagsmithClient(apiUrl, credential) : null;
     void vscode.commands.executeCommand("setContext", "petri.connected", !!this.client);
     this.selection = this.ctx.workspaceState.get<Selection>("petri.selection") ?? null;
@@ -165,11 +166,23 @@ async function readCliBinding(): Promise<CliBinding | null> {
   }
 }
 
-/** The Flagsmith CLI's credential env vars: FLAGSMITH_API_KEY_<host_port> for self-hosted, FLAGSMITH_API_KEY for Cloud. */
-function cliCredential(apiUrl: string): string | undefined {
+/** flagsmith.env in the workspace root (written by selfhost/bootstrap.mjs), as KEY=value pairs. */
+async function readEnvFile(): Promise<Record<string, string>> {
+  const root = vscode.workspace.workspaceFolders?.[0]?.uri;
+  if (!root) return {};
+  try {
+    return parseEnvFile(new TextDecoder().decode(await vscode.workspace.fs.readFile(vscode.Uri.joinPath(root, "flagsmith.env"))));
+  } catch {
+    return {};
+  }
+}
+
+/** The Flagsmith CLI's credential variables: FLAGSMITH_API_KEY_<host_port> for self-hosted, FLAGSMITH_API_KEY for Cloud. */
+export function cliCredential(apiUrl: string, file: Record<string, string> = {}, env: Record<string, string | undefined> = process.env): string | undefined {
   const host = new URL(normaliseApiUrl(apiUrl)).host;
   const scoped = `FLAGSMITH_API_KEY_${host.replace(/-/g, "--").replace(/[.:]/g, "_")}`;
-  return process.env[scoped] ?? (host === "api.flagsmith.com" ? process.env.FLAGSMITH_API_KEY : undefined);
+  const cloud = host === "api.flagsmith.com";
+  return env[scoped] ?? file[scoped] ?? (cloud ? env.FLAGSMITH_API_KEY ?? file.FLAGSMITH_API_KEY : undefined);
 }
 
 function emptySnapshot(): Snapshot {

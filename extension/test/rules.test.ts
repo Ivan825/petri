@@ -101,3 +101,8 @@ test("scanner: snake_case and PascalCase SDKs, exposure calls", () => {
   const kinds = scan("flags.get_experiment_flag('a', id)\nclient.GetFlag(\"b\")\nfs.trackExposureEvent('c')\nfs.track_event('d')").map((r) => `${r.kind}:${r.name}`);
   assert.deepEqual(kinds, ["experiment:a", "read:b", "exposure:c", "event:d"]);
 });
+
+test("flagsmith.env: parsed like dotenv, comments and quotes handled", async () => {
+  const { parseEnvFile } = await import("../src/envfile.ts");
+  assert.deepEqual(parseEnvFile("# secret\nFLAGSMITH_API_KEY_localhost_8000=ser.abc\nexport FLAGSMITH_ENVIRONMENT_KEY='xyz'\nnot a line\n"), { FLAGSMITH_API_KEY_localhost_8000: "ser.abc", FLAGSMITH_ENVIRONMENT_KEY: "xyz" });
+});

@@ -17,6 +17,8 @@ For the steps below, also clone the repo for the demo shop: `git clone https://g
 
 ## 2. Start Flagsmith with experimentation
 
+Fastest: `docker compose -f selfhost/docker-compose.yml up -d && node selfhost/bootstrap.mjs` from the repo root, then open the repo in VS Code. Petri connects by itself and you can skip to step 3, using `node --env-file=../flagsmith.env server.mjs` there. (Or open the repo in [GitHub Codespaces](https://codespaces.new/Ivan825/petri), which does all of this for you.) By hand:
+
 Command palette → **Petri: Start Self-Hosted Flagsmith (Docker)**. When it reports Flagsmith is up:
 
 1. Open http://localhost:8000 and create the admin account, an organisation and a project (e.g. *Petri Coffee*).

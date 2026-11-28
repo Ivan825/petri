@@ -4,6 +4,21 @@ Notable changes to Petri. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and versions
 follow [Semantic Versioning](https://semver.org/).
 
+## 0.1.2 (2026-11-28)
+
+### Added
+
+- **Zero-click self-hosting.** `selfhost/bootstrap.mjs` turns a fresh Flagsmith
+  into a ready one: admin account, organisation, project with Development and
+  Production, organisation API key and event storage. It writes
+  `flagsmith.json` and `flagsmith.env`, and Petri connects without a prompt.
+- **GitHub Codespaces.** `.devcontainer/` starts Flagsmith with
+  experimentation, runs the bootstrap, builds and installs Petri, and installs
+  the demo shop.
+- **Online playground** at https://ivan825.github.io/petri/: all 12 diagnostics
+  and the decision rule run in the browser on pasted code, against a built-in
+  copy of the Petri Coffee project whose problems you can toggle.
+
 ## 0.1.1 (2026-11-28)
 
 ### Fixed

@@ -1,0 +1,17 @@
+{
+  "name": "Petri + self-hosted Flagsmith",
+  "image": "mcr.microsoft.com/devcontainers/javascript-node:1-22-bookworm",
+  "features": { "ghcr.io/devcontainers/features/docker-in-docker:2": {} },
+  "hostRequirements": { "cpus": 4, "memory": "8gb" },
+  "forwardPorts": [8000, 3000],
+  "portsAttributes": {
+    "8000": { "label": "Flagsmith dashboard" },
+    "3000": { "label": "Petri Coffee shop" }
+  },
+  "postCreateCommand": "bash .devcontainer/setup.sh",
+  "postAttachCommand": "code --install-extension extension/petri.vsix --force >/dev/null 2>&1 || true",
+  "customizations": {
+    "codespaces": { "openFiles": ["demo-app/server.mjs"] },
+    "vscode": { "settings": { "petri.apiUrl": "http://localhost:8000/api/v1" } }
+  }
+}

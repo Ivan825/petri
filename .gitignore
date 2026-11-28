@@ -6,3 +6,7 @@ dist/
 .petri/
 .DS_Store
 *.log
+
+# Written by selfhost/bootstrap.mjs (secret) and its CLI binding
+flagsmith.env
+/flagsmith.json
