@@ -13,6 +13,7 @@ export interface Snapshot {
   warehouseEnabled: boolean | null;
   trackedEvents: Set<string>;                    // every trackEvent name in the workspace
   selfHosted?: boolean;                          // connected API isn't Flagsmith Cloud
+  asOf?: Map<number, string | null>;             // when Flagsmith last computed each experiment's results
 }
 
 export type Severity = "error" | "warning" | "info" | "hint";

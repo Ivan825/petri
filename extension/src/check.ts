@@ -8,6 +8,8 @@ import { scan, fileFacts } from "./scanner.ts";
 import { parseEnvFile } from "./envfile.ts";
 import { analyse, summarise, recommend, phantomVariants, srmCheck, type Finding, type Snapshot } from "./insights.ts";
 import { codeDrift, definitionDrift, lockEntry, newLock, stopProgress, TREATMENT_CODE, type TreatmentLock } from "./treatment.ts";
+import { watch, blame, armsAndSplit, type CommitRef, type WatchAlert } from "./watch.ts";
+import { execFileSync } from "node:child_process";
 
 const EXTENSIONS = new Set([".js", ".jsx", ".ts", ".tsx", ".mjs", ".cjs", ".py", ".go", ".rb", ".java", ".kt", ".swift", ".dart", ".php", ".cs", ".rs", ".vue", ".svelte"]);
 const SKIP_DIRS = new Set(["node_modules", "dist", "build", "out", ".git", "vendor", "coverage", ".next", "__pycache__", "venv", ".venv"]);
@@ -83,7 +85,12 @@ async function liveSnapshot(c: Connection, trackedEvents: Set<string>): Promise<
   ]);
   const detailed = await Promise.all(experiments.map((e) => client.experiment(envKey, e.id).catch(() => e)));
   const results = new Map<number, ResultsPayload | null>();
-  await Promise.all(detailed.filter((e) => e.started_at).map(async (e) => results.set(e.id, (await client.results(envKey, e.id).catch(() => null))?.payload ?? null)));
+  const asOf = new Map<number, string | null>();
+  await Promise.all(detailed.filter((e) => e.started_at).map(async (e) => {
+    const r = await client.results(envKey, e.id).catch(() => null);
+    results.set(e.id, r?.payload ?? null);
+    asOf.set(e.id, r?.as_of ?? null);
+  }));
   return {
     features: features.filter((f) => !f.is_archived),
     states: new Map(states.filter((s) => s.identity === null && s.feature_segment === null).map((s) => [s.feature, s])),
@@ -93,7 +100,21 @@ async function liveSnapshot(c: Connection, trackedEvents: Set<string>): Promise<
     warehouseEnabled: warehouse === undefined ? null : !!warehouse,
     trackedEvents,
     selfHosted: !isCloud(client.apiUrl),
+    asOf,
   };
+}
+
+/** Recent commits in the repo holding `root`, with paths relative to `root` (empty outside git). */
+export function recentCommits(root: string, hours = 72): CommitRef[] {
+  try {
+    const prefix = execFileSync("git", ["-C", root, "rev-parse", "--show-prefix"], { encoding: "utf8" }).trim();
+    const log = execFileSync("git", ["-C", root, "log", `--since=${hours} hours ago`, "--format=%x1e%H%x09%cI%x09%s", "--name-only"], { encoding: "utf8" });
+    return log.split("\x1e").filter((b) => b.trim()).map((b) => {
+      const [head, ...files] = b.trim().split("\n");
+      const [sha, at, subject] = head.split("\t");
+      return { sha: sha.slice(0, 7), at, subject, files: files.filter(Boolean).map((f) => (prefix && f.startsWith(prefix) ? f.slice(prefix.length) : f)) };
+    });
+  } catch { return []; }
 }
 
 export interface CheckReport {
@@ -159,6 +180,8 @@ export interface ExperimentStatus {
   treatmentChanges: string[];
   /** Progress towards a pre-registered stop in petri.lock.json, if any. */
   stop: { reached: boolean; text: string } | null;
+  /** Petri Watch: measurement breaks in the hourly timelines, with the commit that likely caused each. */
+  alerts: WatchAlert[];
   reasons: string[];
   srm: { p: number | null; source: string | null };
   metrics: { name: string; expected: string; arms: { key: string; n: number; mean: number; lift: number | null; ciLow: number | null; ciHigh: number | null; chanceToWin: number | null; expectedLoss: number | null }[] }[];
@@ -170,7 +193,8 @@ export async function experimentStatus(o: CheckOptions): Promise<ExperimentStatu
   if (!c.credential || !c.envKey) throw new Error("Needs a Flagsmith API key (FLAGSMITH_API_KEY, FLAGSMITH_API_KEY_<host> or flagsmith.env) and an environment (flagsmith.json or the environment argument).");
   const snap = await liveSnapshot(c, new Set());
   const lock = readLock(c.root);
-  const files = lock ? [...walk(c.root)].map((path) => ({ path: rel(c.root, path), text: readFileSync(path, "utf8") })) : [];
+  const files = [...walk(c.root)].map((path) => ({ path: rel(c.root, path), text: readFileSync(path, "utf8") }));
+  const commits = recentCommits(c.root);
   return snap.experiments.map((e: Experiment) => {
     const feature = snap.features.find((f) => f.id === (typeof e.feature === "number" ? e.feature : e.feature.id));
     const results = snap.results.get(e.id) ?? null;
@@ -181,6 +205,13 @@ export async function experimentStatus(o: CheckOptions): Promise<ExperimentStatu
       id: e.id, name: e.name, flag: feature?.name ?? "?", status: e.status, hypothesis: e.hypothesis,
       verdict: e.status === "completed" ? "completed" : rec.verdict, variantKey: rec.variantKey,
       variantId: feature?.multivariate_options.find((m) => m.key === rec.variantKey)?.id ?? null, reasons: rec.reasons, srm,
+      alerts: (() => {
+        if (!results || !feature || e.status === "completed") return [];
+        const { arms, split } = armsAndSplit(e, feature);
+        const names = Object.fromEntries(snap.metrics.map((m) => [m.id, m.name]));
+        const relevant = files.filter((f) => scan(f.text).some((r) => r.name === feature.name || r.kind === "event") || fileFacts(f.text).initLine !== null).map((f) => f.path);
+        return watch(results, arms, split, { asOf: snap.asOf?.get(e.id) ?? null, metricNames: names }).map((a) => ({ ...a, commit: blame(a, commits, relevant) }));
+      })(),
       stop: stopProgress(lock?.experiments.find((x) => x.id === e.id), summaries[0]?.arms.reduce((n, a) => n + a.n, 0) ?? 0),
       treatmentChanges: (() => {
         const l = lock?.experiments.find((x) => x.id === e.id);
@@ -213,4 +244,17 @@ export async function writeLockFor(o: CheckOptions): Promise<TreatmentLock> {
   const lock = { ...newLock(c.envKey, entries), decisions: readLock(c.root)?.decisions ?? [] };
   writeFileSync(join(c.root, LOCK_FILE), JSON.stringify(lock, null, 2) + "\n");
   return lock;
+}
+
+/** Asks Flagsmith to recompute running experiments' exposures and results (changes nothing users see). */
+export async function refreshRunning(o: CheckOptions): Promise<void> {
+  const c = resolveConnection(o);
+  if (!c.credential || !c.envKey) return;
+  const client = new FlagsmithClient(c.apiUrl, c.credential);
+  const list = await client.experiments(c.envKey);
+  for (const e of list.filter((x) => x.status === "running" || x.status === "paused")) {
+    await client.send(client.plan.refreshExposures(c.envKey, e.id)).catch(() => undefined);
+    await client.send(client.plan.refreshResults(c.envKey, e.id)).catch(() => undefined);
+  }
+  await new Promise((r) => setTimeout(r, 15_000));
 }

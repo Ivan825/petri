@@ -1,0 +1,172 @@
+<!doctype html>
+<html lang="en" data-root="../../">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Petri Watch: catch a running experiment's measurement breaking · Petri</title>
+<meta name="description" content="Petri Watch: alerts when a running experiment's measurement breaks, and blames the commit.">
+<meta property="og:title" content="Petri Watch: catch a running experiment's measurement breaking · Petri">
+<meta property="og:description" content="Petri Watch: alerts when a running experiment's measurement breaks, and blames the commit.">
+<meta property="og:image" content="https://ivan825.github.io/petri/media/results.jpg">
+<meta name="theme-color" content="#09090b">
+<link rel="icon" href="../../playground/logo-dark.svg">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700&family=Geist+Mono:wght@400;500;600;700&display=swap">
+<link rel="stylesheet" href="../../site.css?v=7">
+<script>(function () { var t = localStorage.getItem("petri-theme"); if (t === "dark" || t === "light") document.documentElement.dataset.theme = t; })();</script>
+</head>
+<body>
+
+<!-- site:nav -->
+<header class="nav">
+  <div class="wrap">
+    <a class="brand" href="../../" aria-label="Petri home">
+      <img class="logo-for-dark" src="../../playground/logo-dark.svg" alt="Petri" width="80" height="26">
+      <img class="logo-for-light" src="../../playground/logo-light.svg" alt="Petri" width="80" height="26">
+    </a>
+    <nav class="links" aria-label="Sections">
+      <a href="../../how-it-works/">How it works</a>
+      <a href="../../playground/">Playground</a>
+      <a href="../../experiment/">Experiment</a>
+      <a href="../../install/">Install</a>
+      <a href="../../trust/">Trust</a>
+      <a href="../../docs/" aria-current="page">Docs</a>
+    </nav>
+    <div class="actions">
+      <button class="theme" type="button" id="theme" aria-label="Colour theme"><span aria-hidden="true">◐</span> <span id="themeLabel">Auto</span></button>
+      <a class="btn secondary small gh" href="https://github.com/Ivan825/petri">GitHub</a>
+      <a class="btn primary small" href="../../install/">Install</a>
+      <button class="menu" type="button" id="menu" aria-label="Menu" aria-expanded="false" aria-controls="mobileNav">☰</button>
+    </div>
+  </div>
+  <nav class="mobile-nav" id="mobileNav" aria-label="Sections" hidden>
+    <a href="../../how-it-works/">How it works</a><a href="../../playground/">Playground</a><a href="../../experiment/">Experiment</a><a href="../../install/">Install</a><a href="../../trust/">Trust</a><a href="../../docs/" aria-current="page">Docs</a>
+    <a href="https://github.com/Ivan825/petri">GitHub</a>
+  </nav>
+</header>
+<!-- /site:nav -->
+
+<main id="top">
+<div class="wrap docs-layout">
+  <aside class="docs-side"><div class="sticky"><nav aria-label="Docs" class="docs-nav">
+  <a class="docs-home" href="../../docs/">~/docs</a>
+  <p class="docs-group">Get started</p>
+  <ul><li><a href="../../docs/quickstart/">Quick start</a></li><li><a href="../../docs/configuration/">Configuration</a></li><li><a href="../../docs/self-hosting/">Self-hosting Flagsmith for experiments</a></li></ul>
+  <p class="docs-group">Use Petri</p>
+  <ul><li><a href="../../docs/diagnostics/">Diagnostics</a></li><li><a href="../../docs/decision-rule/">The decision rule</a></li><li><a href="../../docs/copilot/">Experiment Copilot</a></li><li><a href="../../docs/watch/" aria-current="page" class="active">Petri Watch: catch a running experiment's measurement breaking</a></li></ul>
+  <p class="docs-group">Automate</p>
+  <ul><li><a href="../../docs/cli/">CLI and CI</a></li><li><a href="../../docs/mcp/">MCP server</a></li><li><a href="../../docs/agent-skill/">Agent Skill</a></li></ul>
+  <p class="docs-group">Reference</p>
+  <ul><li><a href="../../docs/experiment/">The Petri Coffee experiment</a></li><li><a href="../../docs/eval/">Does Petri help an agent? A measured comparison</a></li><li><a href="../../docs/faq/">FAQ and troubleshooting</a></li><li><a href="../../docs/changelog/">Changelog</a></li></ul>
+</nav></div></aside>
+  <article class="docs-main">
+    <details class="docs-mobile"><summary>All docs</summary><nav aria-label="Docs" class="docs-nav">
+  <a class="docs-home" href="../../docs/">~/docs</a>
+  <p class="docs-group">Get started</p>
+  <ul><li><a href="../../docs/quickstart/">Quick start</a></li><li><a href="../../docs/configuration/">Configuration</a></li><li><a href="../../docs/self-hosting/">Self-hosting Flagsmith for experiments</a></li></ul>
+  <p class="docs-group">Use Petri</p>
+  <ul><li><a href="../../docs/diagnostics/">Diagnostics</a></li><li><a href="../../docs/decision-rule/">The decision rule</a></li><li><a href="../../docs/copilot/">Experiment Copilot</a></li><li><a href="../../docs/watch/" aria-current="page" class="active">Petri Watch: catch a running experiment's measurement breaking</a></li></ul>
+  <p class="docs-group">Automate</p>
+  <ul><li><a href="../../docs/cli/">CLI and CI</a></li><li><a href="../../docs/mcp/">MCP server</a></li><li><a href="../../docs/agent-skill/">Agent Skill</a></li></ul>
+  <p class="docs-group">Reference</p>
+  <ul><li><a href="../../docs/experiment/">The Petri Coffee experiment</a></li><li><a href="../../docs/eval/">Does Petri help an agent? A measured comparison</a></li><li><a href="../../docs/faq/">FAQ and troubleshooting</a></li><li><a href="../../docs/changelog/">Changelog</a></li></ul>
+</nav></details>
+    <p class="crumbs"><a href="../../docs/">docs</a> / use petri</p>
+    <h1 class="doc-title">Petri Watch: catch a running experiment's measurement breaking</h1>
+    <p class="doc-summary">Petri Watch: alerts when a running experiment's measurement breaks, and blames the commit.</p>
+    
+    <div class="doc" id="doc-body">
+<p>The worst experiment failures happen in production, after a deploy. One variant&#39;s checkout stops sending its event, or one arm stops recording exposures. Flags keep working, the dashboard keeps showing a chance to win, and the experiment quietly measures one arm with half its data.</p>
+<p>Flagsmith&#39;s results include <strong>hourly timelines per arm</strong>: new users enrolled, and users converted on each metric. Petri Watch reads them for every running experiment and looks for breaks:</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Alert</th>
+<th>What it means</th>
+<th>How it&#39;s decided</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><strong>An arm stopped converting</strong></td>
+<td>That arm&#39;s users still arrive, but its events stopped being sent or counted</td>
+<td>0 conversions over ≥ 2 complete hours, when that arm&#39;s own earlier rate predicts enough that zero has &lt; 1% probability (Poisson)</td>
+</tr>
+<tr>
+<td><strong>An arm stopped enrolling</strong></td>
+<td>Its exposures are no longer recorded</td>
+<td>0 new users over ≥ 2 hours while the other arms continue, with &lt; 1% probability of that by chance</td>
+</tr>
+<tr>
+<td><strong>Enrolment stopped</strong></td>
+<td>Nobody is enrolled any more: the flag read or exposure stopped running, or traffic stopped</td>
+<td>0 new users across all arms for ≥ 2 hours after a steady rate</td>
+</tr>
+<tr>
+<td><strong>The split broke</strong></td>
+<td>The arms were balanced, then from some hour on they aren&#39;t</td>
+<td>The change point where the split is fair before (p &gt; 0.05) and mismatched after (p &lt; 0.001)</td>
+</tr>
+</tbody></table></div>
+<p>Only complete hours count: the newest bucket is still filling. A single quiet hour isn&#39;t an outage.</p>
+<p><strong>Blame.</strong> For each alert, Petri finds the last commit before the break that touched the experiment&#39;s code: files that read its flag, send events or initialise the SDK. The alert names it:</p>
+<div class="code-block"><div class="code-label">text<button class="copy" type="button">copy</button></div><pre><code>✖ #1 checkout_cta: free_shipping stopped converting on Checkout conversion at 28 Nov, 23:30:
+  0 conversions from 412 new users in 3 h (expected ~52). Its events are no longer sent or counted.
+  Likely cause: 7c1e0a2 &quot;Free-shipping orders get their own checkout route&quot; (28 Nov, 22:00), touching server.mjs.</code></pre></div>
+<h2 id="where-it-runs"><a class="anchor" href="#where-it-runs" aria-hidden="true">#</a>Where it runs</h2>
+<ul>
+<li><strong>Editor:</strong> each refresh checks every running experiment. A new break raises one notification and a red &quot;Measurement broke&quot; line in the experiment&#39;s tree, with the commit in the tooltip. The copilot&#39;s report includes it too.</li>
+<li><strong>Terminal:</strong> <code>npx petri-check watch . [--refresh]</code> exits 1 when something broke, so it can gate a deploy. <code>--refresh</code> asks Flagsmith to recompute results first. <code>petri-check experiments</code> shows the same alerts per experiment.</li>
+<li><strong>On a schedule:</strong> no new infrastructure, since a failed run emails you.</li>
+</ul>
+<div class="code-block"><div class="code-label">yaml<button class="copy" type="button">copy</button></div><pre><code># .github/workflows/petri-watch.yml
+on:
+  schedule: [{ cron: &quot;17 * * * *&quot; }]   # hourly
+jobs:
+  watch:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+        with: { fetch-depth: 50 }        # history, for blame
+      - uses: Ivan825/petri@v0.1.4
+        with:
+          command: watch
+          environment: ${{ vars.FLAGSMITH_ENVIRONMENT }}
+          api_url: https://flags.example.com/api/v1/
+        env:
+          FLAGSMITH_API_KEY: ${{ secrets.FLAGSMITH_API_KEY }}</code></pre></div>
+<ul>
+<li><strong>Agents:</strong> the MCP tool <code>petri_experiments</code> returns the alerts, so Claude Code or Cursor can report them.</li>
+</ul>
+<h2 id="what-it-doesnt-do"><a class="anchor" href="#what-it-doesnt-do" aria-hidden="true">#</a>What it doesn&#39;t do</h2>
+<p>It sees what Flagsmith recorded, hour by hour. It can&#39;t tell a real drop in buying from a tracking bug when the drop isn&#39;t to zero: that&#39;s what the results and guardrails are for. It needs a few hours of history before it calls anything.</p>
+
+    </div>
+    <div class="doc-source"><span>docs/watch.md</span><a href="https://github.com/Ivan825/petri/blob/main/docs/watch.md">View or edit on GitHub →</a></div>
+    <nav class="prevnext" aria-label="Previous and next">
+      <a href="../../docs/experiment/"><span>← previous</span>The Petri Coffee experiment</a>
+      <a class="next" href="../../docs/eval/"><span>next →</span>Does Petri help an agent? A measured comparison</a>
+    </nav>
+  </article>
+  <aside class="docs-toc"><nav class="sticky" aria-label="On this page"><p>On this page</p><ul><li class="d2"><a href="#where-it-runs">Where it runs</a></li><li class="d2"><a href="#what-it-doesnt-do">What it doesn't do</a></li></ul></nav></aside>
+</div>
+</main>
+
+<!-- site:footer -->
+<footer>
+  <div class="wrap foot-grid">
+    <div class="foot-brand">
+      <img class="logo-for-dark" src="../../playground/logo-dark.svg" alt="Petri" width="62" height="20">
+      <img class="logo-for-light" src="../../playground/logo-light.svg" alt="Petri" width="62" height="20">
+      <p>Run Flagsmith experiments where the code lives. MIT · built for Toggle Wars (WeMakeDevs × Flagsmith).</p>
+    </div>
+    <div><h4>Product</h4><a href="../../how-it-works/">How it works</a><a href="../../playground/">Playground</a><a href="../../experiment/">Experiment</a><a href="../../trust/">Trust</a></div>
+    <div><h4>Docs</h4><a href="../../docs/quickstart/">Quick start</a><a href="../../docs/diagnostics/">Diagnostics</a><a href="../../docs/cli/">CLI and CI</a><a href="../../docs/mcp/">MCP server</a></div>
+    <div><h4>Get it</h4><a href="../../install/">Install</a><a href="https://github.com/Ivan825/petri/releases">Releases</a><a href="https://open-vsx.org/extension/ivan825/petri">Open VSX</a><a href="https://www.npmjs.com/package/petri-check">npm</a><a href="https://github.com/Ivan825/petri">GitHub</a></div>
+  </div>
+</footer>
+<!-- /site:footer -->
+
+<script src="../../site.js?v=5"></script>
+</body>
+</html>

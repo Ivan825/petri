@@ -4,6 +4,8 @@ import type { Snapshot } from "./insights";
 import { scan } from "./scanner";
 import { parseEnvFile } from "./envfile";
 import { definitionDrift, lockEntry, newLock, type Decision, type TreatmentLock } from "./treatment";
+import { watch, blame, armsAndSplit, type WatchAlert } from "./watch";
+import { recentCommits } from "./check";
 
 const SECRET_KEY = "petri.credential";
 
@@ -17,6 +19,9 @@ export class Store implements vscode.Disposable {
   /** petri.lock.json in the workspace root, and what changed in Flagsmith since it was written (by experiment id). */
   lock: TreatmentLock | null = null;
   lockDrift = new Map<number, string[]>();
+  /** Petri Watch: measurement breaks in running experiments' timelines, by experiment id. */
+  watchAlerts = new Map<number, WatchAlert[]>();
+  private readonly alerted = new Set<string>();
   computations = new Map<number, Computation<ResultsPayload> | null>();
   lastError: string | null = null;
   loading = false;
@@ -128,6 +133,7 @@ export class Store implements vscode.Disposable {
       };
       if (!this.snapshot.trackedEvents.size) await this.scanWorkspaceEvents();
       await this.readLock();
+      await this.runWatch();
       this.lastError = null;
     } catch (err) {
       this.lastError = (err as Error).message;
@@ -181,6 +187,31 @@ export class Store implements vscode.Disposable {
     const cfg = vscode.workspace.getConfiguration("petri");
     const uris = await vscode.workspace.findFiles(cfg.get<string>("include")!, cfg.get<string>("exclude"), 3000);
     return Promise.all(uris.map(async (u) => ({ path: vscode.workspace.asRelativePath(u, false), text: new TextDecoder().decode(await vscode.workspace.fs.readFile(u)) })));
+  }
+
+  /** Checks running experiments' hourly timelines for measurement breaks and blames the likely commit. */
+  async runWatch(): Promise<void> {
+    const root = vscode.workspace.workspaceFolders?.[0]?.uri.fsPath;
+    const commits = root ? recentCommits(root) : [];
+    const files = commits.length ? await this.workspaceFiles().catch(() => []) : [];
+    const relevant = files.filter((f) => scan(f.text).length).map((f) => f.path);
+    this.watchAlerts = new Map();
+    for (const e of this.snapshot.experiments.filter((x) => x.status === "running" || x.status === "paused")) {
+      const results = this.snapshot.results.get(e.id);
+      const feature = this.snapshot.features.find((f) => f.id === (typeof e.feature === "number" ? e.feature : e.feature.id));
+      if (!results || !feature) continue;
+      const { arms, split } = armsAndSplit(e, feature);
+      const names = Object.fromEntries(this.snapshot.metrics.map((m) => [m.id, m.name]));
+      const alerts = watch(results, arms, split, { asOf: this.computations.get(e.id)?.as_of ?? null, metricNames: names }).map((a) => ({ ...a, commit: blame(a, commits, relevant) }));
+      if (!alerts.length) continue;
+      this.watchAlerts.set(e.id, alerts);
+      for (const a of alerts) {
+        const key = `${e.id}:${a.kind}:${a.arm}:${a.since}`;
+        if (this.alerted.has(key)) continue;
+        this.alerted.add(key);
+        void vscode.window.showErrorMessage(`Petri Watch · ${e.name}: ${a.message}${a.commit ? ` Likely cause: ${a.commit.sha} "${a.commit.subject}".` : ""}`, "Open results").then((pick) => { if (pick) void vscode.commands.executeCommand("petri.openExperiment", e.id); });
+      }
+    }
   }
 
   /** Pre-registers when an experiment should be decided. */

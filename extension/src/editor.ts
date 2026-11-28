@@ -56,6 +56,9 @@ export class ExplorerTree implements vscode.TreeDataProvider<Node> {
       out.push({ kind: "line", label: e.started_at ? "Waiting for first results…" : "Not started", icon: "clock" });
       return out;
     }
+    for (const a of this.store.watchAlerts.get(e.id) ?? []) {
+      out.push({ kind: "line", label: `Measurement broke${a.arm ? `: ${a.arm}` : ""}`, detail: a.commit ? `after ${a.commit.sha}` : "Petri Watch", tooltip: `${a.message}${a.commit ? `\nLikely cause: ${a.commit.sha} "${a.commit.subject}" (${a.commit.files.join(", ")})` : ""}`, icon: "error" });
+    }
     const drift = this.store.lockDrift.get(e.id);
     if (drift?.length) out.push({ kind: "line", label: "Treatment changed while running", detail: "PETRI013", tooltip: drift.join("\n"), icon: "warning" });
     const summaries = summarise(results, e, snap.metrics);

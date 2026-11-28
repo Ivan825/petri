@@ -168,6 +168,7 @@ export class Operations {
     const n = summaries[0]?.arms.reduce((s, a) => s + a.n, 0) ?? 0;
     const stop = stopProgress(this.store.lock?.experiments.find((x) => x.id === id), n);
     if (stop) lines.push(`Pre-registered stop: ${stop.text}.`);
+    for (const a of this.store.watchAlerts?.get(id) ?? []) lines.push(`MEASUREMENT BROKE (Petri Watch): ${a.message}${a.commit ? ` Likely cause: commit ${a.commit.sha} "${a.commit.subject}" touching ${a.commit.files.join(", ")}.` : ""} Results after that point are incomplete for that arm; say so before any decision.`);
     const drift = this.store.lockDrift?.get(id);
     if (drift?.length) lines.push(`TREATMENT CHANGED while running (PETRI013): ${drift.join("; ")}. The results mix two treatments; say so before any decision.`);
     if (stop && !stop.reached && rec.verdict === "ship") lines.push("The planned stop isn't reached, so this verdict is provisional: report it, but don't complete the experiment yet.");

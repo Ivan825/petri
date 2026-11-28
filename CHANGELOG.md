@@ -8,6 +8,12 @@ follow [Semantic Versioning](https://semver.org/).
 
 ### Added
 
+- **Petri Watch**: reads running experiments' hourly per-arm timelines and
+  alerts when an arm stops converting or enrolling, enrolment stops, or the
+  split breaks (Poisson and chi-square tests, complete hours only), blaming
+  the last commit that touched the experiment's code. In the editor
+  (notification and tree), `petri-check watch` (exit 1, `--refresh`), the
+  Action (`command: watch`, on a schedule) and MCP.
 - **Pre-registered stop**: `petri-check lock --stop-at/--stop-n` or **Petri:
   Pre-register When to Decide** records when to decide. The CodeLens shows
   progress, and a SHIP before the stop is marked provisional in the copilot's

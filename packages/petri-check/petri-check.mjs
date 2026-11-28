@@ -868,17 +868,138 @@ function stopProgress(locked, n, now = /* @__PURE__ */ new Date()) {
   }
   if (stop.at) {
     const at = new Date(stop.at);
-    const hours = (at.getTime() - now.getTime()) / 36e5;
+    const hours2 = (at.getTime() - now.getTime()) / 36e5;
     const when = at.toLocaleString("en-GB", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" });
-    if (hours > 0) {
+    if (hours2 > 0) {
       reached = false;
-      parts.push(`stops ${when} (${hours >= 48 ? `${Math.round(hours / 24)} days` : hours >= 1 ? `${Math.round(hours)} h` : `${Math.max(1, Math.round(hours * 60))} min`} left)`);
+      parts.push(`stops ${when} (${hours2 >= 48 ? `${Math.round(hours2 / 24)} days` : hours2 >= 1 ? `${Math.round(hours2)} h` : `${Math.max(1, Math.round(hours2 * 60))} min`} left)`);
     } else parts.push(`planned stop ${when} passed`);
   }
   return { reached, text: reached ? `planned stop reached (${parts.join(", ")})` : `pre-registered: ${parts.join(", ")}` };
 }
 
+// src/watch.ts
+var hours = (points, field) => (points ?? []).map((p) => ({ at: p.bucket, values: p[field] ?? {} })).sort((a, b) => a.at.localeCompare(b.at));
+var fmtHour = (iso) => new Date(iso).toLocaleString("en-GB", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" });
+function completed(series, asOf) {
+  if (!asOf || !series.length) return series.slice(0, -1);
+  const cutoff = new Date(asOf).getTime() - 36e5;
+  return series.filter((h) => new Date(h.at).getTime() <= cutoff);
+}
+function trailingRun(series, quiet) {
+  let i = series.length;
+  while (i > 0 && quiet(series[i - 1])) i--;
+  return { start: i, length: series.length - i };
+}
+function watch(results, arms, split, opts = { asOf: null }) {
+  const minHours = opts.minHours ?? 2;
+  const out = [];
+  const exp = completed(hours(results.exposures_timeseries?.points, "new_identities"), opts.asOf);
+  if (exp.length < minHours + 2) return out;
+  const total = (h) => arms.reduce((s, a) => s + (h.values[a] ?? 0), 0);
+  const all = trailingRun(exp, (h) => total(h) === 0);
+  const before = exp.slice(0, all.start);
+  const rate = before.length ? before.reduce((s, h) => s + total(h), 0) / before.length : 0;
+  if (all.length >= minHours && rate >= 3) {
+    out.push({
+      kind: "enrolment_stopped",
+      arm: null,
+      since: exp[all.start].at,
+      message: `No new users enrolled since ${fmtHour(exp[all.start].at)} (0 in ${all.length} h; it was ~${Math.round(rate)}/h). The flag read or its exposure stopped running, or traffic stopped.`
+    });
+    return out;
+  }
+  for (const arm of arms) {
+    const run = trailingRun(exp, (h) => (h.values[arm] ?? 0) === 0 && total(h) > 0);
+    const prior = exp.slice(0, run.start);
+    const share = prior.reduce((s, h) => s + (h.values[arm] ?? 0), 0) / Math.max(1, prior.reduce((s, h) => s + total(h), 0));
+    const expected = exp.slice(run.start).reduce((s, h) => s + total(h), 0) * share;
+    if (run.length >= minHours && Math.exp(-expected) < 0.01) {
+      out.push({
+        kind: "arm_enrolment_stopped",
+        arm,
+        since: exp[run.start].at,
+        message: `${arm} stopped enrolling users at ${fmtHour(exp[run.start].at)}: 0 in ${run.length} h while the other arms kept going (expected ~${Math.round(expected)}). Its exposures are no longer recorded.`
+      });
+    }
+  }
+  const enrolledAt = (arm, from) => exp.slice(from).reduce((s, h) => s + (h.values[arm] ?? 0), 0);
+  for (const m of results.metrics) {
+    const conv = completed(hours(m.conversions_timeseries?.points, "converted_identities"), opts.asOf);
+    if (conv.length < minHours + 2) continue;
+    for (const arm of arms) {
+      if (out.some((a) => a.arm === arm)) continue;
+      const run = trailingRun(conv, (h) => (h.values[arm] ?? 0) === 0);
+      if (run.length < minHours || run.start === 0) continue;
+      const since = conv[run.start].at;
+      const fromExp = exp.findIndex((h) => h.at >= since);
+      if (fromExp < 0) continue;
+      const priorConv = conv.slice(0, run.start).reduce((s, h) => s + (h.values[arm] ?? 0), 0);
+      const priorUsers = exp.slice(0, fromExp).reduce((s, h) => s + (h.values[arm] ?? 0), 0);
+      const users = enrolledAt(arm, fromExp);
+      const expected = priorUsers ? priorConv / priorUsers * users : 0;
+      if (Math.exp(-expected) < 0.01) {
+        out.push({
+          kind: "arm_conversions_stopped",
+          arm,
+          since,
+          message: `${arm} stopped converting on ${opts.metricNames?.[m.metric_id] ?? `metric ${m.metric_id}`} at ${fmtHour(since)}: 0 conversions from ${users} new users in ${run.length} h (expected ~${Math.round(expected)}). Its events are no longer sent or counted.`
+        });
+      }
+    }
+  }
+  const weights = arms.map((a) => split[a] ?? 0);
+  const wSum = weights.reduce((s, w) => s + w, 0);
+  if (wSum > 0 && exp.length >= 6) {
+    const chiOf = (slice) => {
+      const n = arms.map((a) => slice.reduce((s, h) => s + (h.values[a] ?? 0), 0));
+      const N = n.reduce((s, x) => s + x, 0);
+      if (N < 100) return null;
+      return n.reduce((s, x, i) => {
+        const e = N * weights[i] / wSum;
+        return e ? s + (x - e) ** 2 / e : s;
+      }, 0);
+    };
+    let best = null;
+    for (let cut = 3; cut <= exp.length - 3; cut++) {
+      const ce = chiOf(exp.slice(0, cut)), cl = chiOf(exp.slice(cut));
+      if (ce === null || cl === null) continue;
+      const early = chiSquareSurvival(ce, arms.length - 1), late = chiSquareSurvival(cl, arms.length - 1);
+      if (early <= 0.05 || late >= 1e-3) continue;
+      const perHour = cl / (exp.length - cut);
+      if (!best || perHour > best.perHour * 1.05) best = { cut, perHour, early, late };
+    }
+    if (best) out.push({
+      kind: "split_drift",
+      arm: null,
+      since: exp[best.cut].at,
+      message: `The traffic split broke at ${fmtHour(exp[best.cut].at)}: fair before (p = ${best.early.toFixed(2)}), mismatched since (p = ${best.late.toExponential(1)}). Something after that point assigns or records arms unevenly.`
+    });
+  }
+  return out;
+}
+function blame(alert, commits, files2, lookbackHours = 12) {
+  const t = new Date(alert.since).getTime() + 36e5;
+  return commits.filter((c) => {
+    const at = new Date(c.at).getTime();
+    return at <= t && at >= t - lookbackHours * 36e5 && (!files2.length || c.files.some((f) => files2.includes(f)));
+  }).sort((a, b) => b.at.localeCompare(a.at))[0];
+}
+function armsAndSplit(e, feature) {
+  const arms = ["control", ...feature.multivariate_options.map((o2) => o2.key).filter((k) => !!k)];
+  const split = {};
+  const vals = e.experiment_rollout?.multivariate_feature_state_values ?? [];
+  for (const v of vals) {
+    const k = feature.multivariate_options.find((o2) => o2.id === v.multivariate_feature_option)?.key;
+    if (k) split[k] = v.percentage_allocation;
+  }
+  if (vals.length) split.control = 100 - Object.values(split).reduce((s, x) => s + x, 0);
+  else for (const a of arms) split[a] = 1;
+  return { arms, split };
+}
+
 // src/check.ts
+import { execFileSync } from "node:child_process";
 var EXTENSIONS = /* @__PURE__ */ new Set([".js", ".jsx", ".ts", ".tsx", ".mjs", ".cjs", ".py", ".go", ".rb", ".java", ".kt", ".swift", ".dart", ".php", ".cs", ".rs", ".vue", ".svelte"]);
 var SKIP_DIRS = /* @__PURE__ */ new Set(["node_modules", "dist", "build", "out", ".git", "vendor", "coverage", ".next", "__pycache__", "venv", ".venv"]);
 var OFFLINE_CODES = /* @__PURE__ */ new Set(["PETRI007", "PETRI008", "PETRI012", "PETRI013"]);
@@ -931,7 +1052,12 @@ async function liveSnapshot(c, trackedEvents) {
   ]);
   const detailed = await Promise.all(experiments.map((e) => client.experiment(envKey, e.id).catch(() => e)));
   const results = /* @__PURE__ */ new Map();
-  await Promise.all(detailed.filter((e) => e.started_at).map(async (e) => results.set(e.id, (await client.results(envKey, e.id).catch(() => null))?.payload ?? null)));
+  const asOf = /* @__PURE__ */ new Map();
+  await Promise.all(detailed.filter((e) => e.started_at).map(async (e) => {
+    const r = await client.results(envKey, e.id).catch(() => null);
+    results.set(e.id, r?.payload ?? null);
+    asOf.set(e.id, r?.as_of ?? null);
+  }));
   return {
     features: features.filter((f) => !f.is_archived),
     states: new Map(states.filter((s) => s.identity === null && s.feature_segment === null).map((s) => [s.feature, s])),
@@ -940,8 +1066,22 @@ async function liveSnapshot(c, trackedEvents) {
     results,
     warehouseEnabled: warehouse === void 0 ? null : !!warehouse,
     trackedEvents,
-    selfHosted: !isCloud(client.apiUrl)
+    selfHosted: !isCloud(client.apiUrl),
+    asOf
   };
+}
+function recentCommits(root2, hours2 = 72) {
+  try {
+    const prefix = execFileSync("git", ["-C", root2, "rev-parse", "--show-prefix"], { encoding: "utf8" }).trim();
+    const log = execFileSync("git", ["-C", root2, "log", `--since=${hours2} hours ago`, "--format=%x1e%H%x09%cI%x09%s", "--name-only"], { encoding: "utf8" });
+    return log.split("").filter((b) => b.trim()).map((b) => {
+      const [head, ...files2] = b.trim().split("\n");
+      const [sha, at, subject] = head.split("	");
+      return { sha: sha.slice(0, 7), at, subject, files: files2.filter(Boolean).map((f) => prefix && f.startsWith(prefix) ? f.slice(prefix.length) : f) };
+    });
+  } catch {
+    return [];
+  }
 }
 async function runCheck(o2) {
   const c = resolveConnection(o2);
@@ -990,7 +1130,8 @@ async function experimentStatus(o2) {
   if (!c.credential || !c.envKey) throw new Error("Needs a Flagsmith API key (FLAGSMITH_API_KEY, FLAGSMITH_API_KEY_<host> or flagsmith.env) and an environment (flagsmith.json or the environment argument).");
   const snap = await liveSnapshot(c, /* @__PURE__ */ new Set());
   const lock = readLock(c.root);
-  const files2 = lock ? [...walk(c.root)].map((path) => ({ path: rel(c.root, path), text: readFileSync(path, "utf8") })) : [];
+  const files2 = [...walk(c.root)].map((path) => ({ path: rel(c.root, path), text: readFileSync(path, "utf8") }));
+  const commits = recentCommits(c.root);
   return snap.experiments.map((e) => {
     const feature = snap.features.find((f) => f.id === (typeof e.feature === "number" ? e.feature : e.feature.id));
     const results = snap.results.get(e.id) ?? null;
@@ -1008,6 +1149,13 @@ async function experimentStatus(o2) {
       variantId: feature?.multivariate_options.find((m) => m.key === rec.variantKey)?.id ?? null,
       reasons: rec.reasons,
       srm,
+      alerts: (() => {
+        if (!results || !feature || e.status === "completed") return [];
+        const { arms, split } = armsAndSplit(e, feature);
+        const names = Object.fromEntries(snap.metrics.map((m) => [m.id, m.name]));
+        const relevant = files2.filter((f) => scan(f.text).some((r) => r.name === feature.name || r.kind === "event") || fileFacts(f.text).initLine !== null).map((f) => f.path);
+        return watch(results, arms, split, { asOf: snap.asOf?.get(e.id) ?? null, metricNames: names }).map((a) => ({ ...a, commit: blame(a, commits, relevant) }));
+      })(),
       stop: stopProgress(lock?.experiments.find((x) => x.id === e.id), summaries[0]?.arms.reduce((n, a) => n + a.n, 0) ?? 0),
       treatmentChanges: (() => {
         const l = lock?.experiments.find((x) => x.id === e.id);
@@ -1043,6 +1191,17 @@ async function writeLockFor(o2) {
   const lock = { ...newLock(c.envKey, entries), decisions: readLock(c.root)?.decisions ?? [] };
   writeFileSync(join(c.root, LOCK_FILE), JSON.stringify(lock, null, 2) + "\n");
   return lock;
+}
+async function refreshRunning(o2) {
+  const c = resolveConnection(o2);
+  if (!c.credential || !c.envKey) return;
+  const client = new FlagsmithClient(c.apiUrl, c.credential);
+  const list = await client.experiments(c.envKey);
+  for (const e of list.filter((x) => x.status === "running" || x.status === "paused")) {
+    await client.send(client.plan.refreshExposures(c.envKey, e.id)).catch(() => void 0);
+    await client.send(client.plan.refreshResults(c.envKey, e.id)).catch(() => void 0);
+  }
+  await new Promise((r) => setTimeout(r, 15e3));
 }
 
 // src/rules.ts
@@ -1169,6 +1328,7 @@ var { values: o, positionals } = parseArgs({
     environment: { type: "string" },
     "self-hosted": { type: "boolean" },
     "stop-at": { type: "string" },
+    refresh: { type: "boolean" },
     "stop-n": { type: "string" },
     format: { type: "string" },
     "fail-on": { type: "string" },
@@ -1181,6 +1341,7 @@ if (o.help) {
 Usage: petri-check [dir] [options]
        petri-check experiments [dir]   every experiment with Petri's verdict, one line each
        petri-check lock [dir] [--stop-at ISO-TIME] [--stop-n USERS]   record running experiments in petri.lock.json (PETRI013), optionally with a pre-registered stop
+       petri-check watch [dir] [--refresh]   alert (exit 1) if a running experiment's measurement broke, and blame the commit
        petri-check mcp        MCP server (stdio) for coding agents: claude mcp add petri -- npx -y petri-check mcp
 
   --api-url URL          Flagsmith API (default: flagsmith.json, then Flagsmith Cloud)
@@ -1200,9 +1361,14 @@ if (positionals[0] === "mcp") {
   await new Promise(() => {
   });
 }
+if (!positionals.length || !["experiments", "lock", "watch", "mcp"].includes(positionals[0])) {
+  const cmd = input("command");
+  if (cmd && cmd !== "check") positionals.unshift(cmd);
+}
 var experimentsMode = positionals[0] === "experiments";
 var lockMode = positionals[0] === "lock";
-if (experimentsMode || lockMode) positionals.shift();
+var watchMode = positionals[0] === "watch";
+if (experimentsMode || lockMode || watchMode) positionals.shift();
 var root = resolve3(positionals[0] ?? input("path") ?? ".");
 var format = o.format ?? input("format") ?? (process.env.GITHUB_ACTIONS ? "github" : "text");
 var failOn = o["fail-on"] ?? input("fail_on") ?? "error";
@@ -1225,6 +1391,29 @@ if (lockMode) {
   console.log(lock.experiments.length ? "Wrote petri.lock.json. Commit it: CI and the editor flag any change to these experiments while they run (PETRI013)." : "No running experiments; wrote an empty petri.lock.json.");
   process.exit(0);
 }
+if (watchMode) {
+  if (o.refresh) await refreshRunning(options).catch(() => void 0);
+  const list = await experimentStatus(options).catch((err) => {
+    console.error(`petri-check: ${err.cause?.code ?? err.message}`);
+    process.exit(2);
+  });
+  const running = list.filter((e) => e.status === "running" || e.status === "paused");
+  let alerts = 0;
+  for (const e of running) {
+    for (const a of e.alerts) {
+      alerts++;
+      const cause = a.commit ? ` Likely cause: ${a.commit.sha} "${a.commit.subject}" (${new Date(a.commit.at).toLocaleString("en-GB", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" })}), touching ${a.commit.files.join(", ")}.` : "";
+      if (format === "github") console.log(`::error title=Petri Watch: ${e.name}::${a.message}${cause}`);
+      else console.log(`\u2716 #${e.id} ${e.flag}: ${a.message}${cause}`);
+    }
+    for (const t of e.treatmentChanges) {
+      alerts++;
+      console.log(`${format === "github" ? `::error title=Petri Watch: ${e.name}::` : `\u2716 #${e.id} ${e.flag}: `}treatment changed while running (PETRI013): ${t}`);
+    }
+  }
+  console.log(alerts ? `${alerts} problem${alerts === 1 ? "" : "s"} in ${running.length} running experiment${running.length === 1 ? "" : "s"}.` : `${running.length} running experiment${running.length === 1 ? "" : "s"} measuring normally.`);
+  process.exit(alerts ? 1 : 0);
+}
 if (experimentsMode) {
   const list = await experimentStatus(options).catch((err) => {
     console.error(`petri-check: ${err.cause?.code ?? err.message}`);
@@ -1242,6 +1431,7 @@ if (experimentsMode) {
     console.log(`#${e.id} ${e.flag} ${e.status}: ${verdict} | ${stats} | ${srm}${stopText}`);
     if (e.verdict === "ship" && e.stop && !e.stop.reached) console.log("  wait: the planned stop isn't reached, so this SHIP is provisional; don't complete yet.");
     if (e.verdict !== "ship" && e.verdict !== "completed" && e.reasons.length) console.log(`  why: ${e.reasons[e.reasons.length - 1]}`);
+    for (const al of e.alerts) console.log(`  \u2716 watch: ${al.message}${al.commit ? ` Likely cause: ${al.commit.sha} "${al.commit.subject}".` : ""}`);
     if (e.treatmentChanges.length) console.log(`  \u26A0 treatment changed while running (PETRI013): ${e.treatmentChanges.join("; ")}. The results mix two treatments.`);
   }
   process.exit(0);

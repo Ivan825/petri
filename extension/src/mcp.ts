@@ -26,7 +26,7 @@ const TOOLS = [
   },
   {
     name: "petri_experiments",
-    description: "List the Flagsmith environment's experiments with per-arm results (lift, 95% credible interval, chance to win, expected loss), a sample-ratio check (Petri's own chi-square when Flagsmith reports none), and Petri's verdict from its fixed decision rule: ship <variant>, keep running, keep control, or investigate. Read-only. Needs Flagsmith credentials and an environment.",
+    description: "List the Flagsmith environment's experiments with Petri Watch alerts (an arm that stopped enrolling or converting, a split that broke, each with the commit that likely caused it), per-arm results (lift, 95% credible interval, chance to win, expected loss), a sample-ratio check (Petri's own chi-square when Flagsmith reports none), and Petri's verdict from its fixed decision rule: ship <variant>, keep running, keep control, or investigate. Read-only. Needs Flagsmith credentials and an environment.",
     inputSchema: { type: "object", properties: {
       path: { type: "string", description: "Folder holding flagsmith.json / flagsmith.env (default: the working directory)." },
       environment: { type: "string", description: "Flagsmith environment key (default: flagsmith.json)." },

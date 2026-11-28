@@ -10,7 +10,7 @@
 
 import { resolve } from "node:path";
 import { parseArgs } from "node:util";
-import { runCheck, resolveConnection, experimentStatus, writeLockFor, RANK } from "./check.ts";
+import { runCheck, resolveConnection, experimentStatus, writeLockFor, refreshRunning, RANK } from "./check.ts";
 import { RULES } from "./rules.ts";
 import { serveMcp } from "./mcp.ts";
 
@@ -24,6 +24,7 @@ const { values: o, positionals } = parseArgs({
     environment: { type: "string" },
     "self-hosted": { type: "boolean" },
     "stop-at": { type: "string" },
+    refresh: { type: "boolean" },
     "stop-n": { type: "string" },
     format: { type: "string" },
     "fail-on": { type: "string" },
@@ -37,6 +38,7 @@ if (o.help) {
 Usage: petri-check [dir] [options]
        petri-check experiments [dir]   every experiment with Petri's verdict, one line each
        petri-check lock [dir] [--stop-at ISO-TIME] [--stop-n USERS]   record running experiments in petri.lock.json (PETRI013), optionally with a pre-registered stop
+       petri-check watch [dir] [--refresh]   alert (exit 1) if a running experiment's measurement broke, and blame the commit
        petri-check mcp        MCP server (stdio) for coding agents: claude mcp add petri -- npx -y petri-check mcp
 
   --api-url URL          Flagsmith API (default: flagsmith.json, then Flagsmith Cloud)
@@ -59,9 +61,12 @@ if (positionals[0] === "mcp") {
 }
 
 // `petri-check experiments [dir]`: every experiment with Petri's verdict, one line each.
+// The GitHub Action passes the subcommand as the `command` input.
+if (!positionals.length || !["experiments", "lock", "watch", "mcp"].includes(positionals[0])) { const cmd = input("command"); if (cmd && cmd !== "check") positionals.unshift(cmd); }
 const experimentsMode = positionals[0] === "experiments";
 const lockMode = positionals[0] === "lock";
-if (experimentsMode || lockMode) positionals.shift();
+const watchMode = positionals[0] === "watch";
+if (experimentsMode || lockMode || watchMode) positionals.shift();
 
 const root = resolve(positionals[0] ?? input("path") ?? ".");
 const format = o.format ?? input("format") ?? (process.env.GITHUB_ACTIONS ? "github" : "text");
@@ -83,6 +88,27 @@ if (lockMode) {
   process.exit(0);
 }
 
+if (watchMode) {
+  if (o.refresh) await refreshRunning(options).catch(() => undefined);
+  const list = await experimentStatus(options).catch((err: Error) => {
+    console.error(`petri-check: ${(err as Error & { cause?: { code?: string } }).cause?.code ?? err.message}`);
+    process.exit(2);
+  });
+  const running = list.filter((e) => e.status === "running" || e.status === "paused");
+  let alerts = 0;
+  for (const e of running) {
+    for (const a of e.alerts) {
+      alerts++;
+      const cause = a.commit ? ` Likely cause: ${a.commit.sha} "${a.commit.subject}" (${new Date(a.commit.at).toLocaleString("en-GB", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" })}), touching ${a.commit.files.join(", ")}.` : "";
+      if (format === "github") console.log(`::error title=Petri Watch: ${e.name}::${a.message}${cause}`);
+      else console.log(`✖ #${e.id} ${e.flag}: ${a.message}${cause}`);
+    }
+    for (const t of e.treatmentChanges) { alerts++; console.log(`${format === "github" ? `::error title=Petri Watch: ${e.name}::` : `✖ #${e.id} ${e.flag}: `}treatment changed while running (PETRI013): ${t}`); }
+  }
+  console.log(alerts ? `${alerts} problem${alerts === 1 ? "" : "s"} in ${running.length} running experiment${running.length === 1 ? "" : "s"}.` : `${running.length} running experiment${running.length === 1 ? "" : "s"} measuring normally.`);
+  process.exit(alerts ? 1 : 0);
+}
+
 if (experimentsMode) {
   const list = await experimentStatus(options).catch((err: Error) => {
     console.error(`petri-check: ${(err as Error & { cause?: { code?: string } }).cause?.code ?? err.message}`);
@@ -100,6 +126,7 @@ if (experimentsMode) {
     console.log(`#${e.id} ${e.flag} ${e.status}: ${verdict} | ${stats} | ${srm}${stopText}`);
     if (e.verdict === "ship" && e.stop && !e.stop.reached) console.log("  wait: the planned stop isn't reached, so this SHIP is provisional; don't complete yet.");
     if (e.verdict !== "ship" && e.verdict !== "completed" && e.reasons.length) console.log(`  why: ${e.reasons[e.reasons.length - 1]}`);
+    for (const al of e.alerts) console.log(`  ✖ watch: ${al.message}${al.commit ? ` Likely cause: ${al.commit.sha} "${al.commit.subject}".` : ""}`);
     if (e.treatmentChanges.length) console.log(`  ⚠ treatment changed while running (PETRI013): ${e.treatmentChanges.join("; ")}. The results mix two treatments.`);
   }
   process.exit(0);

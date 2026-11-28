@@ -54,7 +54,7 @@
   <p class="docs-group">Get started</p>
   <ul><li><a href="../../docs/quickstart/">Quick start</a></li><li><a href="../../docs/configuration/">Configuration</a></li><li><a href="../../docs/self-hosting/">Self-hosting Flagsmith for experiments</a></li></ul>
   <p class="docs-group">Use Petri</p>
-  <ul><li><a href="../../docs/diagnostics/">Diagnostics</a></li><li><a href="../../docs/decision-rule/">The decision rule</a></li><li><a href="../../docs/copilot/">Experiment Copilot</a></li></ul>
+  <ul><li><a href="../../docs/diagnostics/">Diagnostics</a></li><li><a href="../../docs/decision-rule/">The decision rule</a></li><li><a href="../../docs/copilot/">Experiment Copilot</a></li><li><a href="../../docs/watch/">Petri Watch: catch a running experiment's measurement breaking</a></li></ul>
   <p class="docs-group">Automate</p>
   <ul><li><a href="../../docs/cli/">CLI and CI</a></li><li><a href="../../docs/mcp/">MCP server</a></li><li><a href="../../docs/agent-skill/">Agent Skill</a></li></ul>
   <p class="docs-group">Reference</p>
@@ -66,7 +66,7 @@
   <p class="docs-group">Get started</p>
   <ul><li><a href="../../docs/quickstart/">Quick start</a></li><li><a href="../../docs/configuration/">Configuration</a></li><li><a href="../../docs/self-hosting/">Self-hosting Flagsmith for experiments</a></li></ul>
   <p class="docs-group">Use Petri</p>
-  <ul><li><a href="../../docs/diagnostics/">Diagnostics</a></li><li><a href="../../docs/decision-rule/">The decision rule</a></li><li><a href="../../docs/copilot/">Experiment Copilot</a></li></ul>
+  <ul><li><a href="../../docs/diagnostics/">Diagnostics</a></li><li><a href="../../docs/decision-rule/">The decision rule</a></li><li><a href="../../docs/copilot/">Experiment Copilot</a></li><li><a href="../../docs/watch/">Petri Watch: catch a running experiment's measurement breaking</a></li></ul>
   <p class="docs-group">Automate</p>
   <ul><li><a href="../../docs/cli/">CLI and CI</a></li><li><a href="../../docs/mcp/">MCP server</a></li><li><a href="../../docs/agent-skill/">Agent Skill</a></li></ul>
   <p class="docs-group">Reference</p>
@@ -83,6 +83,12 @@ follow <a href="https://semver.org/" rel="noopener">Semantic Versioning</a>.</p>
 <h2 id="unreleased"><a class="anchor" href="#unreleased" aria-hidden="true">#</a>Unreleased</h2>
 <h3 id="added"><a class="anchor" href="#added" aria-hidden="true">#</a>Added</h3>
 <ul>
+<li><strong>Petri Watch</strong>: reads running experiments&#39; hourly per-arm timelines and
+alerts when an arm stops converting or enrolling, enrolment stops, or the
+split breaks (Poisson and chi-square tests, complete hours only), blaming
+the last commit that touched the experiment&#39;s code. In the editor
+(notification and tree), <code>petri-check watch</code> (exit 1, <code>--refresh</code>), the
+Action (<code>command: watch</code>, on a schedule) and MCP.</li>
 <li><strong>Pre-registered stop</strong>: <code>petri-check lock --stop-at/--stop-n</code> or <strong>Petri:
 Pre-register When to Decide</strong> records when to decide. The CodeLens shows
 progress, and a SHIP before the stop is marked provisional in the copilot&#39;s
