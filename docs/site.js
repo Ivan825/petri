@@ -75,7 +75,7 @@
 
   // Playground: the extension's rule engine (playground/petri-rules.js exposes Petri.check).
   const DOCS = ROOT + "docs/diagnostics/#";
-  const ANCHORS = { PETRI001: "petri001-unknown-flag", PETRI002: "petri002-event-doesnt-match-a-metric", PETRI003: "petri003-metric-never-tracked", PETRI004: "petri004-variant-without-a-key", PETRI005: "petri005-read-without-exposure", PETRI006: "petri006-no-identity", PETRI007: "petri007-events-disabled", PETRI008: "petri008-events-never-flushed", PETRI009: "petri009-phantom-arm", PETRI010: "petri010-decided-flag", PETRI011: "petri011-no-event-storage", PETRI012: "petri012-self-hosted-events-sent-to-cloud" };
+  const ANCHORS = { PETRI001: "petri001-unknown-flag", PETRI002: "petri002-event-doesnt-match-a-metric", PETRI003: "petri003-metric-never-tracked", PETRI004: "petri004-variant-without-a-key", PETRI005: "petri005-read-without-exposure", PETRI006: "petri006-no-identity", PETRI007: "petri007-events-disabled", PETRI008: "petri008-events-never-flushed", PETRI009: "petri009-phantom-arm", PETRI010: "petri010-decided-flag", PETRI011: "petri011-no-event-storage", PETRI012: "petri012-self-hosted-events-sent-to-cloud", PETRI013: "petri013-treatment-changed-while-running", PETRI014: "petri014-conversion-tracked-under-a-different-identity", PETRI015: "petri015-a-new-random-identity-on-every-call", PETRI016: "petri016-flagsmith-sdk-too-old-for-experiments", PETRI017: "petri017-variant-in-a-cached-or-static-response", PETRI018: "petri018-event-lost-when-the-page-navigates", PETRI019: "petri019-python-max_buffer_items1", PETRI020: "petri020-an-sdk-that-sends-no-experiment-events" };
 
   const PRESETS = [
     { name: "Self-hosted shop (the silent one)", code:
@@ -132,6 +132,36 @@ app.post("/checkout", (req, res) => {
   flagsmith.trackEvent("checkout_completed", { identifier: req.user.id });
   res.sendStatus(204);
 });
+` },
+    { name: "Identity and caching", code:
+`// shop.js: wired up, and still measured wrong.
+import { Flagsmith } from "@flagsmith/nodejs";
+import { randomUUID } from "node:crypto";
+
+const flagsmith = new Flagsmith({
+  environmentKey: process.env.FLAGSMITH_ENVIRONMENT_KEY,
+  enableEvents: true,
+  eventProcessorConfig: { eventsApiUrl: "https://flags.internal.example.com/api/" },
+});
+
+app.get("/", async (req, res) => {
+  const flag = await flagsmith.getExperimentFlag("checkout_cta", req.user.id);
+  res.set("Cache-Control", "public, max-age=600");
+  res.render("product", { cta: flag.value });
+});
+
+app.get("/promo", async (req, res) => {
+  const flag = await flagsmith.getExperimentFlag("checkout_cta", randomUUID());
+  res.render("promo", { cta: flag.value });
+});
+
+app.post("/checkout", (req, res) => {
+  flagsmith.trackEvent("checkout_completed", { identifier: req.user.email });
+  flagsmith.trackEvent("order_value", { identifier: req.user.email, value: 499 });
+  res.sendStatus(204);
+});
+
+process.on("SIGTERM", () => flagsmith.close());
 ` },
     { name: "Fixed (what Petri ships)", code:
 `// server.mjs: the shop after Petri's fixes

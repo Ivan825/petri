@@ -13,7 +13,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700&family=Geist+Mono:wght@400;500;600;700&display=swap">
-<link rel="stylesheet" href="site.css?v=7">
+<link rel="stylesheet" href="site.css?v=8">
 <script>
   // Theme before paint: auto (follow the OS), dark or light.
   (function () { var t = localStorage.getItem("petri-theme"); if (t === "dark" || t === "light") document.documentElement.dataset.theme = t; })();
@@ -78,7 +78,7 @@
           </div>
           <dl class="mini-stats">
             <div><dt class="sr-only">diagnostics</dt><dd class="v">20</dd><dd class="l">diagnostics</dd></div>
-            <div><dt class="sr-only">ways in</dt><dd class="v">3</dd><dd class="l">ways in</dd></div>
+            <div><dt class="sr-only">ways in</dt><dd class="v">5</dd><dd class="l">ways in</dd></div>
             <div><dt class="sr-only">price</dt><dd class="v">$0</dd><dd class="l">MIT licensed</dd></div>
           </dl>
         </div>
@@ -113,7 +113,7 @@
         <div class="cell"><div class="v">20</div><p class="l">ways an experiment silently loses or skews data, caught as you type, each with a fix</p></div>
         <div class="cell"><div class="v">56<small>s</small></div><p class="l">from a one-line idea to a running experiment, with 4 approvals</p></div>
         <div class="cell"><div class="v">0</div><p class="l">changes to flags, experiments or code without your approval</p></div>
-        <div class="cell"><div class="v">37</div><p class="l">tests: every diagnostic, the decision rule, the stats, the CLI and MCP server</p></div>
+        <div class="cell"><div class="v">82</div><p class="l">tests: every diagnostic, the decision rule and stats, Watch, the lock, the CLI, MCP server and approval policy</p></div>
       </div>
       <p class="note">Measured in the recorded demo run against self-hosted Flagsmith · <a href="https://github.com/Ivan825/petri/tree/main/extension/test">the tests</a></p>
     </div>
@@ -144,7 +144,9 @@
             <tr><td>Event names</td><td class="dim"><code>Checkout_Completed</code> is stored but never counted by a metric on <code>checkout_completed</code></td><td><code>PETRI002</code> with a one-click rename</td></tr>
             <tr><td>Reading the flag</td><td class="dim"><code>getValue()</code> serves the variant and records no exposure</td><td><code>PETRI005</code>: switch to <code>getExperimentFlag()</code></td></tr>
             <tr><td>A fair split</td><td class="dim">Flagsmith reports no sample-ratio p-value while an experiment runs (<a class="text-link" href="https://github.com/Flagsmith/flagsmith/issues/9128">#9128</a>)</td><td>Petri's own chi-square; it won't ship on a broken split</td></tr>
-            <tr><td>When to stop</td><td class="dim">"94% Winner Probability Confirmed" after 3 hours and 894 shoppers</td><td>One pre-registered rule: 95%, guardrails, the planned stop</td></tr>
+            <tr><td>When to stop</td><td class="dim">"94% Winner Probability Confirmed" after 3 hours and 894 shoppers</td><td>One pre-registered rule and a locked stop date; a peek-safe sequential test if you must watch live</td></tr>
+            <tr><td>Code changed mid-run</td><td class="dim">Someone edits the treatment on day 3; the results now mix two versions</td><td><code>PETRI013</code>: the code serving each arm is fingerprinted in <code>petri.lock.json</code></td></tr>
+            <tr><td>Breaks on day 3</td><td class="dim">An arm stops converting after a deploy; the totals still look plausible</td><td>Petri Watch reads the hourly timelines and names the commit that likely did it</td></tr>
             <tr><td>Afterwards</td><td class="dim">The losing branch stays in the code for good</td><td>The copilot deletes it in one approved diff</td></tr>
           </tbody>
         </table>
@@ -160,13 +162,23 @@
       <h2>The experiment's whole life, next to the code that runs it.</h2>
       <p class="lead">Other Flagsmith editor tools show flag state. Petri runs the experiment: it wires the code, starts it, watches the measurement, judges it and cleans up. It uses Flagsmith's Admin and Experiments APIs, on your own server or on Cloud.</p>
       <div class="body cards">
-        <div class="card"><div class="n">01</div><h3>Catch</h3><p>20 diagnostics, <code>PETRI001</code>–<code>PETRI012</code>, in the Problems panel as you type. Each is a way an experiment silently loses or skews data.</p></div>
+        <div class="card"><div class="n">01</div><h3>Catch</h3><p>20 diagnostics, <code>PETRI001</code>–<code>PETRI020</code>, in the Problems panel as you type. Each is a way an experiment silently loses or skews data.</p></div>
         <div class="card"><div class="n">02</div><h3>Show</h3><p>CodeLens above every flag read with the leading arm, lift and chance to win. Hovers with the live split. A results panel with 95% intervals.</p></div>
         <div class="card"><div class="n">03</div><h3>Decide</h3><p>One deterministic rule shared by the UI and the copilot: ship at ≥ 95%, no guardrail likely hurt, no sample-ratio mismatch, no phantom arms.</p></div>
         <div class="card"><div class="n">04</div><h3>Act</h3><p>Start, pause and complete from the tree or the palette. Ship a variant, keep control or turn the flag off, then remove the losing code path.</p></div>
         <div class="card"><div class="n">05</div><h3>Delegate</h3><p>The Experiment Copilot (Claude) goes from idea to flag, metrics, code and start, then judges, ships and deletes the dead branch.</p></div>
         <div class="card"><div class="n">06</div><h3>Trust</h3><p>Every Flagsmith write shows the exact HTTP request, every code change a diff. Nothing runs without your OK, and it's all in <code>.petri/audit.jsonl</code>.</p></div>
       </div>
+      <h3 class="sub-head">Built for experiments that run for days</h3>
+      <div class="body cards">
+        <div class="card"><div class="n">Lock</div><h3>Treatment lock</h3><p><code>petri-check lock</code> fingerprints the code serving each arm, plus the split, metrics and a pre-registered stop. Change any of it while the experiment runs and <code>PETRI013</code> fails the PR.</p></div>
+        <div class="card"><div class="n">Watch</div><h3>Petri Watch</h3><p>Reads Flagsmith's hourly timelines per arm. An arm that stops enrolling or converting, or a split that drifts, raises an alert with the commit that likely caused it.</p></div>
+        <div class="card"><div class="n">Health</div><h3>Health scorecard</h3><p>Pass / warn / fail on the split (α = 0.001), arms, data per arm, event storage, continuity, treatment, freshness and novelty.</p></div>
+        <div class="card"><div class="n">Rehearse</div><h3>Recount before launch</h3><p><code>petri-check rehearse</code> sends N visitors through your real app and checks Flagsmith counted exactly that many. Sent 15 conversions, counted 7? Fix it before real users.</p></div>
+        <div class="card"><div class="n">GitOps</div><h3>Experiments as PRs</h3><p>Start, pause, complete and ramp the winner (10 → 50 → 100%) as entries in <code>petri.plan.json</code>. The review is the approval; <code>petri-check apply</code> runs it on merge.</p></div>
+        <div class="card"><div class="n">Memory</div><h3>Decisions stay with the code</h3><p>Every completed experiment is recorded in the lock with its evidence, and shown as a CodeLens above the code it decided, so nobody re-tests a settled question.</p></div>
+      </div>
+      <p class="read-more"><a class="text-link" href="docs/watch/">Petri Watch →</a> · <a class="text-link" href="docs/health/">Health scorecard →</a> · <a class="text-link" href="docs/gitops/">Experiments as pull requests →</a></p>
       <div class="gallery">
         <figure class="shot"><div class="crop" style="--w:200%;--x:-56%;--y:-23%"><img src="media/approval-request.jpg" alt="Approval modal showing the exact POST request the copilot wants to send" loading="lazy"></div><figcaption><b>Every write to Flagsmith:</b> the exact request, approved by you.</figcaption></figure>
         <figure class="shot"><div class="crop" style="--w:220%;--x:-64%;--y:-40%"><img src="media/approval-diff.jpg" alt="Copilot code change shown as a diff with an approval dialog" loading="lazy"></div><figcaption><b>Every code change:</b> a diff, applied as a normal edit you can undo.</figcaption></figure>
@@ -182,7 +194,7 @@
     <div class="wrap">
       <p class="label"><b>03</b> · Playground</p>
       <h2>Try the checks on your own code.</h2>
-      <p class="lead">This is the extension's own rule engine, compiled for the browser. It checks your code against a copy of the real Petri Coffee project. Flip the switches to break the Flagsmith side. Nothing leaves the page.</p>
+      <p class="lead">This is the extension's own rule engine, compiled for the browser: 17 of the 20 diagnostics run here (the other three need your lock file, package.json or a non-JS SDK). It checks your code against a copy of the real Petri Coffee project. Flip the switches to break the Flagsmith side. Nothing leaves the page.</p>
 <!-- site:playground -->
       <div class="body pg">
         <div class="panel" aria-label="Code">
@@ -323,6 +335,6 @@
 <!-- /site:footer -->
 
 <script src="playground/petri-rules.js"></script>
-<script src="site.js?v=5"></script>
+<script src="site.js?v=6"></script>
 </body>
 </html>

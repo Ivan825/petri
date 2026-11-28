@@ -19,7 +19,7 @@ const HERE = dirname(fileURLToPath(import.meta.url));
 const REPO = resolve(HERE, "..");
 const OUT = join(REPO, "docs");
 const GH = "https://github.com/Ivan825/petri";
-const CSS_V = "7", JS_V = "5";
+const CSS_V = "8", JS_V = "6";
 
 // ---------------------------------------------------------------- navigation
 const NAV = [
@@ -35,17 +35,17 @@ const DOCS = [
   { slug: "quickstart", src: "docs/quickstart.md", group: "Get started", summary: "From nothing to a running experiment with results next to the code, on the demo shop." },
   { slug: "configuration", src: "docs/configuration.md", group: "Get started", summary: "Keys, flagsmith.json and flagsmith.env, settings and commands." },
   { slug: "self-hosting", src: "docs/self-hosting.md", group: "Get started", summary: "Run Flagsmith with experimentation, store events, and point the SDK's events at your server." },
-  { slug: "diagnostics", src: "docs/diagnostics.md", group: "Use Petri", summary: "The 12 ways an experiment silently loses or skews its data, and the fix for each." },
+  { slug: "diagnostics", src: "docs/diagnostics.md", group: "Use Petri", summary: "The 20 ways an experiment silently loses or skews its data, and the fix for each." },
   { slug: "decision-rule", src: "docs/decision-rule.md", group: "Use Petri", summary: "One deterministic rule: when to ship, keep running, keep control or investigate." },
   { slug: "copilot", src: "docs/copilot.md", group: "Use Petri", summary: "The Experiment Copilot: idea to running experiment to cleanup, with every change approved." },
-  { slug: "cli", src: "docs/cli.md", group: "Automate", summary: "petri-check in the terminal and in CI: modes, flags, output formats and the GitHub Action." },
-  { slug: "mcp", src: "docs/mcp.md", group: "Automate", summary: "A read-only MCP server so any coding agent can run Petri's checks and read verdicts." },
+  { slug: "cli", src: "docs/cli.md", group: "Automate", summary: "petri-check in the terminal and in CI: check, lock, watch, rehearse, report and apply, output formats and the GitHub Action." },
+  { slug: "mcp", src: "docs/mcp.md", group: "Automate", summary: "An MCP server that changes nothing: any coding agent can run Petri's checks, read verdicts and Watch alerts, and draft plan changes." },
   { slug: "agent-skill", src: "skills/flagsmith-experiment-check/SKILL.md", group: "Automate", summary: "An Agent Skill that does the whole job through the Flagsmith CLI, behind approval gates." },
   { slug: "experiment", src: "docs/experiment.md", group: "Reference", title: "The Petri Coffee experiment", summary: "The experiment we ran with Petri: pre-registration, traffic, results and the ground-truth check." },
   { slug: "gitops", src: "docs/gitops.md", group: "Automate", summary: "Experiments as pull requests: petri.plan.json, a dry run on the PR, apply on merge." },
   { slug: "health", src: "docs/health.md", group: "Use Petri", summary: "The health scorecard: the diagnostics mature platforms run, on Flagsmith data, plus novelty." },
   { slug: "watch", src: "docs/watch.md", group: "Use Petri", summary: "Petri Watch: alerts when a running experiment's measurement breaks, and blames the commit." },
-  { slug: "eval", src: "docs/eval.md", group: "Reference", summary: "Measured: an agent with Petri fixes the same 6 bugs with half the tokens and turns." },
+  { slug: "eval", src: "docs/eval.md", group: "Reference", summary: "Measured: an agent with Petri fixes the same 6 bugs with half the tokens and turns, and peeking vs Petri's rule in 2,000 A/A tests." },
   { slug: "faq", src: "docs/faq.md", group: "Reference", summary: "Troubleshooting and common questions." },
   { slug: "changelog", src: "CHANGELOG.md", group: "Reference", summary: "Every release and what changed." },
 ];
@@ -287,7 +287,7 @@ ${html}
   <div class="wrap">
     <p class="label"><b>~/docs</b></p>
     <h1 class="page-title">Documentation</h1>
-    <p class="lead">Everything here is the repository's own Markdown, published as it is on GitHub: setup, the 12 diagnostics, the decision rule, the copilot, the CLI, the MCP server and the Agent Skill.</p>
+    <p class="lead">Everything here is the repository's own Markdown, published as it is on GitHub: setup, the 20 diagnostics, the decision rule, Watch and health, the copilot, the CLI, GitOps, the MCP server and the Agent Skill.</p>
   </div>
 </section>
 <section class="section first">
@@ -300,7 +300,7 @@ ${html}
     <p class="docs-empty" id="docsEmpty" hidden>No docs match. Try <a class="text-link" href="${R}docs/faq/">the FAQ</a>.</p>
   </div>
 </section>`;
-  write(rel, layout({ rel, title: "Docs", description: "Petri's documentation: setup, the 12 diagnostics, the decision rule, the copilot, the CLI and CI, the MCP server and the Agent Skill.", active: "docs", body }));
+  write(rel, layout({ rel, title: "Docs", description: "Petri's documentation: setup, the 20 diagnostics, the decision rule, Watch and health, the copilot, the CLI and CI, GitOps, the MCP server and the Agent Skill.", active: "docs", body }));
   built.push(rel);
 }
 

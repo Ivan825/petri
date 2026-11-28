@@ -63,9 +63,12 @@
     <p class="label"><b>04</b> · Other agents</p>
     <h2>Read-only by design, gated by default.</h2>
     <div class="body cards">
-      <div class="card"><div class="n">MCP server</div><h3>No write tools at all</h3><p><code>npx petri-check mcp</code> lets any agent check wiring and read experiments with Petri's verdict. It can't start, stop, complete or roll out anything, so an agent can't change production through it.</p></div>
+      <div class="card"><div class="n">MCP server</div><h3>No write tools at all</h3><p><code>npx petri-check mcp</code> lets any agent check wiring and read experiments with Petri's verdict. It can't start, stop, complete or roll out anything. <code>petri_plan_change</code> only drafts a plan entry and previews it as a dry run, so an agent can't change production through it.</p></div>
       <div class="card"><div class="n">Agent Skill</div><h3>One write per "yes"</h3><p>The skill is read-only until a ⛔ gate. It shows the exact <code>flagsmith api</code> command, one at a time. On a production environment the person also types the environment's name. It never prints keys.</p></div>
-      <div class="card"><div class="n">CI</div><h3>Blocks, doesn't fix</h3><p>The GitHub Action reports findings as annotations and fails the check. It changes no code and calls no write endpoint.</p></div>
+      <div class="card"><div class="n">CI</div><h3>Blocks, doesn't fix</h3><p>The GitHub Action reports findings as annotations and fails the check. It changes no code, and calls no write endpoint unless you opt into <code>command: apply</code>.</p></div>
+      <div class="card"><div class="n">GitOps</div><h3>The review is the approval</h3><p>With <code>petri.plan.json</code>, a change to an experiment is a pull request: the PR shows a dry run, merging applies it, and an entry already in effect is skipped. An environment named like production refuses any entry without <code>"production": true</code>.</p></div>
+      <div class="card"><div class="n">Rehearse</div><h3>Never against real users</h3><p><code>petri-check rehearse</code> sends synthetic visitors to count what Flagsmith records. It refuses any environment named like production, because it would add fake users to a real experiment.</p></div>
+      <div class="card"><div class="n">Lock</div><h3>Changes show up in review</h3><p><code>petri.lock.json</code> is committed, so locking an experiment, moving its stop date or recording a decision is a diff a reviewer sees, and changing the treatment mid-run fails the PR (<code>PETRI013</code>).</p></div>
     </div>
   </div>
 </section>

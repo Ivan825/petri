@@ -1,9 +1,9 @@
-<!-- {"title": "Playground", "nav": "playground", "playground": true, "description": "Paste Flagsmith SDK code and run Petri's 12 diagnostics and its decision rule in your browser. No install, no account; nothing leaves the page."} -->
+<!-- {"title": "Playground", "nav": "playground", "playground": true, "description": "Paste Flagsmith SDK code and run 17 of Petri's 20 diagnostics and its decision rule in your browser. No install, no account; nothing leaves the page."} -->
 <section class="page-hero compact">
   <div class="wrap">
     <p class="label"><b>~/playground</b></p>
     <h1 class="page-title">Run Petri's checks on your own code.</h1>
-    <p class="lead">This is the extension's rule engine, compiled for the browser: the same 12 diagnostics and the same decision rule. It checks your code against a copy of the real Petri Coffee project on self-hosted Flagsmith. Flip the switches to break the Flagsmith side. Nothing you paste leaves the page.</p>
+    <p class="lead">This is the extension's rule engine, compiled for the browser: 17 of the 20 diagnostics and the same decision rule. (The other three need your <code class="code-inline">petri.lock.json</code>, your <code class="code-inline">package.json</code>, or a non-JavaScript SDK.) It checks your code against a copy of the real Petri Coffee project on self-hosted Flagsmith. Flip the switches to break the Flagsmith side. Nothing you paste leaves the page.</p>
   </div>
 </section>
 
@@ -16,11 +16,12 @@
 <section class="section">
   <div class="wrap">
     <p class="label"><b>01</b> · What to try</p>
-    <h2>Five things worth breaking.</h2>
+    <h2>Things worth breaking.</h2>
     <div class="body cards">
       <div class="card"><div class="n">Self-hosted shop</div><h3>The silent one</h3><p>Flags work, events go to Flagsmith Cloud. <code>PETRI012</code> on the line that creates the client. Add <code>eventProcessorConfig: { eventsApiUrl }</code> and it clears.</p></div>
       <div class="card"><div class="n">Browser checkout</div><h3>Four bugs in ten lines</h3><p>Events disabled, a read that skips the exposure, a case-mismatched event and a flag name with a typo.</p></div>
       <div class="card"><div class="n">Server, no identity</div><h3>Nobody enrolled</h3><p><code>getExperimentFlag()</code> without an identifier on the server SDK, and a guardrail metric nothing tracks.</p></div>
+      <div class="card"><div class="n">Identity and caching</div><h3>Wired up, still wrong</h3><p>A variant in a publicly cached page (<code>PETRI017</code>), a fresh <code>randomUUID()</code> per visit (<code>PETRI015</code>), and conversions tracked by email while enrolment uses the user id (<code>PETRI014</code>).</p></div>
       <div class="card"><div class="n">Traffic split went wrong</div><h3>Flagsmith vs Petri</h3><p>Flagsmith's banner still says "confirmed". Petri's own chi-square finds the broken split and refuses to ship.</p></div>
       <div class="card"><div class="n">Experiment finished</div><h3>Dead code</h3><p>Every read of the flag becomes <code>PETRI010</code>: in the editor, the copilot removes the losing branch in one diff.</p></div>
       <div class="card"><div class="n">Your code</div><h3>Paste anything</h3><p>JavaScript or TypeScript with the Flagsmith SDK. The flag here is <code>checkout_cta</code>; metrics count <code>checkout_completed</code> and <code>order_value</code>.</p></div>

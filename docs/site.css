@@ -490,3 +490,5 @@ footer .foot-brand p { margin: 8px 0 0; max-width: 340px; font-family: var(--fon
 .read-more { display: inline-block; margin-top: 18px; font-size: var(--text-sm); }
 .section h2 + .interim { margin-top: 24px; }
 .doc a, .doc :not(pre) > code, .doc-summary, .note-line code { overflow-wrap: anywhere; }
+.sub-head { margin: 56px 0 0; font-size: var(--text-lg); letter-spacing: -0.01em; }
+.sub-head + .body { margin-top: 20px; }

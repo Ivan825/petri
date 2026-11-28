@@ -13,7 +13,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700&family=Geist+Mono:wght@400;500;600;700&display=swap">
-<link rel="stylesheet" href="../site.css?v=7">
+<link rel="stylesheet" href="../site.css?v=8">
 <script>(function () { var t = localStorage.getItem("petri-theme"); if (t === "dark" || t === "light") document.documentElement.dataset.theme = t; })();</script>
 </head>
 <body>
@@ -102,7 +102,11 @@
         <div class="top"><h3>npx</h3><p>No install. Without a key, the code-only rules; with one, all 20 against live data.</p></div>
         <div class="code-block"><div class="code-label">terminal <button class="copy" type="button" data-copy="npx petri-check .">copy</button></div><pre><span class="p">$ </span>npx petri-check .
 <span class="p">$ </span>FLAGSMITH_API_KEY=… npx petri-check . --environment &lt;env key&gt;
-<span class="p">$ </span>npx petri-check experiments .   <span class="c"># every experiment's verdict, one line each</span></pre></div>
+<span class="p">$ </span>npx petri-check experiments .   <span class="c"># every experiment's verdict, health and Watch alerts</span>
+<span class="p">$ </span>npx petri-check lock . --stop-at 2026-12-05 --mde 20%   <span class="c"># fingerprint the treatment, pre-register the stop</span>
+<span class="p">$ </span>npx petri-check watch . --refresh   <span class="c"># exit 1 if the measurement broke</span>
+<span class="p">$ </span>npx petri-check rehearse . --url http://localhost:3000/ --convert form   <span class="c"># recount before launch</span>
+<span class="p">$ </span>npx petri-check report 2   <span class="c"># experiment #2 as a Markdown decision record</span></pre></div>
       </div>
       <div class="install-card">
         <div class="top"><h3>GitHub Action</h3><p>Fail a pull request that would break an experiment. <a class="text-link" href="https://github.com/Ivan825/petri/pull/1">See it block one</a>.</p></div>
@@ -112,7 +116,24 @@
     self_hosted: "true"</pre></div>
       </div>
     </div>
-    <p class="note-line"><a class="text-link" href="../docs/cli/">Every flag, output format and Action input →</a></p>
+    <div class="body install-grid">
+      <div class="install-card">
+        <div class="top"><h3>Experiments as pull requests</h3><p>Start, pause, complete or ramp from <code class="code-inline">petri.plan.json</code>. Pull requests get a dry run; merging applies it.</p></div>
+        <div class="code-block"><div class="code-label">.github/workflows/petri-plan.yml</div><pre>- uses: Ivan825/petri@v0.1.5
+  with:
+    command: apply
+    dry_run: ${{ github.event_name == 'pull_request' }}</pre></div>
+        <div class="foot"><a class="text-link" href="../docs/gitops/">GitOps docs →</a></div>
+      </div>
+      <div class="install-card">
+        <div class="top"><h3>Watch on a schedule</h3><p>Fail a scheduled job, or a deploy, when a running experiment's measurement breaks.</p></div>
+        <div class="code-block"><div class="code-label">.github/workflows/petri-watch.yml</div><pre>- uses: Ivan825/petri@v0.1.5
+  with:
+    command: watch</pre></div>
+        <div class="foot"><a class="text-link" href="../docs/watch/">Petri Watch docs →</a></div>
+      </div>
+    </div>
+    <p class="note-line"><a class="text-link" href="../docs/cli/">Every command, flag, output format and Action input →</a></p>
   </div>
 </section>
 
@@ -122,7 +143,7 @@
     <h2>Give your agent Petri's checks, not its keys.</h2>
     <div class="body install-grid">
       <div class="install-card">
-        <div class="top"><h3>MCP server</h3><p>For Claude Code, Cursor, Codex or Copilot. Three read-only tools: check a repo, read experiments with Petri's verdict, explain a rule.</p></div>
+        <div class="top"><h3>MCP server</h3><p>For Claude Code, Cursor, Codex or Copilot. Four tools that change nothing: check a repo, read experiments with Watch alerts and Petri's verdict, explain a rule, and preview a planned change as a dry run. Plus a <code class="code-inline">wire_experiment</code> prompt.</p></div>
         <div class="code-block"><div class="code-label">terminal <button class="copy" type="button" data-copy="claude mcp add petri -- npx -y petri-check mcp">copy</button></div><pre><span class="p">$ </span>claude mcp add petri -- npx -y petri-check mcp</pre></div>
         <div class="foot"><a class="text-link" href="../docs/mcp/">MCP server docs →</a></div>
       </div>
@@ -185,6 +206,6 @@
 </footer>
 <!-- /site:footer -->
 
-<script src="../site.js?v=5"></script>
+<script src="../site.js?v=6"></script>
 </body>
 </html>

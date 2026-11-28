@@ -4,16 +4,16 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>MCP server · Petri</title>
-<meta name="description" content="A read-only MCP server so any coding agent can run Petri's checks and read verdicts.">
+<meta name="description" content="An MCP server that changes nothing: any coding agent can run Petri's checks, read verdicts and Watch alerts, and draft plan changes.">
 <meta property="og:title" content="MCP server · Petri">
-<meta property="og:description" content="A read-only MCP server so any coding agent can run Petri's checks and read verdicts.">
+<meta property="og:description" content="An MCP server that changes nothing: any coding agent can run Petri's checks, read verdicts and Watch alerts, and draft plan changes.">
 <meta property="og:image" content="https://ivan825.github.io/petri/media/results.jpg">
 <meta name="theme-color" content="#09090b">
 <link rel="icon" href="../../playground/logo-dark.svg">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700&family=Geist+Mono:wght@400;500;600;700&display=swap">
-<link rel="stylesheet" href="../../site.css?v=7">
+<link rel="stylesheet" href="../../site.css?v=8">
 <script>(function () { var t = localStorage.getItem("petri-theme"); if (t === "dark" || t === "light") document.documentElement.dataset.theme = t; })();</script>
 </head>
 <body>
@@ -74,7 +74,7 @@
 </nav></details>
     <p class="crumbs"><a href="../../docs/">docs</a> / automate</p>
     <h1 class="doc-title">MCP server</h1>
-    <p class="doc-summary">A read-only MCP server so any coding agent can run Petri's checks and read verdicts.</p>
+    <p class="doc-summary">An MCP server that changes nothing: any coding agent can run Petri's checks, read verdicts and Watch alerts, and draft plan changes.</p>
     <details class="toc-mobile"><summary>On this page</summary><ul><li class="d2"><a href="#read-only-on-purpose">Read-only on purpose</a></li><li class="d2"><a href="#tools">Tools</a></li><li class="d3"><a href="#petri_check">petri_check</a></li><li class="d3"><a href="#petri_experiments">petri_experiments</a></li><li class="d3"><a href="#petri_plan_change">petri_plan_change</a></li><li class="d3"><a href="#petri_rule">petri_rule</a></li><li class="d2"><a href="#example-session">Example session</a></li><li class="d2"><a href="#protocol-notes">Protocol notes</a></li><li class="d2"><a href="#prompt-wire_experiment">Prompt: wire_experiment</a></li></ul></details>
     <div class="doc" id="doc-body">
 <p><code>petri-check mcp</code> serves Petri&#39;s checks to any coding agent over the Model Context Protocol (stdio). The agent gets the same rule engine as the extension and the same decision rule, so its answer to &quot;is this experiment measuring correctly, and can we ship it?&quot; matches what you&#39;d see in the editor.</p>
@@ -185,6 +185,6 @@ agent   &quot;The wiring is fixed. Petri's rule says ship free_shipping: +50.4% 
 </footer>
 <!-- /site:footer -->
 
-<script src="../../site.js?v=5"></script>
+<script src="../../site.js?v=6"></script>
 </body>
 </html>

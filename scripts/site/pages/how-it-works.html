@@ -9,13 +9,14 @@
       <a class="btn secondary" href="{{root}}install/">Install</a>
       <a class="btn secondary" href="{{root}}docs/quickstart/">Quick start</a>
     </div>
-    <ol class="steps-strip" aria-label="The five stages">
+    <ol class="steps-strip" aria-label="The stages">
       <li><a href="#catch"><b>01</b> Catch</a></li>
       <li><a href="#show"><b>02</b> Show</a></li>
       <li><a href="#decide"><b>03</b> Decide</a></li>
-      <li><a href="#act"><b>04</b> Act</a></li>
-      <li><a href="#delegate"><b>05</b> Delegate</a></li>
-      <li><a href="#architecture"><b>06</b> Under the hood</a></li>
+      <li><a href="#watch"><b>04</b> Watch</a></li>
+      <li><a href="#act"><b>05</b> Act</a></li>
+      <li><a href="#delegate"><b>06</b> Delegate</a></li>
+      <li><a href="#architecture"><b>07</b> Under the hood</a></li>
     </ol>
   </div>
 </section>
@@ -27,9 +28,10 @@
       <h2>20 ways an experiment silently fails, flagged as you type.</h2>
       <p class="lead">Flags keep working when an experiment's measurement is broken, so nothing errors and nobody looks. Petri reads the code (flag reads, exposures, <code class="code-inline">trackEvent</code> calls, SDK setup) and the live Flagsmith project (flags, variants, metrics, results, event storage), and reports each mismatch in the Problems panel, on the line that causes it.</p>
       <ul class="ticks">
-        <li>Each finding has a code, <code class="code-inline">PETRI001</code>–<code class="code-inline">PETRI012</code>, and a page in the docs.</li>
+        <li>Each finding has a code, <code class="code-inline">PETRI001</code>–<code class="code-inline">PETRI020</code>, and a page in the docs.</li>
         <li>Where a fix is mechanical there is a quick fix: rename the event, switch to <code class="code-inline">getExperimentFlag()</code>, set variant keys, turn on event storage.</li>
         <li>Fixes that change Flagsmith go through the same approval as everything else.</li>
+        <li>Beyond the wiring: identity joins (<code class="code-inline">PETRI014</code>, <code class="code-inline">PETRI015</code>), cached variants (<code class="code-inline">PETRI017</code>), events lost on navigation (<code class="code-inline">PETRI018</code>), SDKs too old or without experiment events (<code class="code-inline">PETRI016</code>, <code class="code-inline">PETRI020</code>), and a treatment changed mid-run (<code class="code-inline">PETRI013</code>).</li>
         <li>The same rules run headless: <code class="code-inline">npx petri-check .</code>, the GitHub Action and the MCP server.</li>
       </ul>
     </div>
@@ -37,7 +39,7 @@
   </div>
   <div class="wrap body">
     <!-- generated:rules -->
-    <p class="note-line">Offline, without a Flagsmith key, <code class="code-inline">PETRI007</code>, <code class="code-inline">PETRI008</code> and <code class="code-inline">PETRI012</code> still run: they need only the code. <a class="text-link" href="{{root}}docs/diagnostics/">Every rule, with examples and fixes →</a></p>
+    <p class="note-line">Offline, without a Flagsmith key, <code class="code-inline">PETRI007</code>, <code class="code-inline">PETRI008</code> and <code class="code-inline">PETRI012</code>–<code class="code-inline">PETRI020</code> still run: they need only the code (and, for <code class="code-inline">PETRI013</code>, a committed <code class="code-inline">petri.lock.json</code>). <a class="text-link" href="{{root}}docs/diagnostics/">Every rule, with examples and fixes →</a></p>
   </div>
 </section>
 
@@ -78,20 +80,40 @@
       <div class="card"><div class="n">SRM</div><h3>A split check that works</h3><p>Flagsmith returns no sample-ratio p-value while an experiment runs (<a class="text-link" href="https://github.com/Flagsmith/flagsmith/issues/9128">#9128</a>). Petri runs its own chi-square against the configured split, so the guard still fires.</p></div>
       <div class="card"><div class="n">Bonferroni</div><h3>Many arms, stated</h3><p>With two or more variants, a ship verdict also says whether it clears the corrected bar (97.5% for two), so a borderline win among many arms reads as weaker evidence.</p></div>
       <div class="card"><div class="n">Expected loss</div><h3>The size of the downside</h3><p>"98% to win" with how much conversion you'd give up on average if it's actually worse: 0.23% for the Petri Coffee winner.</p></div>
+      <div class="card"><div class="n">Planned stop</div><h3>Pre-registered, enforced</h3><p><code>petri-check lock --stop-at … --stop-n … --mde …</code> writes the stop into the lock. The CodeLens shows the progress and ETA; completing before it reads <b>Complete early</b> and is recorded that way.</p></div>
+      <div class="card"><div class="n">Sequential</div><h3>Peek-safe, if you must</h3><p>A mixture SPRT gives an always-valid p-value at every hourly look. In 2,000 simulated A/A tests, hourly peeking shipped a dud 36.5% of the time; the sequential test, 0.3%.</p></div>
+      <div class="card"><div class="n">How much longer</div><h3>Users to a decision</h3><p>While it's undecided, Petri estimates the users still needed for the leader to clear 95% at the current effect, and the hours at the current traffic.</p></div>
     </div>
-    <p class="note-line"><a class="text-link" href="{{root}}docs/decision-rule/">The rule in full, with the formulas →</a></p>
+    <p class="note-line"><a class="text-link" href="{{root}}docs/decision-rule/">The rule in full, with the formulas →</a> · <a class="text-link" href="{{root}}docs/eval/">The A/A simulation →</a></p>
+  </div>
+</section>
+
+<section class="section" id="watch">
+  <div class="wrap">
+    <p class="label"><b>04</b> · Watch</p>
+    <h2>Catch the measurement breaking while it runs.</h2>
+    <p class="lead">Wiring that was right at launch can break on day 3: a deploy, a renamed event, a cache rule. The totals still look plausible. Petri reads Flagsmith's hourly timelines per arm and checks the experiment's health on every refresh, in the editor, the CLI and CI.</p>
+    <div class="body cards">
+      <div class="card"><div class="n">Watch</div><h3>Breaks, with the commit</h3><p>An arm that stops enrolling or converting (a Poisson test on the hourly counts), or a split that drifts. Each alert names the hour it started and the commit deployed just before. <code>petri-check watch</code> exits 1, so it can gate a deploy.</p></div>
+      <div class="card"><div class="n">Health</div><h3>One scorecard</h3><p>Pass / warn / fail on the traffic split (α = 0.001), arms vs variants, conversions per arm, event storage, continuity, treatment, freshness and novelty (early lift that fades).</p></div>
+      <div class="card"><div class="n">Lock</div><h3>The treatment can't drift</h3><p><code>petri.lock.json</code> fingerprints the code serving each arm (whitespace and comments ignored), and the variants, split and metrics in Flagsmith. Any change while it runs is <code>PETRI013</code>, in the editor and in the PR.</p></div>
+    </div>
+    <p class="note-line"><a class="text-link" href="{{root}}docs/watch/">Petri Watch →</a> · <a class="text-link" href="{{root}}docs/health/">The health checks →</a></p>
   </div>
 </section>
 
 <section class="section" id="act">
   <div class="wrap">
-    <p class="label"><b>04</b> · Act</p>
+    <p class="label"><b>05</b> · Act</p>
     <h2>Start, pause, complete, clean up, from the editor.</h2>
     <p class="lead">The lifecycle lives in the sidebar, the results panel and the command palette. Every step is a Flagsmith request you see before it's sent.</p>
     <ol class="timeline">
-      <li><b>Start</b><span>Puts the configured split live. CodeLens and hovers switch to the experiment's numbers.</span></li>
+      <li><b>Rehearse</b><span><code class="code-inline">petri-check rehearse</code> sends N visitors through your real app in a non-production environment, converts some, and checks Flagsmith counted exactly that many. A gap names the likely rule. It refuses production environments.</span></li>
+      <li><b>Start</b><span>The launch gate runs the rules as if the experiment were already running, and the approval names any file and line that would record wrong data ("Start anyway"). It also checks the audience, then writes the treatment lock. CodeLens and hovers switch to the experiment's numbers.</span></li>
       <li><b>Pause</b><span>Holds the experiment; the results so far are kept, and you can start it again.</span></li>
       <li><b>Complete &amp; roll out</b><span>Ship a variant, keep control or turn the flag off. Petri marks the option the rule recommends, and warns in the approval if you go against it or there are no results yet.</span></li>
+      <li><b>Ramp the winner</b><span>Serve it to 10%, then 50%, then 100% of users, reviewed as entries in <code class="code-inline">petri.plan.json</code> and applied on merge by <code class="code-inline">petri-check apply</code>. Production changes need an explicit <code class="code-inline">"production": true</code>.</span></li>
+      <li><b>Remember the decision</b><span>The outcome, evidence and whether it stopped early go into the lock's decision history, and a CodeLens above the decided code says what was learned.</span></li>
       <li><b>Remove the losing code</b><span>Once it's finished, every read of the flag is dead code (<code class="code-inline">PETRI010</code>). The copilot finds every read and proposes one diff that keeps only the winner and leaves the <code class="code-inline">trackEvent</code> calls in place.</span></li>
     </ol>
   </div>
@@ -100,7 +122,7 @@
 <section class="section" id="delegate">
   <div class="wrap split">
     <div>
-      <p class="label"><b>05</b> · Delegate</p>
+      <p class="label"><b>06</b> · Delegate</p>
       <h2>An agent that finishes the job, and asks first.</h2>
       <p class="lead">The Experiment Copilot (Claude, through the official Anthropic SDK) takes an experiment from a selected line of code to cleanup. In the recorded run it went from a one-line idea to a running experiment in 56 seconds, with 4 approvals, and fixed the self-hosted events bug on the way.</p>
       <div class="flow">
@@ -114,19 +136,20 @@
 
 <section class="section" id="architecture">
   <div class="wrap">
-    <p class="label"><b>06</b> · Under the hood</p>
+    <p class="label"><b>07</b> · Under the hood</p>
     <h2>Small pieces, one rule engine.</h2>
     <p class="lead">The diagnostics and the decision rule are pure functions with no editor dependency, so the extension, the CLI, the GitHub Action, the MCP server, the Agent Skill and this site's playground all run the same code.</p>
     <div class="arch body">
       <div class="arch-col">
         <p class="arch-h">Inputs</p>
         <div class="node"><b>Scanner</b><span>flag reads, exposures, trackEvent, SDK setup</span></div>
-        <div class="node"><b>Store</b><span>flags, experiments, metrics, results (Admin + Experiments API)</span></div>
+        <div class="node"><b>Store</b><span>flags, experiments, metrics, results, hourly timelines (Admin + Experiments API)</span></div>
+        <div class="node"><b>Lock</b><span>petri.lock.json fingerprints, planned stop, decisions · petri.plan.json</span></div>
       </div>
       <div class="arch-arrow" aria-hidden="true">→</div>
       <div class="arch-col">
         <p class="arch-h">Core</p>
-        <div class="node accent"><b>Insights</b><span>20 diagnostics · decision rule · SRM · expected loss</span></div>
+        <div class="node accent"><b>Insights</b><span>20 diagnostics · decision rule · SRM · expected loss · sequential test · Watch · health</span></div>
         <div class="node"><b>Operations</b><span>every write built as a request first</span></div>
         <div class="node warn"><b>Approval</b><span>exact request or diff · .petri/audit.jsonl</span></div>
       </div>
@@ -138,7 +161,7 @@
         <div class="node"><b>Browser</b><span>the playground on this site</span></div>
       </div>
     </div>
-    <p class="note-line">Source: <a class="text-link" href="https://github.com/Ivan825/petri/blob/main/extension/src/insights.ts">insights.ts</a> (rules and decision) · <a class="text-link" href="https://github.com/Ivan825/petri/blob/main/extension/src/api.ts">api.ts</a> (Flagsmith client) · <a class="text-link" href="https://github.com/Ivan825/petri/tree/main/extension/src/copilot">copilot/</a> · <a class="text-link" href="https://github.com/Ivan825/petri/tree/main/extension/test">39 tests</a></p>
+    <p class="note-line">Source: <a class="text-link" href="https://github.com/Ivan825/petri/blob/main/extension/src/insights.ts">insights.ts</a> (rules and decision) · <a class="text-link" href="https://github.com/Ivan825/petri/blob/main/extension/src/api.ts">api.ts</a> (Flagsmith client) · <a class="text-link" href="https://github.com/Ivan825/petri/tree/main/extension/src/copilot">copilot/</a> · <a class="text-link" href="https://github.com/Ivan825/petri/tree/main/extension/test">82 tests</a></p>
   </div>
 </section>
 
