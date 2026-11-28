@@ -265,7 +265,7 @@ We hit these while building and confirmed them on self-hosted Flagsmith. All thr
 ```sh
 cd extension
 npm ci
-npm run typecheck && npm test && npm run build   # 82 tests: every diagnostic, the decision rule and stats, Watch, health, the lock, plans, the approval policy, the CLI and MCP server
+npm run typecheck && npm test && npm run build   # 83 tests: every diagnostic, the decision rule and stats, Watch, health, the lock, plans, the approval policy, the CLI and MCP server
 ```
 
 Press F5 in VS Code with the `extension/` folder open to launch a development host. See [CONTRIBUTING.md](CONTRIBUTING.md) for the rules every change follows (no write without approval, no claim the data doesn't support) and how to add a diagnostic.
