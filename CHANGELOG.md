@@ -18,6 +18,11 @@ follow [Semantic Versioning](https://semver.org/).
 - **`petri-check` reads `flagsmith.env`**, so after `selfhost/bootstrap.mjs`
   the CLI runs all 12 rules with no flags or variables.
 
+- **MCP server**: `npx petri-check mcp` gives any coding agent three
+  read-only tools: `petri_check`, `petri_experiments` (results, SRM, expected
+  loss and Petri's verdict) and `petri_rule`. No tool changes Flagsmith or
+  code.
+
 ### Fixed
 
 - `petri-check` no longer crashes with a stack trace when Flagsmith is

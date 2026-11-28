@@ -21,4 +21,6 @@ Options:
 | `--fail-on error\|warning\|never` | Exit 1 on findings at or above this severity (default `error`) |
 | `--self-hosted` | Offline: treat the code as talking to self-hosted Flagsmith |
 
+**From a coding agent:** `claude mcp add petri -- npx -y petri-check mcp` (read-only tools: `petri_check`, `petri_experiments`, `petri_rule`).
+
 In GitHub Actions, use `uses: Ivan825/petri@v0.1.2` instead. See the [main README](https://github.com/Ivan825/petri#use-it-in-ci). MIT licensed.

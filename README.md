@@ -151,7 +151,15 @@ jobs:
           FLAGSMITH_API_KEY: ${{ secrets.FLAGSMITH_API_KEY }}
 ```
 
-Findings show up as annotations on the pull request. Locally: `node action/petri-check.mjs <dir>` (add `--format json`, `--fail-on warning`). Without a key it runs the code-only rules (`PETRI007`, `PETRI008`, `PETRI012`). With `FLAGSMITH_API_KEY` and an environment (or a `flagsmith.json` from the Flagsmith CLI) it runs all twelve against the live environment, exactly as the editor does.
+Findings show up as annotations on the pull request. Locally: `node action/petri-check.mjs <dir>` (add `--format json`, `--fail-on warning`). Without a key it runs the code-only rules (`PETRI007`, `PETRI008`, `PETRI012`). With `FLAGSMITH_API_KEY` and an environment (or a `flagsmith.json` from the Flagsmith CLI) it runs all twelve against the live environment, exactly as the editor does. A real run: [PR #1](https://github.com/Ivan825/petri/pull/1) drops `eventsApiUrl` from the demo shop, and the check blocks it with an annotation on the line.
+
+## Use it from any coding agent (MCP)
+
+```sh
+claude mcp add petri -- npx -y petri-check mcp     # Claude Code; same command for Cursor, Codex, Copilot via their MCP config
+```
+
+Three tools: `petri_check` (the 12 diagnostics on a repo), `petri_experiments` (every experiment with per-arm lift, interval, chance to win, expected loss, the sample-ratio check and Petri's verdict) and `petri_rule` (explain a diagnostic). It's **read-only by design**: no tool can start, stop or ship an experiment, so an agent can't change production through it. Changes stay in the editor, behind Petri's approval dialogs.
 
 ## The experiment we ran with it
 

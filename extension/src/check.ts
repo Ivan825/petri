@@ -1,0 +1,159 @@
+// The headless engine behind `petri-check` and the Petri MCP server: walk a
+// repo, load live Flagsmith data when there are credentials, run the same
+// rules as the extension, and report experiments with Petri's verdict.
+import { readFileSync, readdirSync, statSync, existsSync } from "node:fs";
+import { join, relative, resolve, extname } from "node:path";
+import { FlagsmithClient, normaliseApiUrl, type Experiment, type ResultsPayload } from "./api.ts";
+import { scan, fileFacts } from "./scanner.ts";
+import { parseEnvFile } from "./envfile.ts";
+import { analyse, summarise, recommend, phantomVariants, srmCheck, type Finding, type Snapshot } from "./insights.ts";
+
+const EXTENSIONS = new Set([".js", ".jsx", ".ts", ".tsx", ".mjs", ".cjs", ".py", ".go", ".rb", ".java", ".kt", ".swift", ".dart", ".php", ".cs", ".rs", ".vue", ".svelte"]);
+const SKIP_DIRS = new Set(["node_modules", "dist", "build", "out", ".git", "vendor", "coverage", ".next", "__pycache__", "venv", ".venv"]);
+export const OFFLINE_CODES = new Set(["PETRI007", "PETRI008", "PETRI012"]);
+export const RANK = { error: 3, warning: 2, info: 1, hint: 0 } as const;
+
+export interface CheckOptions {
+  root: string;
+  apiUrl?: string;
+  environment?: string;
+  selfHosted?: boolean;
+  /** Extra variables (e.g. GitHub Action inputs); process.env and flagsmith.env fill the rest. */
+  env?: Record<string, string | undefined>;
+}
+
+export interface Connection {
+  root: string;
+  apiUrl: string;
+  envKey?: string;
+  credential?: string;
+  binding: { apiUrl?: string; environment?: string };
+}
+
+export const isCloud = (url: string) => /(^|\.)flagsmith\.com$/.test(new URL(normaliseApiUrl(url)).hostname);
+
+/** Where to connect, from flags, the environment, flagsmith.env and flagsmith.json, in that order. */
+export function resolveConnection(o: CheckOptions): Connection {
+  const root = resolve(o.root);
+  const binding = existsSync(join(root, "flagsmith.json")) ? JSON.parse(readFileSync(join(root, "flagsmith.json"), "utf8")) : {};
+  const file: Record<string, string> = existsSync(join(root, "flagsmith.env")) ? parseEnvFile(readFileSync(join(root, "flagsmith.env"), "utf8")) : {};
+  const env = (name: string) => o.env?.[name] ?? process.env[name] ?? file[name];
+  const apiUrl = o.apiUrl ?? env("FLAGSMITH_API_URL") ?? binding.apiUrl ?? "https://api.flagsmith.com";
+  const envKey = o.environment ?? env("FLAGSMITH_ENVIRONMENT") ?? binding.environment;
+  const host = new URL(normaliseApiUrl(apiUrl)).host;
+  const credential = env("FLAGSMITH_API_KEY") || env(`FLAGSMITH_API_KEY_${host.replace(/-/g, "--").replace(/[.:]/g, "_")}`) || undefined;
+  return { root, apiUrl, envKey, credential, binding };
+}
+
+function* walk(dir: string): Generator<string> {
+  for (const name of readdirSync(dir)) {
+    if (SKIP_DIRS.has(name) || name.startsWith(".") && name !== ".") continue;
+    const path = join(dir, name);
+    const st = statSync(path, { throwIfNoEntry: false });
+    if (!st) continue;
+    if (st.isDirectory()) yield* walk(path);
+    else if (EXTENSIONS.has(extname(name)) && st.size < 1_000_000) yield path;
+  }
+}
+
+async function liveSnapshot(c: Connection, trackedEvents: Set<string>): Promise<Snapshot> {
+  const client = new FlagsmithClient(c.apiUrl, c.credential!);
+  let projectId: number | undefined;
+  for (const p of await client.projects()) {
+    if ((await client.environments(p.id)).some((e) => e.api_key === c.envKey)) { projectId = p.id; break; }
+  }
+  if (projectId === undefined) throw new Error(`Environment ${c.envKey} not found with this credential at ${client.apiUrl}`);
+  const envKey = c.envKey!;
+  const [features, states, experiments, metrics, warehouse] = await Promise.all([
+    client.features(projectId),
+    client.featureStates(envKey),
+    client.experiments(envKey).catch(() => []),
+    client.metrics(envKey).catch(() => []),
+    client.warehouse(envKey).catch(() => undefined),
+  ]);
+  const detailed = await Promise.all(experiments.map((e) => client.experiment(envKey, e.id).catch(() => e)));
+  const results = new Map<number, ResultsPayload | null>();
+  await Promise.all(detailed.filter((e) => e.started_at).map(async (e) => results.set(e.id, (await client.results(envKey, e.id).catch(() => null))?.payload ?? null)));
+  return {
+    features: features.filter((f) => !f.is_archived),
+    states: new Map(states.filter((s) => s.identity === null && s.feature_segment === null).map((s) => [s.feature, s])),
+    experiments: detailed,
+    metrics,
+    results,
+    warehouseEnabled: warehouse === undefined ? null : !!warehouse,
+    trackedEvents,
+    selfHosted: !isCloud(client.apiUrl),
+  };
+}
+
+export interface CheckReport {
+  root: string;
+  online: boolean;
+  files: number;
+  counts: Record<"error" | "warning" | "info" | "hint", number>;
+  findings: (Finding & { file: string })[];
+  snapshot: Snapshot;
+}
+
+export async function runCheck(o: CheckOptions): Promise<CheckReport> {
+  const c = resolveConnection(o);
+  const files = [...walk(c.root)].map((path) => ({ path, text: readFileSync(path, "utf8") }));
+  const trackedEvents = new Set(files.flatMap((f) => scan(f.text).filter((r) => r.kind === "event").map((r) => r.name)));
+  const online = Boolean(c.credential && c.envKey);
+  const snapshot: Snapshot = online
+    ? await liveSnapshot(c, trackedEvents)
+    : { features: [], states: new Map(), experiments: [], metrics: [], results: new Map(), warehouseEnabled: null, trackedEvents };
+  const findings: (Finding & { file: string })[] = [];
+  for (const f of files) {
+    const refs = scan(f.text);
+    const facts = fileFacts(f.text);
+    if (!refs.length && facts.initLine === null) continue;
+    // Offline, a file counts as self-hosted if told so, if flagsmith.json says so,
+    // or if the SDK is initialised with a literal API URL that isn't Flagsmith Cloud.
+    const selfHosted = online ? snapshot.selfHosted : Boolean(o.selfHosted || (c.binding.apiUrl && !isCloud(c.binding.apiUrl)) || (facts.initApiUrl && /^https?:\/\//.test(facts.initApiUrl) && !isCloud(facts.initApiUrl)));
+    for (const finding of analyse(refs, facts, { ...snapshot, selfHosted })) {
+      if (!online && !OFFLINE_CODES.has(finding.code)) continue;
+      findings.push({ ...finding, file: relative(process.cwd(), f.path) });
+    }
+  }
+  findings.sort((a, b) => RANK[b.severity] - RANK[a.severity] || a.file.localeCompare(b.file) || a.line - b.line);
+  const counts = { error: 0, warning: 0, info: 0, hint: 0 };
+  for (const f of findings) counts[f.severity]++;
+  return { root: c.root, online, files: files.length, counts, findings, snapshot };
+}
+
+export interface ExperimentStatus {
+  id: number;
+  name: string;
+  flag: string;
+  status: string;
+  hypothesis: string;
+  verdict: string;
+  variantKey: string | null;
+  reasons: string[];
+  srm: { p: number | null; source: string | null };
+  metrics: { name: string; expected: string; arms: { key: string; n: number; mean: number; lift: number | null; ciLow: number | null; ciHigh: number | null; chanceToWin: number | null; expectedLoss: number | null }[] }[];
+}
+
+/** Every experiment in the environment with its results and Petri's verdict. Needs a credential and an environment. */
+export async function experimentStatus(o: CheckOptions): Promise<ExperimentStatus[]> {
+  const c = resolveConnection(o);
+  if (!c.credential || !c.envKey) throw new Error("Needs a Flagsmith API key (FLAGSMITH_API_KEY, FLAGSMITH_API_KEY_<host> or flagsmith.env) and an environment (flagsmith.json or the environment argument).");
+  const snap = await liveSnapshot(c, new Set());
+  return snap.experiments.map((e: Experiment) => {
+    const feature = snap.features.find((f) => f.id === (typeof e.feature === "number" ? e.feature : e.feature.id));
+    const results = snap.results.get(e.id) ?? null;
+    const summaries = results ? summarise(results, e, snap.metrics) : [];
+    const srm = results && feature ? srmCheck(results, e, feature) : { p: null, source: null };
+    const rec = results && feature ? recommend(summaries, srm.p, phantomVariants(results, feature)) : { verdict: e.started_at ? "keep_running" : "not_started", variantKey: null, reasons: [results ? "" : "No results computed yet."].filter(Boolean) };
+    return {
+      id: e.id, name: e.name, flag: feature?.name ?? "?", status: e.status, hypothesis: e.hypothesis,
+      verdict: e.status === "completed" ? "completed" : rec.verdict, variantKey: rec.variantKey, reasons: rec.reasons, srm,
+      metrics: summaries.map((s) => ({ name: s.name, expected: s.expected, arms: s.arms.map((a) => ({
+        key: a.key, n: a.n, mean: a.mean,
+        lift: a.inference?.lift ?? null, ciLow: a.inference?.ci_low ?? null, ciHigh: a.inference?.ci_high ?? null,
+        chanceToWin: a.inference?.chance_to_win ?? null, expectedLoss: a.expectedLoss,
+      })) })),
+    };
+  });
+}

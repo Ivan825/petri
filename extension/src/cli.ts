@@ -8,18 +8,10 @@
 // an environment (flag or flagsmith.json) it loads the live flags, experiments,
 // metrics and results and runs all twelve rules, exactly as the extension does.
 
-import { readFileSync, readdirSync, statSync, existsSync } from "node:fs";
-import { join, relative, resolve, extname } from "node:path";
+import { resolve } from "node:path";
 import { parseArgs } from "node:util";
-import { FlagsmithClient, normaliseApiUrl, type ResultsPayload } from "./api.ts";
-import { scan, fileFacts } from "./scanner.ts";
-import { parseEnvFile } from "./envfile.ts";
-import { analyse, type Finding, type Snapshot } from "./insights.ts";
-
-const EXTENSIONS = new Set([".js", ".jsx", ".ts", ".tsx", ".mjs", ".cjs", ".py", ".go", ".rb", ".java", ".kt", ".swift", ".dart", ".php", ".cs", ".rs", ".vue", ".svelte"]);
-const SKIP_DIRS = new Set(["node_modules", "dist", "build", "out", ".git", ".next", "vendor", "venv", ".venv", "coverage", "__pycache__"]);
-const OFFLINE_CODES = new Set(["PETRI007", "PETRI008", "PETRI012"]);
-const RANK = { error: 3, warning: 2, info: 1, hint: 0 } as const;
+import { runCheck, resolveConnection, RANK } from "./check.ts";
+import { serveMcp } from "./mcp.ts";
 
 // GitHub Actions passes inputs as INPUT_<NAME>; flags win over inputs.
 const input = (name: string) => process.env[`INPUT_${name.toUpperCase()}`] || undefined;
@@ -40,6 +32,7 @@ if (o.help) {
   console.log(`petri-check: catch Flagsmith experiments that silently lose or skew their data.
 
 Usage: petri-check [dir] [options]
+       petri-check mcp        MCP server (stdio) for coding agents: claude mcp add petri -- npx -y petri-check mcp
 
   --api-url URL          Flagsmith API (default: flagsmith.json, then Flagsmith Cloud)
                          Credentials: FLAGSMITH_API_KEY, FLAGSMITH_API_KEY_<host>, or flagsmith.env in [dir]
@@ -54,93 +47,25 @@ Rules: https://github.com/Ivan825/petri/blob/main/docs/diagnostics.md`);
   process.exit(0);
 }
 
+// `petri-check mcp`: serve the same checks to coding agents over MCP (stdio).
+if (positionals[0] === "mcp") {
+  serveMcp("0.1.1");
+  await new Promise(() => {}); // runs until stdin closes
+}
+
 const root = resolve(positionals[0] ?? input("path") ?? ".");
 const format = o.format ?? input("format") ?? (process.env.GITHUB_ACTIONS ? "github" : "text");
 const failOn = (o["fail-on"] ?? input("fail_on") ?? "error") as "error" | "warning" | "never";
+const apiUrl = o["api-url"] ?? input("api_url");
 
-interface Binding { apiUrl?: string; environment?: string }
-const binding: Binding = existsSync(join(root, "flagsmith.json")) ? JSON.parse(readFileSync(join(root, "flagsmith.json"), "utf8")) : {};
-// flagsmith.env (written by selfhost/bootstrap.mjs) fills in what the environment doesn't set.
-const envFile: Record<string, string> = existsSync(join(root, "flagsmith.env")) ? parseEnvFile(readFileSync(join(root, "flagsmith.env"), "utf8")) : {};
-const env = (name: string) => process.env[name] ?? envFile[name];
-const apiUrl = o["api-url"] ?? input("api_url") ?? env("FLAGSMITH_API_URL") ?? binding.apiUrl ?? "https://api.flagsmith.com";
-const envKey = o.environment ?? input("environment") ?? env("FLAGSMITH_ENVIRONMENT") ?? binding.environment;
-const credential = env("FLAGSMITH_API_KEY") ?? cliCredential(apiUrl);
-const isCloud = (url: string) => /(^|\.)flagsmith\.com$/.test(new URL(normaliseApiUrl(url)).hostname);
-
-function cliCredential(url: string): string | undefined {
-  const host = new URL(normaliseApiUrl(url)).host;
-  return env(`FLAGSMITH_API_KEY_${host.replace(/-/g, "--").replace(/[.:]/g, "_")}`);
-}
-
-function* walk(dir: string): Generator<string> {
-  for (const name of readdirSync(dir)) {
-    if (SKIP_DIRS.has(name) || name.startsWith(".") && name !== ".") continue;
-    const path = join(dir, name);
-    const st = statSync(path, { throwIfNoEntry: false });
-    if (!st) continue;
-    if (st.isDirectory()) yield* walk(path);
-    else if (EXTENSIONS.has(extname(name)) && st.size < 1_000_000) yield path;
-  }
-}
-
-async function liveSnapshot(trackedEvents: Set<string>): Promise<Snapshot> {
-  const client = new FlagsmithClient(apiUrl, credential!);
-  let projectId: number | undefined;
-  for (const p of await client.projects()) {
-    if ((await client.environments(p.id)).some((e) => e.api_key === envKey)) { projectId = p.id; break; }
-  }
-  if (projectId === undefined) throw new Error(`Environment ${envKey} not found with this credential at ${client.apiUrl}`);
-  const [features, states, experiments, metrics, warehouse] = await Promise.all([
-    client.features(projectId),
-    client.featureStates(envKey!),
-    client.experiments(envKey!).catch(() => []),
-    client.metrics(envKey!).catch(() => []),
-    client.warehouse(envKey!).catch(() => undefined),
-  ]);
-  const detailed = await Promise.all(experiments.map((e) => client.experiment(envKey!, e.id).catch(() => e)));
-  const results = new Map<number, ResultsPayload | null>();
-  await Promise.all(detailed.filter((e) => e.started_at).map(async (e) => results.set(e.id, (await client.results(envKey!, e.id).catch(() => null))?.payload ?? null)));
-  return {
-    features: features.filter((f) => !f.is_archived),
-    states: new Map(states.filter((s) => s.identity === null && s.feature_segment === null).map((s) => [s.feature, s])),
-    experiments: detailed,
-    metrics,
-    results,
-    warehouseEnabled: warehouse === undefined ? null : !!warehouse,
-    trackedEvents,
-    selfHosted: !isCloud(client.apiUrl),
-  };
-}
-
-const files = [...walk(root)].map((path) => ({ path, text: readFileSync(path, "utf8") }));
-const trackedEvents = new Set(files.flatMap((f) => scan(f.text).filter((r) => r.kind === "event").map((r) => r.name)));
-const online = Boolean(credential && envKey);
-const snapshot: Snapshot = online
-  ? await liveSnapshot(trackedEvents).catch((err: Error) => {
-      const cause = (err as Error & { cause?: { code?: string } }).cause?.code;
-      console.error(`petri-check: couldn't read Flagsmith at ${apiUrl} (${cause ?? err.message}). Check --api-url and the API key, or run without credentials for the code-only rules.`);
-      process.exit(2);
-    })
-  : { features: [], states: new Map(), experiments: [], metrics: [], results: new Map(), warehouseEnabled: null, trackedEvents };
-
-const findings: (Finding & { file: string })[] = [];
-for (const f of files) {
-  const refs = scan(f.text);
-  const facts = fileFacts(f.text);
-  if (!refs.length && facts.initLine === null) continue;
-  // Offline, a file counts as self-hosted if told so, if flagsmith.json says so,
-  // or if the SDK is initialised with a literal API URL that isn't Flagsmith Cloud.
-  const selfHosted = online ? snapshot.selfHosted : Boolean(o["self-hosted"] || input("self_hosted") === "true" || (binding.apiUrl && !isCloud(binding.apiUrl)) || (facts.initApiUrl && /^https?:\/\//.test(facts.initApiUrl) && !isCloud(facts.initApiUrl)));
-  for (const finding of analyse(refs, facts, { ...snapshot, selfHosted })) {
-    if (!online && !OFFLINE_CODES.has(finding.code)) continue;
-    findings.push({ ...finding, file: relative(process.cwd(), f.path) });
-  }
-}
-
-findings.sort((a, b) => RANK[b.severity] - RANK[a.severity] || a.file.localeCompare(b.file) || a.line - b.line);
-const counts = { error: 0, warning: 0, info: 0, hint: 0 };
-for (const f of findings) counts[f.severity]++;
+const options = { root, apiUrl, environment: o.environment ?? input("environment"), selfHosted: Boolean(o["self-hosted"] || input("self_hosted") === "true") };
+const report = await runCheck(options).catch((err: Error) => {
+  const cause = (err as Error & { cause?: { code?: string } }).cause?.code;
+  console.error(`petri-check: couldn't read Flagsmith at ${resolveConnection(options).apiUrl} (${cause ?? err.message}). Check --api-url and the API key, or run without credentials for the code-only rules.`);
+  process.exit(2);
+});
+const { online, findings, counts } = report;
+const files = { length: report.files };
 
 if (format === "json") {
   console.log(JSON.stringify({ root, online, files: files.length, counts, findings }, null, 2));

@@ -62,3 +62,22 @@ test("flagsmith.env supplies the credential; an unreachable Flagsmith exits 2 wi
     assert.doesNotMatch(e.stderr, /at .*undici/);
   }
 });
+
+test("petri-check mcp: initialize, list tools, run a check, answer every request before exiting", () => {
+  const dir = mkdtempSync(join(tmpdir(), "petri-mcp-"));
+  writeFileSync(join(dir, "server.mjs"), selfHosted);
+  const req = (id: number, method: string, params: unknown = {}) => JSON.stringify({ jsonrpc: "2.0", id, method, params });
+  const input = [
+    req(1, "initialize", { protocolVersion: "2025-06-18", capabilities: {}, clientInfo: { name: "test", version: "1" } }),
+    JSON.stringify({ jsonrpc: "2.0", method: "notifications/initialized" }),
+    req(2, "tools/list"),
+    req(3, "tools/call", { name: "petri_check", arguments: { path: dir } }),
+    req(4, "tools/call", { name: "petri_rule", arguments: { code: "PETRI999" } }),
+  ].join("\n") + "\n";
+  const out = execFileSync(process.execPath, [CLI, "mcp"], { env, input, encoding: "utf8" });
+  const byId = new Map(out.trim().split("\n").map((l) => JSON.parse(l)).map((m) => [m.id, m]));
+  assert.equal(byId.get(1).result.serverInfo.name, "petri");
+  assert.deepEqual(byId.get(2).result.tools.map((t: { name: string }) => t.name), ["petri_check", "petri_experiments", "petri_rule"]);
+  assert.match(byId.get(3).result.content[0].text, /PETRI012/);
+  assert.equal(byId.get(4).result.isError, true);
+});
