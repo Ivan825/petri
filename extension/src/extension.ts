@@ -79,6 +79,17 @@ export async function activate(ctx: vscode.ExtensionContext) {
 
   command("petri.disconnect", () => store.disconnect());
   command("petri.refresh", async () => { await store.scanWorkspaceEvents(); await store.refresh(); });
+  command("petri.setPlannedStop", async () => {
+    const running = store.snapshot.experiments.filter((e) => e.status === "running" || e.status === "paused");
+    const pick = await vscode.window.showQuickPick(running.map((e) => ({ label: e.name, id: e.id })), { title: "Pre-register when to decide" });
+    if (!pick) return;
+    const at = await vscode.window.showInputBox({ title: "Stop at (date and time, e.g. 2026-11-29 13:00; empty for none)" });
+    const n = await vscode.window.showInputBox({ title: "Stop at sample size (users; empty for none)", validateInput: (v) => !v || /^\d+$/.test(v) ? undefined : "a whole number" });
+    if (!at && !n) return;
+    if (!store.lock?.experiments.some((x) => x.id === pick.id)) await store.writeLock([pick.id]);
+    const ok = await store.setPlannedStop(pick.id, { at: at ? new Date(at).toISOString() : undefined, n: n ? Number(n) : undefined });
+    void vscode.window.showInformationMessage(ok ? "Planned stop recorded in petri.lock.json. The CodeLens shows progress; a SHIP before it is marked provisional." : "Couldn't record it: lock the experiment first.");
+  });
   command("petri.lockExperiments", async () => {
     const n = await store.writeLock();
     void vscode.window.showInformationMessage(n ? `Locked ${n} running experiment${n === 1 ? "" : "s"} in petri.lock.json. Commit it: any change to what they serve is now flagged (PETRI013).` : "No running experiments to lock.");

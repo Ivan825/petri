@@ -350,7 +350,16 @@ where μ is flagsmith's lift and σ comes from its 95% interval (a normal approx
 ## completing against the rule
 
 you can still complete an experiment any way you like. if the decision goes against the rule (for example, shipping a variant at 80%), or there are no results yet, the approval dialog says so in a warning before you confirm.
-"><h3>The decision rule</h3><p>One deterministic rule: when to ship, keep running, keep control or investigate.</p></a><a class="doc-card" href="../docs/copilot/" data-search="experiment copilot the experiment copilot: idea to running experiment to cleanup, with every change approved. # experiment copilot
+
+## pre-registered stop
+
+deciding early on a good-looking number is how experiments lie. flagsmith's dashboard said &quot;94% winner probability confirmed&quot; three hours into our 24-hour test. `petri.lock.json` can record when you planned to decide, as a time and/or a sample size:
+
+```sh
+npx petri-check lock . --stop-at 2026-11-29t13:00+05:30 --stop-n 3600   # or: petri: pre-register when to decide
+```
+
+from then on the codelens shows progress (`⏱ pre-regi"><h3>The decision rule</h3><p>One deterministic rule: when to ship, keep running, keep control or investigate.</p></a><a class="doc-card" href="../docs/copilot/" data-search="experiment copilot the experiment copilot: idea to running experiment to cleanup, with every change approved. # experiment copilot
 
 the copilot is an agent inside the petri sidebar that takes an experiment from idea to cleanup:
 
@@ -743,6 +752,10 @@ follow [semantic versioning](https://semver.org/).
 
 ### added
 
+- **pre-registered stop**: `petri-check lock --stop-at/--stop-n` or **petri:
+  pre-register when to decide** records when to decide. the codelens shows
+  progress, and a ship before the stop is marked provisional in the copilot's
+  report and `petri-check experiments`. display only.
 - **decision memory**: completing an experiment records the decision and its
   evidence (winner, value, lift, interval, chance to win, expected loss, n) in
   `petri.lock.json`, and a lens shows it above every line holding the shipped
@@ -815,15 +828,7 @@ extension only; the `petri-check` cli is unchanged at 0.1.3.
 - **github codespaces.** `.devcontainer/` starts flagsmith with
   experimentation, runs the bootstrap, builds and installs petri, and installs
   the demo shop.
-- **online playground** at https://ivan825.github.io/petri/: all 12 diagnostics
-  and the decision rule run in the browser on pasted code, against a built-in
-  copy of the petri coffee project whose problems you can toggle.
-
-## 0.1.1 (2026-11-28)
-
-### fixed
-
-- **the srm guard now works o"><h3>Changelog</h3><p>Every release and what changed.</p></a></div></div>
+- **"><h3>Changelog</h3><p>Every release and what changed.</p></a></div></div>
     <p class="docs-empty" id="docsEmpty" hidden>No docs match. Try <a class="text-link" href="../docs/faq/">the FAQ</a>.</p>
   </div>
 </section>

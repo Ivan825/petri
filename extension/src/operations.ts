@@ -6,7 +6,7 @@ import { featureOf, type Experiment, type ExpectedDirection, type Feature, type 
 import type { Actor, Approvals } from "./approval";
 import { launchBlockers, phantomVariants, recommend, srmCheck, summarise, describeDecision, fmtLift, pct } from "./insights";
 import type { Store } from "./store";
-import { decisionRecord } from "./treatment";
+import { decisionRecord, stopProgress } from "./treatment";
 
 export class Declined extends Error {
   constructor(what: string) { super(`The user declined: ${what}`); }
@@ -165,8 +165,12 @@ export class Operations {
     const phantoms = phantomVariants(results, feature);
     if (phantoms.length) lines.push(`PHANTOM ARMS (not real variant keys): ${phantoms.join(", ")}`);
     const rec = recommend(summaries, srm.p, phantoms);
+    const n = summaries[0]?.arms.reduce((s, a) => s + a.n, 0) ?? 0;
+    const stop = stopProgress(this.store.lock?.experiments.find((x) => x.id === id), n);
+    if (stop) lines.push(`Pre-registered stop: ${stop.text}.`);
     const drift = this.store.lockDrift?.get(id);
     if (drift?.length) lines.push(`TREATMENT CHANGED while running (PETRI013): ${drift.join("; ")}. The results mix two treatments; say so before any decision.`);
+    if (stop && !stop.reached && rec.verdict === "ship") lines.push("The planned stop isn't reached, so this verdict is provisional: report it, but don't complete the experiment yet.");
     lines.push(`Petri decision rule → ${rec.verdict}${rec.variantKey ? ` ${rec.variantKey}` : ""}. ${rec.reasons.join(" ")}`);
     return { text: lines.join("\n"), recommendation: rec };
   }

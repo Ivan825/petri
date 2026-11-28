@@ -1,7 +1,7 @@
 {
   "version": 1,
   "note": "Written by Petri. Records what each running experiment serves so changes made while it runs are caught (PETRI013). Commit it; Petri removes an entry when the experiment is completed.",
-  "lockedAt": "2026-11-28T13:48:55.741Z",
+  "lockedAt": "2026-11-28T14:04:05.104Z",
   "environment": "gtNACSvuvKREUmuPScQPoQ",
   "experiments": [
     {
@@ -29,7 +29,11 @@
           "fn": "buyButtonLabel",
           "fingerprint": "1e205b8e199479"
         }
-      ]
+      ],
+      "plannedStop": {
+        "at": "2026-11-29T07:30:00.000Z"
+      }
     }
-  ]
+  ],
+  "decisions": []
 }

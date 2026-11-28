@@ -83,6 +83,10 @@ follow <a href="https://semver.org/" rel="noopener">Semantic Versioning</a>.</p>
 <h2 id="unreleased"><a class="anchor" href="#unreleased" aria-hidden="true">#</a>Unreleased</h2>
 <h3 id="added"><a class="anchor" href="#added" aria-hidden="true">#</a>Added</h3>
 <ul>
+<li><strong>Pre-registered stop</strong>: <code>petri-check lock --stop-at/--stop-n</code> or <strong>Petri:
+Pre-register When to Decide</strong> records when to decide. The CodeLens shows
+progress, and a SHIP before the stop is marked provisional in the copilot&#39;s
+report and <code>petri-check experiments</code>. Display only.</li>
 <li><strong>Decision memory</strong>: completing an experiment records the decision and its
 evidence (winner, value, lift, interval, chance to win, expected loss, n) in
 <code>petri.lock.json</code>, and a lens shows it above every line holding the shipped

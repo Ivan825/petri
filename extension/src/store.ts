@@ -168,7 +168,7 @@ export class Store implements vscode.Disposable {
     const keep = (this.lock?.experiments ?? []).filter((x) => ids ? !ids.includes(x.id) : false);
     const fresh = this.snapshot.experiments
       .filter((e) => (ids ? ids.includes(e.id) : e.status === "running" || e.status === "paused"))
-      .flatMap((e) => { const f = this.snapshot.features.find((x) => x.id === (typeof e.feature === "number" ? e.feature : e.feature.id)); return f ? [lockEntry(e, f, this.snapshot.metrics, files)] : []; });
+      .flatMap((e) => { const f = this.snapshot.features.find((x) => x.id === (typeof e.feature === "number" ? e.feature : e.feature.id)); return f ? [{ ...lockEntry(e, f, this.snapshot.metrics, files), ...(this.lock?.experiments.find((x) => x.id === e.id)?.plannedStop ? { plannedStop: this.lock!.experiments.find((x) => x.id === e.id)!.plannedStop } : {}) }] : []; });
     const lock = { ...newLock(this.selection?.environment.api_key ?? "", [...keep, ...fresh].sort((a, b) => a.id - b.id)), decisions: this.lock?.decisions ?? [] };
     await vscode.workspace.fs.writeFile(uri, new TextEncoder().encode(JSON.stringify(lock, null, 2) + "\n"));
     await this.readLock();
@@ -181,6 +181,18 @@ export class Store implements vscode.Disposable {
     const cfg = vscode.workspace.getConfiguration("petri");
     const uris = await vscode.workspace.findFiles(cfg.get<string>("include")!, cfg.get<string>("exclude"), 3000);
     return Promise.all(uris.map(async (u) => ({ path: vscode.workspace.asRelativePath(u, false), text: new TextDecoder().decode(await vscode.workspace.fs.readFile(u)) })));
+  }
+
+  /** Pre-registers when an experiment should be decided. */
+  async setPlannedStop(id: number, stop: { at?: string; n?: number }): Promise<boolean> {
+    const uri = this.lockUri();
+    await this.readLock();
+    if (!uri || !this.lock?.experiments.some((x) => x.id === id)) return false;
+    const lock = { ...this.lock, experiments: this.lock.experiments.map((x) => (x.id === id ? { ...x, plannedStop: stop } : x)) };
+    await vscode.workspace.fs.writeFile(uri, new TextEncoder().encode(JSON.stringify(lock, null, 2) + "\n"));
+    await this.readLock();
+    this.changed.fire();
+    return true;
   }
 
   /** Keeps a finished experiment's decision and evidence next to the code it decided. */

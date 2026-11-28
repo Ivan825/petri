@@ -149,6 +149,7 @@ Explain one with <code>npx -y petri-check@latest mcp</code> → <code>petri_rule
 </tr>
 </tbody></table></div>
 <p>If a run was pre-registered with a stop date, don&#39;t finish before it, even on SHIP; say so.</p>
+<p>A <code>wait: the planned stop isn&#39;t reached</code> line means the experiment was pre-registered to be decided later. Report the verdict as provisional, and don&#39;t offer step 3 until the stop has passed.</p>
 <p>A <code>⚠ treatment changed while running (PETRI013)</code> line means the arms didn&#39;t serve the same thing throughout (code or Flagsmith changed since <code>petri.lock.json</code>). Report it before the verdict: the numbers mix two treatments, so don&#39;t ship on them without the person&#39;s explicit decision. If the repo has no <code>petri.lock.json</code> and an experiment is running, suggest <code>npx -y petri-check@latest lock .</code> and committing it.</p>
 <h2 id="3-finish--one-gate-the-exact-request"><a class="anchor" href="#3-finish--one-gate-the-exact-request" aria-hidden="true">#</a>3. Finish: ⛔ one gate, the exact request</h2>
 <p>Show the person the one command and what it does, then wait for &quot;yes&quot;:</p>

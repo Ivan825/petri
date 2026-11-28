@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { treatmentRegions, lockEntry, newLock, codeDrift, definitionDrift, decisionRecord, describeEvidence, decisionAnchors } from "../src/treatment.ts";
+import { treatmentRegions, lockEntry, newLock, codeDrift, definitionDrift, decisionRecord, describeEvidence, decisionAnchors, stopProgress } from "../src/treatment.ts";
 import type { Experiment, Feature, Metric } from "../src/api.ts";
 
 const shop = `import { Flagsmith } from "@flagsmith/nodejs";
@@ -72,4 +72,19 @@ test("decision memory: the evidence is captured at completion and anchored to th
   const kept = decisionRecord(experiment, feature, metrics, results, "control");
   assert.deepEqual(decisionAnchors(shipped, [kept]).map((a) => a.line), [3]);
   assert.deepEqual(decisionAnchors(`x = "on"`, [{ ...d, value: "on" }]), []);
+});
+
+test("planned stop: progress by sample size and time, display only", () => {
+  const l = lock.experiments[0];
+  assert.equal(stopProgress(l, 100), null);
+  const now = new Date("2026-11-28T14:00:00Z");
+  const both = { ...l, plannedStop: { at: "2026-11-29T07:30:00Z", n: 3600 } };
+  const early = stopProgress(both, 2028, now)!;
+  assert.equal(early.reached, false);
+  assert.match(early.text, /^pre-registered: 2,028 \/ 3,600 users, stops 29 Nov.* \(18 h left\)$/);
+  const late = stopProgress(both, 3700, new Date("2026-11-29T08:00:00Z"))!;
+  assert.equal(late.reached, true);
+  assert.match(late.text, /^planned stop reached/);
+  // Enough users but not yet time: not reached.
+  assert.equal(stopProgress(both, 4000, now)!.reached, false);
 });

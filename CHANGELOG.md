@@ -8,6 +8,10 @@ follow [Semantic Versioning](https://semver.org/).
 
 ### Added
 
+- **Pre-registered stop**: `petri-check lock --stop-at/--stop-n` or **Petri:
+  Pre-register When to Decide** records when to decide. The CodeLens shows
+  progress, and a SHIP before the stop is marked provisional in the copilot's
+  report and `petri-check experiments`. Display only.
 - **Decision memory**: completing an experiment records the decision and its
   evidence (winner, value, lift, interval, chance to win, expected loss, n) in
   `petri.lock.json`, and a lens shows it above every line holding the shipped

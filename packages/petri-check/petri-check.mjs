@@ -857,6 +857,26 @@ function definitionDrift(locked, e, f, metrics) {
   return out;
 }
 var fmtSplit = (s) => Object.entries(s).map(([k, v]) => `${k} ${v}%`).join(" / ");
+function stopProgress(locked, n, now = /* @__PURE__ */ new Date()) {
+  const stop = locked?.plannedStop;
+  if (!stop || !stop.at && !stop.n) return null;
+  const parts = [];
+  let reached = true;
+  if (stop.n) {
+    parts.push(`${n.toLocaleString("en-IN")} / ${stop.n.toLocaleString("en-IN")} users`);
+    if (n < stop.n) reached = false;
+  }
+  if (stop.at) {
+    const at = new Date(stop.at);
+    const hours = (at.getTime() - now.getTime()) / 36e5;
+    const when = at.toLocaleString("en-GB", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" });
+    if (hours > 0) {
+      reached = false;
+      parts.push(`stops ${when} (${hours >= 48 ? `${Math.round(hours / 24)} days` : hours >= 1 ? `${Math.round(hours)} h` : `${Math.max(1, Math.round(hours * 60))} min`} left)`);
+    } else parts.push(`planned stop ${when} passed`);
+  }
+  return { reached, text: reached ? `planned stop reached (${parts.join(", ")})` : `pre-registered: ${parts.join(", ")}` };
+}
 
 // src/check.ts
 var EXTENSIONS = /* @__PURE__ */ new Set([".js", ".jsx", ".ts", ".tsx", ".mjs", ".cjs", ".py", ".go", ".rb", ".java", ".kt", ".swift", ".dart", ".php", ".cs", ".rs", ".vue", ".svelte"]);
@@ -988,6 +1008,7 @@ async function experimentStatus(o2) {
       variantId: feature?.multivariate_options.find((m) => m.key === rec.variantKey)?.id ?? null,
       reasons: rec.reasons,
       srm,
+      stop: stopProgress(lock?.experiments.find((x) => x.id === e.id), summaries[0]?.arms.reduce((n, a) => n + a.n, 0) ?? 0),
       treatmentChanges: (() => {
         const l = lock?.experiments.find((x) => x.id === e.id);
         if (!l || !feature || e.status === "completed") return [];
@@ -1014,9 +1035,12 @@ async function writeLockFor(o2) {
   const files2 = [...walk(c.root)].map((path) => ({ path: rel(c.root, path), text: readFileSync(path, "utf8") }));
   const entries = snap.experiments.filter((e) => e.status === "running" || e.status === "paused").flatMap((e) => {
     const f = snap.features.find((x) => x.id === (typeof e.feature === "number" ? e.feature : e.feature.id));
-    return f ? [lockEntry(e, f, snap.metrics, files2)] : [];
+    if (!f) return [];
+    const previous = readLock(c.root)?.experiments.find((x) => x.id === e.id)?.plannedStop;
+    const stop = o2.stop && (o2.stop.at || o2.stop.n) ? o2.stop : previous;
+    return [{ ...lockEntry(e, f, snap.metrics, files2), ...stop ? { plannedStop: stop } : {} }];
   });
-  const lock = newLock(c.envKey, entries);
+  const lock = { ...newLock(c.envKey, entries), decisions: readLock(c.root)?.decisions ?? [] };
   writeFileSync(join(c.root, LOCK_FILE), JSON.stringify(lock, null, 2) + "\n");
   return lock;
 }
@@ -1144,6 +1168,8 @@ var { values: o, positionals } = parseArgs({
     "api-url": { type: "string" },
     environment: { type: "string" },
     "self-hosted": { type: "boolean" },
+    "stop-at": { type: "string" },
+    "stop-n": { type: "string" },
     format: { type: "string" },
     "fail-on": { type: "string" },
     help: { type: "boolean", short: "h" }
@@ -1154,7 +1180,7 @@ if (o.help) {
 
 Usage: petri-check [dir] [options]
        petri-check experiments [dir]   every experiment with Petri's verdict, one line each
-       petri-check lock [dir]          record running experiments in petri.lock.json (PETRI013)
+       petri-check lock [dir] [--stop-at ISO-TIME] [--stop-n USERS]   record running experiments in petri.lock.json (PETRI013), optionally with a pre-registered stop
        petri-check mcp        MCP server (stdio) for coding agents: claude mcp add petri -- npx -y petri-check mcp
 
   --api-url URL          Flagsmith API (default: flagsmith.json, then Flagsmith Cloud)
@@ -1181,7 +1207,13 @@ var root = resolve3(positionals[0] ?? input("path") ?? ".");
 var format = o.format ?? input("format") ?? (process.env.GITHUB_ACTIONS ? "github" : "text");
 var failOn = o["fail-on"] ?? input("fail_on") ?? "error";
 var apiUrl = o["api-url"] ?? input("api_url");
-var options = { root, apiUrl, environment: o.environment ?? input("environment"), selfHosted: Boolean(o["self-hosted"] || input("self_hosted") === "true") };
+var options = {
+  root,
+  apiUrl,
+  environment: o.environment ?? input("environment"),
+  selfHosted: Boolean(o["self-hosted"] || input("self_hosted") === "true"),
+  stop: o["stop-at"] || o["stop-n"] ? { at: o["stop-at"] ? new Date(o["stop-at"]).toISOString() : void 0, n: o["stop-n"] ? Number(o["stop-n"]) : void 0 } : void 0
+};
 var pctx = (x, d = 1) => x === null ? "?" : `${(x * 100).toFixed(d)}%`;
 var signed = (x) => x === null ? "?" : `${x >= 0 ? "+" : ""}${(x * 100).toFixed(1)}%`;
 if (lockMode) {
@@ -1204,9 +1236,11 @@ if (experimentsMode) {
     const primary = e.metrics[0];
     const arm = primary?.arms.find((a) => a.key === (e.variantKey ?? "")) ?? primary?.arms.filter((a) => a.key !== "control").sort((a, b) => (b.chanceToWin ?? 0) - (a.chanceToWin ?? 0))[0];
     const stats = arm ? `${arm.key} ${signed(arm.lift)} [${signed(arm.ciLow)}, ${signed(arm.ciHigh)}] win ${pctx(arm.chanceToWin, 0)} loss ${pctx(arm.expectedLoss, 2)} n=${primary.arms.reduce((n, a) => n + a.n, 0)}` : "no results";
+    const stopText = e.stop ? ` | ${e.stop.text}` : "";
     const srm = e.srm.p === null ? "srm n/a" : `srm p=${e.srm.p.toFixed(3)}${e.srm.source === "petri" ? "*" : ""}`;
     const verdict = e.verdict === "ship" ? `SHIP ${e.variantKey} (rollout_variant=${e.variantId})` : e.verdict.toUpperCase().replace("_", " ");
-    console.log(`#${e.id} ${e.flag} ${e.status}: ${verdict} | ${stats} | ${srm}`);
+    console.log(`#${e.id} ${e.flag} ${e.status}: ${verdict} | ${stats} | ${srm}${stopText}`);
+    if (e.verdict === "ship" && e.stop && !e.stop.reached) console.log("  wait: the planned stop isn't reached, so this SHIP is provisional; don't complete yet.");
     if (e.verdict !== "ship" && e.verdict !== "completed" && e.reasons.length) console.log(`  why: ${e.reasons[e.reasons.length - 1]}`);
     if (e.treatmentChanges.length) console.log(`  \u26A0 treatment changed while running (PETRI013): ${e.treatmentChanges.join("; ")}. The results mix two treatments.`);
   }

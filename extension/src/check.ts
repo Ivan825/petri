@@ -7,7 +7,7 @@ import { FlagsmithClient, normaliseApiUrl, type Experiment, type ResultsPayload 
 import { scan, fileFacts } from "./scanner.ts";
 import { parseEnvFile } from "./envfile.ts";
 import { analyse, summarise, recommend, phantomVariants, srmCheck, type Finding, type Snapshot } from "./insights.ts";
-import { codeDrift, definitionDrift, lockEntry, newLock, TREATMENT_CODE, type TreatmentLock } from "./treatment.ts";
+import { codeDrift, definitionDrift, lockEntry, newLock, stopProgress, TREATMENT_CODE, type TreatmentLock } from "./treatment.ts";
 
 const EXTENSIONS = new Set([".js", ".jsx", ".ts", ".tsx", ".mjs", ".cjs", ".py", ".go", ".rb", ".java", ".kt", ".swift", ".dart", ".php", ".cs", ".rs", ".vue", ".svelte"]);
 const SKIP_DIRS = new Set(["node_modules", "dist", "build", "out", ".git", "vendor", "coverage", ".next", "__pycache__", "venv", ".venv"]);
@@ -22,6 +22,8 @@ const rel = (root: string, path: string) => relative(root, path).split("\\").joi
 export const RANK = { error: 3, warning: 2, info: 1, hint: 0 } as const;
 
 export interface CheckOptions {
+  /** `lock` only: pre-register when to decide (ISO time and/or sample size). */
+  stop?: { at?: string; n?: number };
   root: string;
   apiUrl?: string;
   environment?: string;
@@ -155,6 +157,8 @@ export interface ExperimentStatus {
   variantId: number | null;
   /** What changed since petri.lock.json recorded the experiment (empty if nothing, or no lock). */
   treatmentChanges: string[];
+  /** Progress towards a pre-registered stop in petri.lock.json, if any. */
+  stop: { reached: boolean; text: string } | null;
   reasons: string[];
   srm: { p: number | null; source: string | null };
   metrics: { name: string; expected: string; arms: { key: string; n: number; mean: number; lift: number | null; ciLow: number | null; ciHigh: number | null; chanceToWin: number | null; expectedLoss: number | null }[] }[];
@@ -177,6 +181,7 @@ export async function experimentStatus(o: CheckOptions): Promise<ExperimentStatu
       id: e.id, name: e.name, flag: feature?.name ?? "?", status: e.status, hypothesis: e.hypothesis,
       verdict: e.status === "completed" ? "completed" : rec.verdict, variantKey: rec.variantKey,
       variantId: feature?.multivariate_options.find((m) => m.key === rec.variantKey)?.id ?? null, reasons: rec.reasons, srm,
+      stop: stopProgress(lock?.experiments.find((x) => x.id === e.id), summaries[0]?.arms.reduce((n, a) => n + a.n, 0) ?? 0),
       treatmentChanges: (() => {
         const l = lock?.experiments.find((x) => x.id === e.id);
         if (!l || !feature || e.status === "completed") return [];
@@ -200,7 +205,10 @@ export async function writeLockFor(o: CheckOptions): Promise<TreatmentLock> {
   const files = [...walk(c.root)].map((path) => ({ path: rel(c.root, path), text: readFileSync(path, "utf8") }));
   const entries = snap.experiments.filter((e) => e.status === "running" || e.status === "paused").flatMap((e) => {
     const f = snap.features.find((x) => x.id === (typeof e.feature === "number" ? e.feature : e.feature.id));
-    return f ? [lockEntry(e, f, snap.metrics, files)] : [];
+    if (!f) return [];
+    const previous = readLock(c.root)?.experiments.find((x) => x.id === e.id)?.plannedStop;
+    const stop = o.stop && (o.stop.at || o.stop.n) ? o.stop : previous;
+    return [{ ...lockEntry(e, f, snap.metrics, files), ...(stop ? { plannedStop: stop } : {}) }];
   });
   const lock = { ...newLock(c.envKey, entries), decisions: readLock(c.root)?.decisions ?? [] };
   writeFileSync(join(c.root, LOCK_FILE), JSON.stringify(lock, null, 2) + "\n");

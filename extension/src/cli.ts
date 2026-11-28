@@ -23,6 +23,8 @@ const { values: o, positionals } = parseArgs({
     "api-url": { type: "string" },
     environment: { type: "string" },
     "self-hosted": { type: "boolean" },
+    "stop-at": { type: "string" },
+    "stop-n": { type: "string" },
     format: { type: "string" },
     "fail-on": { type: "string" },
     help: { type: "boolean", short: "h" },
@@ -34,7 +36,7 @@ if (o.help) {
 
 Usage: petri-check [dir] [options]
        petri-check experiments [dir]   every experiment with Petri's verdict, one line each
-       petri-check lock [dir]          record running experiments in petri.lock.json (PETRI013)
+       petri-check lock [dir] [--stop-at ISO-TIME] [--stop-n USERS]   record running experiments in petri.lock.json (PETRI013), optionally with a pre-registered stop
        petri-check mcp        MCP server (stdio) for coding agents: claude mcp add petri -- npx -y petri-check mcp
 
   --api-url URL          Flagsmith API (default: flagsmith.json, then Flagsmith Cloud)
@@ -66,7 +68,8 @@ const format = o.format ?? input("format") ?? (process.env.GITHUB_ACTIONS ? "git
 const failOn = (o["fail-on"] ?? input("fail_on") ?? "error") as "error" | "warning" | "never";
 const apiUrl = o["api-url"] ?? input("api_url");
 
-const options = { root, apiUrl, environment: o.environment ?? input("environment"), selfHosted: Boolean(o["self-hosted"] || input("self_hosted") === "true") };
+const options = { root, apiUrl, environment: o.environment ?? input("environment"), selfHosted: Boolean(o["self-hosted"] || input("self_hosted") === "true"),
+  stop: o["stop-at"] || o["stop-n"] ? { at: o["stop-at"] ? new Date(o["stop-at"]).toISOString() : undefined, n: o["stop-n"] ? Number(o["stop-n"]) : undefined } : undefined };
 const pctx = (x: number | null, d = 1) => x === null ? "?" : `${(x * 100).toFixed(d)}%`;
 const signed = (x: number | null) => x === null ? "?" : `${x >= 0 ? "+" : ""}${(x * 100).toFixed(1)}%`;
 
@@ -91,9 +94,11 @@ if (experimentsMode) {
     const primary = e.metrics[0];
     const arm = primary?.arms.find((a) => a.key === (e.variantKey ?? "")) ?? primary?.arms.filter((a) => a.key !== "control").sort((a, b) => (b.chanceToWin ?? 0) - (a.chanceToWin ?? 0))[0];
     const stats = arm ? `${arm.key} ${signed(arm.lift)} [${signed(arm.ciLow)}, ${signed(arm.ciHigh)}] win ${pctx(arm.chanceToWin, 0)} loss ${pctx(arm.expectedLoss, 2)} n=${primary.arms.reduce((n, a) => n + a.n, 0)}` : "no results";
+    const stopText = e.stop ? ` | ${e.stop.text}` : "";
     const srm = e.srm.p === null ? "srm n/a" : `srm p=${e.srm.p.toFixed(3)}${e.srm.source === "petri" ? "*" : ""}`;
     const verdict = e.verdict === "ship" ? `SHIP ${e.variantKey} (rollout_variant=${e.variantId})` : e.verdict.toUpperCase().replace("_", " ");
-    console.log(`#${e.id} ${e.flag} ${e.status}: ${verdict} | ${stats} | ${srm}`);
+    console.log(`#${e.id} ${e.flag} ${e.status}: ${verdict} | ${stats} | ${srm}${stopText}`);
+    if (e.verdict === "ship" && e.stop && !e.stop.reached) console.log("  wait: the planned stop isn't reached, so this SHIP is provisional; don't complete yet.");
     if (e.verdict !== "ship" && e.verdict !== "completed" && e.reasons.length) console.log(`  why: ${e.reasons[e.reasons.length - 1]}`);
     if (e.treatmentChanges.length) console.log(`  ⚠ treatment changed while running (PETRI013): ${e.treatmentChanges.join("; ")}. The results mix two treatments.`);
   }

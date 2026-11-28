@@ -67,6 +67,8 @@ The verdict comes from one deterministic rule, the same one the Petri editor and
 
 If a run was pre-registered with a stop date, don't finish before it, even on SHIP; say so.
 
+A `wait: the planned stop isn't reached` line means the experiment was pre-registered to be decided later. Report the verdict as provisional, and don't offer step 3 until the stop has passed.
+
 A `⚠ treatment changed while running (PETRI013)` line means the arms didn't serve the same thing throughout (code or Flagsmith changed since `petri.lock.json`). Report it before the verdict: the numbers mix two treatments, so don't ship on them without the person's explicit decision. If the repo has no `petri.lock.json` and an experiment is running, suggest `npx -y petri-check@latest lock .` and committing it.
 
 ## 3. Finish: ⛔ one gate, the exact request

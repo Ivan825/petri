@@ -44,3 +44,13 @@ where μ is Flagsmith's lift and σ comes from its 95% interval (a normal approx
 ## Completing against the rule
 
 You can still complete an experiment any way you like. If the decision goes against the rule (for example, shipping a variant at 80%), or there are no results yet, the approval dialog says so in a warning before you confirm.
+
+## Pre-registered stop
+
+Deciding early on a good-looking number is how experiments lie. Flagsmith's dashboard said "94% Winner Probability Confirmed" three hours into our 24-hour test. `petri.lock.json` can record when you planned to decide, as a time and/or a sample size:
+
+```sh
+npx petri-check lock . --stop-at 2026-11-29T13:00+05:30 --stop-n 3600   # or: Petri: Pre-register When to Decide
+```
+
+From then on the CodeLens shows progress (`⏱ pre-registered: 2,028 / 3,600 users, stops 29 Nov 13:00 (17 h left)`), and the copilot and `petri-check experiments` mark a SHIP before the stop as **provisional**: *"wait: the planned stop isn't reached… don't complete yet."* It's display only. The rule's thresholds don't change, and you can still complete.

@@ -30,6 +30,8 @@ export interface LockedExperiment {
   split: Record<string, number>;      // key → percentage
   metrics: string[];                  // "event (aggregation, expected)"
   code: { file: string; fn: string; fingerprint: string }[];
+  /** Pre-registered stop: decide only at this time and/or sample size. */
+  plannedStop?: { at?: string; n?: number };
 }
 
 export interface TreatmentLock {
@@ -282,4 +284,26 @@ export function decisionAnchors(text: string, decisions: Decision[]): { line: nu
     lines.forEach((l, i) => { if (literals.some((q) => l.includes(q))) out.push({ line: i, decision: d }); });
   }
   return out;
+}
+
+// ---- pre-registered stop
+
+/** Progress towards a locked experiment's planned stop. Display only: it never changes the verdict. */
+export function stopProgress(locked: LockedExperiment | undefined, n: number, now = new Date()): { reached: boolean; text: string } | null {
+  const stop = locked?.plannedStop;
+  if (!stop || (!stop.at && !stop.n)) return null;
+  const parts: string[] = [];
+  let reached = true;
+  if (stop.n) {
+    parts.push(`${n.toLocaleString("en-IN")} / ${stop.n.toLocaleString("en-IN")} users`);
+    if (n < stop.n) reached = false;
+  }
+  if (stop.at) {
+    const at = new Date(stop.at);
+    const hours = (at.getTime() - now.getTime()) / 3_600_000;
+    const when = at.toLocaleString("en-GB", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" });
+    if (hours > 0) { reached = false; parts.push(`stops ${when} (${hours >= 48 ? `${Math.round(hours / 24)} days` : hours >= 1 ? `${Math.round(hours)} h` : `${Math.max(1, Math.round(hours * 60))} min`} left)`); }
+    else parts.push(`planned stop ${when} passed`);
+  }
+  return { reached, text: reached ? `planned stop reached (${parts.join(", ")})` : `pre-registered: ${parts.join(", ")}` };
 }

@@ -40,6 +40,7 @@ See [docs/experiment.md](experiment.md) for the full write-up and screenshots.
 - **Hypothesis:** shoppers hesitate at checkout because they don't know what delivery costs or how long it takes; a delivery promise on the buy button raises checkout conversion without lowering order value.
 - **Variants:** `control` "Buy now" · `free_shipping` "Buy now · free shipping" · `arrives_tomorrow` "Buy now · arrives tomorrow"; 33/33/33, 100% enrolled; unit = shopper (cookie identity).
 - **Metrics and events:** primary *Checkout conversion* (occurrence of `checkout_completed`); guardrail *Revenue per shopper* (mean of `order_value`), must not decrease. Exposure via `getExperimentFlag`.
+- **Pre-registered stop, enforced by the tool:** `demo-app/petri.lock.json` records the 13:00 IST stop. Until then, Petri reports `SHIP free_shipping … wait: the planned stop isn't reached, so this SHIP is provisional`, while Flagsmith's dashboard already says "Winner Probability Confirmed".
 - **Pre-registered rule:** ship at ≥95% chance to beat control on the primary metric, with no guardrail >80% likely hurt, no SRM (p < 0.001) and no phantom arms. One look at the freeze, no peeking decisions. Power calculation: ~1,200 per arm for 9% → 12.5%.
 - **Traffic:** simulated shoppers that are real HTTP visitors through the real SDK path on self-hosted Flagsmith (assignment, exposure, events). Only the buy decision is random, with known true rates, so we can check whether the pipeline recovered the truth.
 - **Results:** _filled at the freeze from `demo-app/report.mjs`._
