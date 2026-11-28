@@ -52,3 +52,46 @@ jobs:
         run: |
           cd extension && npm ci && node esbuild.mjs
           git diff --exit-code ../action/petri-check.mjs
+
+  # End to end on a real self-hosted Flagsmith: boot it from our Compose file,
+  # set it up with zero clicks, create the Petri Coffee experiment, then run
+  # petri-check against it, live.
+  selfhost-e2e:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+      - name: start self-hosted Flagsmith (experimentation on)
+        run: |
+          export DJANGO_SECRET_KEY=$(openssl rand -hex 32) WAREHOUSE_CREDENTIALS_SECRET=$(openssl rand -hex 32)
+          docker compose -f selfhost/docker-compose.yml up -d
+      - name: zero-click setup (bootstrap.mjs)
+        run: node selfhost/bootstrap.mjs --dir ci-world --wait 600
+      - name: flag, metrics, started experiment
+        run: |
+          node eval/setup-world.mjs ci-world
+          node eval/fix-keys.mjs ci-world
+          echo "Flagsmith version: $(curl -s localhost:8000/version | head -c 120)"
+      - name: petri-check, live, on the demo shop (all rules must pass)
+        run: |
+          mkdir -p ci-shop && cp demo-app/server.mjs demo-app/package.json ci-shop/ && cp ci-world/flagsmith.json ci-world/flagsmith.env ci-shop/
+          node action/petri-check.mjs ci-shop --format text
+          node action/petri-check.mjs experiments ci-shop
+      - name: petri-check catches a planted bug, live (PETRI002)
+        run: |
+          sed -i 's/trackEvent("checkout_completed"/trackEvent("Checkout_Completed"/' ci-shop/server.mjs
+          if node action/petri-check.mjs ci-shop --format github; then echo "expected PETRI002"; exit 1; fi
+      - name: lock, report and watch against the real instance
+        run: |
+          git -C ci-shop init -q && cp demo-app/server.mjs ci-shop/server.mjs
+          node action/petri-check.mjs lock ci-shop
+          node action/petri-check.mjs report ci-shop
+          node action/petri-check.mjs watch ci-shop
+      - name: Flagsmith logs on failure
+        if: failure()
+        run: docker compose -f selfhost/docker-compose.yml logs --tail 80 flagsmith
