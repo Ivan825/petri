@@ -53,7 +53,7 @@ Flagsmith's Experiments API is new, and so is the hard part of it: an experiment
 - A variant without a key creates a **phantom arm** that splits off part of your traffic.
 - The experiment ends, and the losing branch lives in the code forever.
 
-Petri puts all of that in the editor, next to the line that causes it, and goes further than showing flag state. It **runs the experiment's whole lifecycle from the editor**: it wires the code, starts the experiment, catches broken measurement as you type, judges the result by one conservative rule, ships the winner and deletes the losing code. Every step that changes something waits for your approval.
+Other Flagsmith editor tools show **flag state**. Petri runs **the experiment**. It puts all of that in the editor, next to the line that causes it. It **runs the experiment's whole lifecycle from the editor**: it wires the code, starts the experiment, catches broken measurement as you type, judges the result by one conservative rule, ships the winner and deletes the losing code. Every step that changes something waits for your approval.
 
 ## What it does
 
@@ -91,6 +91,19 @@ Or download [`petri.vsix`](https://github.com/Ivan825/petri/releases/latest) and
 **Cursor, VSCodium, Windsurf, Gitpod**: search **Petri** in Extensions ([Open VSX](https://open-vsx.org/extension/ivan825/petri)).
 
 **CLI / CI**: `npx petri-check .`, or the [GitHub Action](#use-it-in-ci).
+
+### Configuration
+
+| Variable / setting | Used by | What for |
+|---|---|---|
+| `petri.apiUrl` (set by **Connect**) | extension | Flagsmith API, e.g. `http://localhost:8000/api/v1` or `https://api.flagsmith.com/api/v1` |
+| Organisation API key (entered in **Connect**, kept in VS Code SecretStorage) | extension | Reading flags, experiments and results; approved writes |
+| `FLAGSMITH_API_KEY_localhost_8000` / `FLAGSMITH_API_KEY` | extension, CLI | Optional: the Flagsmith CLI's credential variables, so a CLI-bound repo connects without prompts |
+| `flagsmith.json` (from `flagsmith init`) | extension, CLI | Optional: picks the project and environment automatically |
+| Anthropic API key (**Petri: Set Anthropic API Key**) or `ANTHROPIC_API_KEY` | copilot only | Everything else works without it |
+| `FLAGSMITH_API_KEY` + `--environment` | `petri-check` | Optional: run all 12 rules against live data instead of the 3 code-only ones |
+
+**What success looks like:** open a file that reads a flag in a running experiment, and a CodeLens like `🧪 Delivery promise on the buy button · running · free_shipping +38.1% on Checkout conversion · 99% to win` appears above the line, with the experiment listed in the Petri sidebar.
 
 ### Then
 
@@ -150,10 +163,12 @@ flowchart LR
 - `extension/src/insights.ts`: diagnostics and the decision rule. Pure logic, no `vscode` import, unit-tested.
 - `extension/src/copilot/`: the agent loop on the official `@anthropic-ai/sdk`, with 12 tools that go through the same `Operations` and approvals as the buttons.
 
-## Found along the way
+## Flagsmith quirks Petri works around
 
-- On self-hosted Flagsmith, server SDKs default `eventsApiUrl` to Flagsmith Cloud, so experiments get no data unless you override it. That became `PETRI012`.
-- `PATCH /api/v1/projects/{p}/features/{f}/mv-options/{id}/` without `feature` in the body returns 500 (`KeyError: 'feature'`). Petri sends `PUT` with the full option.
+We hit these while building and confirmed them on self-hosted Flagsmith. Both were already reported upstream:
+
+- Server SDKs send events to Flagsmith Cloud unless `eventsApiUrl` is set, even when `apiUrl` points at your own server ([flagsmith-nodejs-client#332](https://github.com/Flagsmith/flagsmith-nodejs-client/issues/332)). Petri flags it as `PETRI012` and the copilot fixes it.
+- A partial `PATCH …/mv-options/{id}/` returns 500 `KeyError: 'feature'` ([Flagsmith#9119](https://github.com/Flagsmith/flagsmith/issues/9119)). Petri sends a full `PUT` instead.
 
 ## Development
 

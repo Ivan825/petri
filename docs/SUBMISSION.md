@@ -10,7 +10,7 @@ Prepared answers for the WeMakeDevs × Flagsmith submission form, kept in the re
 
 **Repository:** https://github.com/Ivan825/petri
 
-**Flagsmith parts used:** Feature flags · Experimentation (A/B tests) · Flagsmith API · Flagsmith CLI · Self-hosted Flagsmith
+**Flagsmith parts used:** Feature flags · Experimentation (A/B tests) · Flagsmith API · Self-hosted Flagsmith · Flagsmith CLI (Petri and `petri-check` read the CLI's `flagsmith.json` binding and credential variables)
 
 ---
 
@@ -42,9 +42,10 @@ See [docs/experiment.md](experiment.md) for the full write-up and screenshots.
 
 ## Track 2: CLI, API or MCP? What job, how much time saved, where does a human approve?
 
-- **Uses:** the Flagsmith **Admin API and Experiments API** (flags, multivariate options, experiment metrics, experiments, start/pause/complete, results and exposure recompute, warehouse connection). The agent runs on Claude through the official Anthropic SDK, inside the editor, with 12 tools.
+- **Uses:** the Flagsmith **Admin API and Experiments API**. We chose the API over the MCP server because the agent has to start, pause and complete experiments, and Flagsmith's MCP server can't start experiments. That's the full set: flags, multivariate options, experiment metrics, experiments, start/pause/complete, results and exposure recompute, and the warehouse connection. The agent runs on Claude through the official Anthropic SDK, inside the editor, with 12 tools.
 - **Job:** take an experiment end to end: turn a code selection into an experiment (flag, metrics, code wiring, start), watch it for broken measurement, judge it by a deterministic rule, complete it, and remove the losing code path.
 - **Time saved:** measured in the demo, the copilot went from a one-line idea to a running experiment in **56 seconds, with 4 approvals**. On the way it found and fixed the self-hosted `eventsApiUrl` bug, which otherwise costs a day of zero data before anyone notices. Doing the same by hand means 4 dashboard forms plus reading SDK docs for exposure, event and self-hosting details. Cleanup after the experiment (finding every read of the flag and deleting the dead branch) becomes one approved diff.
+- **Clear output:** every run ends with one named verdict from the shared rule (`ship <variant>`, `keep running`, `keep control` or `investigate`) and the reasons, as tool cards in the chat. A complete record of each proposed and approved write is in `.petri/audit.jsonl`.
 - **Human approval:** every write is a modal. Flagsmith changes show the method, path and JSON body. Code changes open a side-by-side diff, applied as a normal undoable edit. Declining stops the step, and the agent is told not to retry. Completing against the decision rule shows a warning. Every decision is appended to `.petri/audit.jsonl`. The only unapproved call is "recompute results", which changes nothing users see.
 
 ## Track 3: how do you run Flagsmith, what did you build around it, how would someone reuse it?
@@ -58,7 +59,7 @@ See [docs/experiment.md](experiment.md) for the full write-up and screenshots.
 **Liked:** experiments are first-class objects with an API (metrics, start/complete, results with credible intervals and chance to win), not a dashboard-only feature, so a tool like this could be built in three days. Self-hosting with experimentation was one Compose file, and putting events in the same Postgres is a great default for trying it out. The Bayesian output (lift, interval, chance to win) is the right thing to show developers.
 
 **Would improve:**
-1. **Self-hosted event URL default.** Server SDKs send events to Flagsmith Cloud unless `eventProcessorConfig.eventsApiUrl` is set, even when `apiUrl` points at your own server. Flags work, so nobody notices the experiment has no data. Defaulting `eventsApiUrl` from `apiUrl` (or warning on mismatch) would prevent this.
-2. `PATCH /projects/{p}/features/{f}/mv-options/{id}/` without `feature` in the body returns **500** (`KeyError: 'feature'`) instead of a 400 or a partial update.
+1. **Self-hosted event URL default** ([flagsmith-nodejs-client#332](https://github.com/Flagsmith/flagsmith-nodejs-client/issues/332), which we hit independently). Server SDKs send events to Flagsmith Cloud unless `eventProcessorConfig.eventsApiUrl` is set, even when `apiUrl` points at your own server. Flags work, so nobody notices the experiment has no data. Defaulting `eventsApiUrl` from `apiUrl` (or warning on mismatch) would prevent this.
+2. A partial `PATCH …/mv-options/{id}/` returns **500** `KeyError: 'feature'` ([Flagsmith#9119](https://github.com/Flagsmith/flagsmith/issues/9119)) instead of a 400 or a partial update.
 3. Results recompute is rate-limited to once every ~5 minutes with a 429. That's reasonable, but the response could carry the last `as_of` so clients can show it without another call.
 4. The sample-ratio-mismatch p-value is `null` until there's enough traffic, with no field saying why. An explicit "insufficient data" reason would help tools tell "fine" from "unknown".
