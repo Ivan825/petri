@@ -32,7 +32,7 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
-      - uses: Ivan825/petri@v0.1.4
+      - uses: Ivan825/petri@v0.1.5
         with:
           command: apply
           dry_run: ${{ github.event_name == 'pull_request' }}   # PRs: show what would happen

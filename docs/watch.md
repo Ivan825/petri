@@ -37,7 +37,7 @@ jobs:
     steps:
       - uses: actions/checkout@v7
         with: { fetch-depth: 50 }        # history, for blame
-      - uses: Ivan825/petri@v0.1.4
+      - uses: Ivan825/petri@v0.1.5
         with:
           command: watch
           environment: ${{ vars.FLAGSMITH_ENVIRONMENT }}

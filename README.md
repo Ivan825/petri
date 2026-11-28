@@ -145,7 +145,7 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
-      - uses: Ivan825/petri@v0.1.4
+      - uses: Ivan825/petri@v0.1.5
         with:
           environment: ${{ vars.FLAGSMITH_ENVIRONMENT }}   # optional: check against live flags and experiments
           api_url: https://flags.example.com/api/v1/      # your self-hosted Flagsmith

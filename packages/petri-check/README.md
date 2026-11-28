@@ -23,4 +23,4 @@ Options:
 
 **From a coding agent:** `claude mcp add petri -- npx -y petri-check mcp` (read-only tools: `petri_check`, `petri_experiments`, `petri_rule`).
 
-In GitHub Actions, use `uses: Ivan825/petri@v0.1.4` instead. See the [main README](https://github.com/Ivan825/petri#use-it-in-ci). MIT licensed.
+In GitHub Actions, use `uses: Ivan825/petri@v0.1.5` instead. See the [main README](https://github.com/Ivan825/petri#use-it-in-ci). MIT licensed.

@@ -459,7 +459,7 @@ jobs:
     steps:
       - uses: actions/checkout@v7
         with: { fetch-depth: 50 }        # history, for blame
-      - uses: ivan825/petri@v0.1.4
+      - uses: ivan825/petri@v0.1.5
         with:
           command: watch
           environment: ${{ vars.flagsmith_environment }}
@@ -545,7 +545,7 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
-      - uses: ivan825/petri@v0.1.4
+      - uses: ivan825/petri@v0.1.5
         with:
           path: .
           self_hosted: &quot;true&quot;                               # offline: the code talks to self-hosted flagsmith
@@ -696,7 +696,7 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
-      - uses: ivan825/petri@v0.1.4
+      - uses: ivan825/petri@v0.1.5
         with:
           command: apply
           dry_run: ${{ github.event_name == 'pull_request' }}   # prs: show what would happen

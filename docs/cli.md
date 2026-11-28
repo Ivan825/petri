@@ -69,7 +69,7 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
-      - uses: Ivan825/petri@v0.1.4
+      - uses: Ivan825/petri@v0.1.5
         with:
           path: .
           self_hosted: "true"                               # offline: the code talks to self-hosted Flagsmith
