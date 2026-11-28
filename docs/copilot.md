@@ -50,6 +50,16 @@ The one exception is asking Flagsmith to recompute results, which changes nothin
 | `propose_code_edit` | approval (diff) | New contents for one file |
 | `enable_event_storage` | approval | Store events in the Flagsmith database for this environment |
 
+## Approvals are code, and tested
+
+The approval isn't an instruction in the prompt. Every Flagsmith write goes through one function that shows the exact request and sends it only if you approve. Every file edit goes through a diff you accept. [`extension/test/policy.test.ts`](../extension/test/policy.test.ts) runs **every copilot tool** against a recording Flagsmith client:
+- When you decline, no tool sends anything that changes Flagsmith.
+- When you approve, every write sent is exactly the request you saw.
+- The read-only tools never write. Recompute only asks Flagsmith to refresh results.
+- A new tool fails the test until it is classified.
+
+Remove the approval check from the code and the test fails.
+
 ## The decision rule
 
 The copilot doesn't judge results by feel. `experiment_report` returns the verdict of the same deterministic rule the UI shows (`recommend` in `extension/src/insights.ts`):

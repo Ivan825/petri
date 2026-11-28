@@ -18,6 +18,10 @@ follow [Semantic Versioning](https://semver.org/).
 - **`petri-check` reads `flagsmith.env`**, so after `selfhost/bootstrap.mjs`
   the CLI runs all 12 rules with no flags or variables.
 
+- **Approval policy test**: every copilot tool runs against a recording
+  Flagsmith client. A decline means nothing is written, an approval means
+  exactly the shown request is sent, and an unclassified new tool fails the
+  build.
 - **Agent Skill** `skills/flagsmith-experiment-check`: wiring check → verdict →
   gated completion with the Flagsmith CLI → `flagsmith evaluate` check →
   gated cleanup.
