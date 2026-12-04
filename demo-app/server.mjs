@@ -17,7 +17,7 @@ const PRICE = 499;
 
 async function buyButtonLabel(shopperId) {
   const flag = await flagsmith.getExperimentFlag("checkout_cta", shopperId);
-  return flag.enabled && flag.value ? String(flag.value) : "Buy now";
+  return flag.enabled && flag.value ? String(flag.value) : "Buy now →";
 }
 
 const page = (label, shopperId) => `<!doctype html><html lang="en"><head><meta charset="utf-8">
