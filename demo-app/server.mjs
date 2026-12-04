@@ -9,8 +9,6 @@ const flagsmith = new Flagsmith({
   environmentKey: process.env.FLAGSMITH_ENVIRONMENT_KEY,
   apiUrl: API,
   enableEvents: true,
-  // Self-hosted: send events to our own Flagsmith, not Flagsmith Cloud.
-  eventProcessorConfig: { eventsApiUrl: API.replace(/v1\/?$/, ""), flushInterval: 2000 },
 });
 
 const PRICE = 499;
